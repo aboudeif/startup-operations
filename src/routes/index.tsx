@@ -101,10 +101,22 @@ const WASTE_LABELS: Record<WasteKey, string> = {
 };
 
 const ALL_PILLARS = [
-  "Quality", "Speed", "Cost", "Reliability", "Innovation",
-  "Customer Experience", "Scalability", "Sustainability", "Brand",
-  "Distribution", "Pricing", "Support", "Design", "Data",
-  "Compliance", "Team",
+  { label: "Functionality", description: "Does it do what it is supposed to do?" },
+  { label: "Usability", description: "Is it easy and intuitive to use?" },
+  { label: "Reliability", description: "Does it work consistently without failure?" },
+  { label: "Performance", description: "How well does it perform under real conditions?" },
+  { label: "Quality / Durability", description: "How long-lasting or well-made is it?" },
+  { label: "Aesthetics / Design", description: "Does it look and feel good?" },
+  { label: "Compatibility / Integration", description: "Does it work well with other systems?" },
+  { label: "Safety & Security", description: "Is it safe and secure to use?" },
+  { label: "Value for Money", description: "Is it worth the cost?" },
+  { label: "Support & Trust", description: "Is there good support and a trusted brand?" },
+  { label: "Availability / Accessibility", description: "Can users easily access and use it?" },
+  { label: "Maintainability / Supportability", description: "Is it easy to maintain, fix, or update?" },
+  { label: "Interoperability", description: "Can it integrate with multiple systems/tools?" },
+  { label: "Convenience", description: "How effortless is it to use in daily life?" },
+  { label: "Emotional Appeal", description: "Does it create positive feelings or satisfaction?" },
+  { label: "Sustainability", description: "Is it environmentally friendly or ethical?" },
 ];
 
 const PALETTE = [
@@ -120,7 +132,7 @@ const DEFAULT_STATE: AppState = {
     { id: "t4", name: "Marketing & Sales", color: "#ef4444" },
     { id: "t5", name: "Service", color: "#8b5cf6" },
   ],
-  pillars: ["Quality", "Speed", "Cost", "Customer Experience"],
+  pillars: ["Functionality", "Usability", "Reliability", "Performance"],
   activities: [],
 };
 
@@ -151,6 +163,8 @@ function ValueChainStudio() {
   const [editing, setEditing] = useState<Activity | null>(null);
   const [dark, setDark] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const visibleHeaderPillars = state.pillars.slice(0, 4);
+  const hiddenHeaderPillars = state.pillars.length - visibleHeaderPillars.length;
 
   useEffect(() => {
     setState(loadState());
@@ -212,17 +226,36 @@ function ValueChainStudio() {
 
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-6 py-3">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-6 py-3">
+          <div className="flex min-w-0 items-center gap-3">
             <div
               className="flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-[var(--shadow-elegant)]"
               style={{ background: "var(--gradient-primary)" }}
             >
               <Sparkles className="h-4 w-4" />
             </div>
-            <div className="leading-tight">
+            <div className="min-w-0">
               <h1 className="text-sm font-semibold tracking-tight">Value Chain Studio</h1>
               <p className="text-[11px] text-muted-foreground">Design · Monitor · Improve</p>
+              <div className="mt-2 hidden flex-wrap items-center gap-2 lg:flex">
+                {visibleHeaderPillars.map((pillar) => (
+                  <Badge
+                    key={pillar}
+                    variant="secondary"
+                    className="rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm"
+                  >
+                    {pillar}
+                  </Badge>
+                ))}
+                {hiddenHeaderPillars > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="rounded-full border border-dashed border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+                  >
+                    +{hiddenHeaderPillars}
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
 
@@ -257,7 +290,7 @@ function ValueChainStudio() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1400px] px-6 py-6">
+      <main className={cn("mx-auto px-6 py-6", tab === "chain" ? "max-w-[1680px]" : "max-w-[1400px]")}>
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">
           <TabsList className="grid w-full max-w-md grid-cols-3">
             <TabsTrigger value="chain" className="gap-1.5">
@@ -386,8 +419,8 @@ function ChainTab({
         <div
           className="grid gap-4"
           style={{
-            gridTemplateColumns: `repeat(${Math.max(1, state.types.length)}, minmax(260px, 1fr))`,
-            minWidth: state.types.length * 260,
+            gridTemplateColumns: `repeat(${Math.max(1, state.types.length)}, minmax(240px, 1fr))`,
+            minWidth: state.types.length * 240 + Math.max(0, state.types.length - 1) * 16,
           }}
         >
           {state.types.map((t) => {
@@ -628,21 +661,39 @@ function SetupTab({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-2">
-            {ALL_PILLARS.map((p) => {
-              const on = state.pillars.includes(p);
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {ALL_PILLARS.map((pillar, index) => {
+              const on = state.pillars.includes(pillar.label);
               return (
                 <button
-                  key={p}
-                  onClick={() => togglePillar(p)}
+                  key={pillar.label}
+                  onClick={() => togglePillar(pillar.label)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                    "group relative overflow-hidden rounded-2xl border p-3 text-left transition-all",
                     on
-                      ? "border-primary bg-primary text-primary-foreground shadow-[var(--shadow-soft)]"
-                      : "border-border bg-card hover:border-primary/40 hover:bg-accent/50"
+                      ? "border-primary bg-primary/[0.08] text-foreground shadow-[var(--shadow-soft)] ring-1 ring-primary/20"
+                      : "border-border/80 bg-card hover:-translate-y-0.5 hover:border-primary/40 hover:bg-accent/40"
                   )}
                 >
-                  {p}
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={cn(
+                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-[11px] font-semibold shadow-sm transition-colors",
+                        on
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-background text-muted-foreground group-hover:border-primary/40 group-hover:text-foreground"
+                      )}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold leading-tight">{pillar.label}</span>
+                      <span className="mt-1.5 block text-[11px] leading-relaxed text-muted-foreground">
+                        {pillar.description}
+                      </span>
+                    </span>
+                  </div>
                 </button>
               );
             })}
