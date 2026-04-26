@@ -46,6 +46,11 @@ export const Route = createRootRoute({
       { name: "twitter:description", content: appDescription },
       { property: "og:image", content: shareImageUrl },
       { name: "twitter:image", content: shareImageUrl },
+      { name: "description", content: "دي tool لإدارة وتحليل الـ value chain بتاعة الشركة. بتخليك تبني كل الـ operations بتاعتك step-by-step، وتربط بينها كـ flow واضح." },
+      { property: "og:description", content: "دي tool لإدارة وتحليل الـ value chain بتاعة الشركة. بتخليك تبني كل الـ operations بتاعتك step-by-step، وتربط بينها كـ flow واضح." },
+      { name: "twitter:description", content: "دي tool لإدارة وتحليل الـ value chain بتاعة الشركة. بتخليك تبني كل الـ operations بتاعتك step-by-step، وتربط بينها كـ flow واضح." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/INRF4pUTUyfKjhAROhrDPk3Z14u2/social-images/social-1777234145147-ChatGPT_Image_Apr_26,_2026,_11_08_34_PM.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/INRF4pUTUyfKjhAROhrDPk3Z14u2/social-images/social-1777234145147-ChatGPT_Image_Apr_26,_2026,_11_08_34_PM.webp" },
     ],
     links: [
       {
