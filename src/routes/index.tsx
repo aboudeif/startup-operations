@@ -124,6 +124,8 @@ const PALETTE = [
   "#06b6d4", "#ec4899", "#84cc16",
 ];
 
+const formatEgp = (value: number) => `EGP ${value.toLocaleString()}`;
+
 const DEFAULT_STATE: AppState = {
   types: [
     { id: "t1", name: "Inbound Logistics", color: "#6366f1" },
@@ -367,7 +369,7 @@ function ChainTab({
       description: "",
       warning: "green",
       wastes: [],
-      metrics: { time: 1, cost: 100, efficiency: 80 },
+      metrics: { time: 1, cost: 0, efficiency: 80 },
       flow: [],
     };
     update({ activities: [...state.activities, a] });
@@ -508,7 +510,7 @@ function ActivityCard({ activity, onClick }: { activity: Activity; onClick: () =
       <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
         <span>{activity.metrics.time}h</span>
         <span>·</span>
-        <span>${activity.metrics.cost}</span>
+        <span>{formatEgp(activity.metrics.cost)}</span>
         <span>·</span>
         <span>{activity.metrics.efficiency}%</span>
       </div>
@@ -770,7 +772,7 @@ function ActivityModal({
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs">Cost ($)</Label>
+              <Label className="text-xs">Cost (EGP)</Label>
               <Input
                 type="number"
                 value={a.metrics.cost}
@@ -936,7 +938,7 @@ function ReportsTab({ state }: { state: AppState }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard label="Activities" value={state.activities.length} icon={<Boxes className="h-4 w-4" />} />
         <KpiCard label="Total Time" value={`${totalTime}h`} icon={<ActivityIcon className="h-4 w-4" />} />
-        <KpiCard label="Total Cost" value={`$${totalCost.toLocaleString()}`} icon={<BarChart3 className="h-4 w-4" />} />
+        <KpiCard label="Total Cost" value={formatEgp(totalCost)} icon={<BarChart3 className="h-4 w-4" />} />
         <KpiCard
           label="Bottlenecks"
           value={bottlenecks.length}
