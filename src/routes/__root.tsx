@@ -2,6 +2,11 @@ import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/r
 
 import appCss from "../styles.css?url";
 
+const appDescription =
+  "A lightweight internal tool for mapping, monitoring, and improving startup value chains.";
+const shareImageUrl =
+  "https://storage.googleapis.com/gpt-engineer-file-uploads/INRF4pUTUyfKjhAROhrDPk3Z14u2/social-images/social-1777234145147-ChatGPT_Image_Apr_26,_2026,_11_08_34_PM.webp";
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -30,17 +35,17 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Value Chain Studio" },
-      { name: "description", content: "دي tool لإدارة وتحليل الـ value chain بتاعة الشركة. بتخليك تبني كل الـ operations بتاعتك step-by-step، وتربط بينها كـ flow واضح." },
+      { name: "description", content: appDescription },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Value Chain Studio" },
-      { property: "og:description", content: "دي tool لإدارة وتحليل الـ value chain بتاعة الشركة. بتخليك تبني كل الـ operations بتاعتك step-by-step، وتربط بينها كـ flow واضح." },
+      { property: "og:description", content: appDescription },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Value Chain Studio" },
-      { name: "twitter:description", content: "دي tool لإدارة وتحليل الـ value chain بتاعة الشركة. بتخليك تبني كل الـ operations بتاعتك step-by-step، وتربط بينها كـ flow واضح." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/INRF4pUTUyfKjhAROhrDPk3Z14u2/social-images/social-1777234145147-ChatGPT_Image_Apr_26,_2026,_11_08_34_PM.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/INRF4pUTUyfKjhAROhrDPk3Z14u2/social-images/social-1777234145147-ChatGPT_Image_Apr_26,_2026,_11_08_34_PM.webp" },
+      { name: "twitter:description", content: appDescription },
+      { property: "og:image", content: shareImageUrl },
+      { name: "twitter:image", content: shareImageUrl },
     ],
     links: [
       {
