@@ -53,22 +53,22 @@ export function ReportsTab({ state }: { state: AppState }) {
   const totalTime = state.activities.reduce((sum, activity) => sum + activity.metrics.time, 0);
   const avgEff = state.activities.length
     ? Math.round(
-        state.activities.reduce((sum, activity) => sum + activity.metrics.efficiency, 0) /
-          state.activities.length,
-      )
+      state.activities.reduce((sum, activity) => sum + activity.metrics.efficiency, 0) /
+      state.activities.length,
+    )
     : 0;
   const allSubtasks = state.activities.flatMap((activity) => activity.subtasks);
   const completedSubtasks = allSubtasks.filter((subtask) => subtask.status === "done").length;
   const handoffCoverage = state.activities.length
     ? Math.round(
-        (state.activities.filter(
-          (activity) =>
-            activity.roles.some((assignment) => assignment.responsibility === "accountable") &&
-            activity.subtasks.length > 0,
-        ).length /
-          state.activities.length) *
-          100,
-      )
+      (state.activities.filter(
+        (activity) =>
+          activity.roles.some((assignment) => assignment.responsibility === "accountable") &&
+          activity.subtasks.length > 0,
+      ).length /
+        state.activities.length) *
+      100,
+    )
     : 0;
 
   if (state.activities.length === 0) {
@@ -108,26 +108,12 @@ export function ReportsTab({ state }: { state: AppState }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="xl:col-span-2">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <GitBranch className="h-4 w-4 text-primary" />
-            Flow Map
-          </CardTitle>
-          <CardDescription>
-            Visual representation of how activities connect across stages.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FlowMap state={state} />
-        </CardContent>
-      </Card>
 
-        <Card className="xl:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <AlertTriangle className="h-4 w-4 text-destructive" />
-              Execution Risks
+              Bottlenecks
             </CardTitle>
             <CardDescription>
               Activities that are slow, inefficient, critical, or missing a clear accountable owner.
@@ -207,8 +193,6 @@ export function ReportsTab({ state }: { state: AppState }) {
         </Card>
       </div>
 
-      
-
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -275,26 +259,45 @@ export function ReportsTab({ state }: { state: AppState }) {
                 .filter((subtask) => subtask.status === "done").length;
               const total = assigned.flatMap((activity) => activity.subtasks).length;
               return (
-                <div key={role.id} className="rounded-lg border border-border p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium">{role.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {role.summary || "No summary yet."}
-                      </p>
+                <>
+                  {assigned.length > 0 &&
+                    <div key={role.id} className="rounded-lg border border-border p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-medium">{role.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {role.summary || "No summary yet."}
+                          </p>
+                        </div>
+                        <Badge variant="secondary" className="border-0 bg-primary/8 text-primary">
+                          {assigned.length} activities
+                        </Badge>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                        <span>{accountable.length} accountable</span>
+                        <span>{total} subtasks</span>
+                        <span>{completion} done</span>
+                      </div>
                     </div>
-                    <Badge variant="secondary" className="border-0 bg-primary/8 text-primary">
-                      {assigned.length} activities
-                    </Badge>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                    <span>{accountable.length} accountable</span>
-                    <span>{total} subtasks</span>
-                    <span>{completion} done</span>
-                  </div>
-                </div>
+                  }
+                </>
               );
             })}
+          </CardContent>
+        </Card>
+
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <GitBranch className="h-4 w-4 text-primary" />
+              Flow Map
+            </CardTitle>
+            <CardDescription>
+              Visual representation of how activities connect across stages.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FlowMap state={state} />
           </CardContent>
         </Card>
       </div>

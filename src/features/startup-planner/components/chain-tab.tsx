@@ -57,12 +57,13 @@ export function ChainTab({
   return (
     <div className="space-y-6">
       <div
-        className="relative overflow-hidden rounded-2xl border border-border p-6"
+        className="relative overflow-hidden rounded-3xl border border-border/80 p-6 shadow-[var(--shadow-soft)]"
         style={{ background: "var(--gradient-subtle)" }}
       >
+        <div className="absolute inset-x-0 top-0 h-1.5 bg-primary/90" />
         <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">Your Startup Operating System</h2>
+            <h2 className="text-2xl font-semibold">Your Startup Operating System</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
               Model how work moves across the startup, who owns each activity, and what someone new
               must execute to keep the business running.
@@ -106,13 +107,13 @@ export function ChainTab({
             return (
               <div
                 key={type.id}
-                className="flex flex-col rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
+                className="flex flex-col rounded-2xl border border-border/80 bg-card shadow-[var(--shadow-soft)]"
               >
                 <div
-                  className="rounded-t-xl px-4 py-3"
+                  className="rounded-t-2xl px-4 py-3"
                   style={{
-                    background: `linear-gradient(135deg, ${type.color}22, ${type.color}05)`,
-                    borderBottom: `2px solid ${type.color}`,
+                    background: `linear-gradient(135deg, ${type.color}20, ${type.color}08)`,
+                    borderBottom: `1px solid ${type.color}55`,
                   }}
                 >
                   <div className="flex items-center justify-between">
@@ -160,7 +161,7 @@ export function ChainTab({
                   ) : (
                     <button
                       onClick={() => setAdding(type.id)}
-                      className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border py-2 text-xs text-muted-foreground transition hover:border-primary/40 hover:bg-accent/40 hover:text-foreground"
+                      className="flex items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border/80 py-2 text-xs text-muted-foreground transition hover:border-primary/30 hover:bg-accent/40 hover:text-foreground"
                     >
                       <Plus className="h-3.5 w-3.5" /> Add activity
                     </button>

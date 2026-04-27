@@ -22,8 +22,8 @@ export function ActivityCard({
     <button
       onClick={onClick}
       className={cn(
-        "group flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-left transition-all",
-        "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--shadow-soft)]",
+        "group flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-3 text-left transition-all",
+        "hover:-translate-y-0.5 hover:border-primary/25 hover:bg-accent/30 hover:shadow-[var(--shadow-soft)]",
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -36,7 +36,7 @@ export function ActivityCard({
             <p className="mt-1 text-[11px] text-muted-foreground">Owner: {accountableRole.name}</p>
           )}
         </div>
-        <Badge variant="secondary" className="border-0 bg-muted/70 text-[10px]">
+        <Badge variant="secondary" className="border-0 bg-secondary text-[10px] text-muted-foreground">
           {
             RESPONSIBILITY_META[
               activity.roles.some((item) => item.responsibility === "accountable")
@@ -55,12 +55,12 @@ export function ActivityCard({
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        <Badge variant="secondary" className="border-0 bg-primary/8 text-[10px] text-primary">
+        <Badge variant="secondary" className="border-0 bg-primary/12 text-[10px] text-primary">
           {activity.roles.length} roles
         </Badge>
         <Badge
           variant="secondary"
-          className="border-0 bg-[--success]/12 text-[10px] text-[--success]"
+          className="border-0 bg-[--success]/14 text-[10px] text-[--success]"
         >
           {activity.subtasks.length} subtasks
         </Badge>

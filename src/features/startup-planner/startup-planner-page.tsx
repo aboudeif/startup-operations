@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   BarChart3,
   Download,
+  FolderKanban,
   Layers,
   Moon,
   RotateCcw,
@@ -18,6 +19,7 @@ import { toast, Toaster } from "sonner";
 import { DEFAULT_STATE, STORAGE_KEY, THEME_KEY } from "./constants";
 import { ActivityModal } from "./components/activity-modal";
 import { ChainTab } from "./components/chain-tab";
+import { FiveSTab } from "./components/five-s/five-s-tab";
 import { ReportsTab } from "./components/reports-tab";
 import { SetupTab } from "./components/setup-tab";
 import { loadState, sanitizeState } from "./storage";
@@ -90,24 +92,24 @@ export function StartupPlannerPage() {
     <div className="min-h-screen bg-background text-foreground">
       <Toaster richColors position="top-right" />
 
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-6 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-[var(--shadow-elegant)]"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-[var(--shadow-elegant)]"
               style={{ background: "var(--gradient-primary)" }}
             >
               <Sparkles className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm font-semibold tracking-tight">Startup Planner</h1>
+              <h1 className="text-sm font-semibold">Startup Planner</h1>
               <p className="text-[11px] text-muted-foreground">Design · Operate · Hand Off</p>
               <div className="mt-2 hidden flex-wrap items-center gap-2 lg:flex">
                 {visibleHeaderPillars.map((pillar) => (
                   <Badge
                     key={pillar}
                     variant="secondary"
-                    className="rounded-full border border-border/60 bg-background/70 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-sm"
+                    className="rounded-full border border-border/80 bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground"
                   >
                     {pillar}
                   </Badge>
@@ -115,7 +117,7 @@ export function StartupPlannerPage() {
                 {hiddenHeaderPillars > 0 && (
                   <Badge
                     variant="secondary"
-                    className="rounded-full border border-dashed border-border/70 bg-muted/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+                    className="rounded-full border border-dashed border-border/80 bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
                   >
                     +{hiddenHeaderPillars}
                   </Badge>
@@ -166,15 +168,21 @@ export function StartupPlannerPage() {
       </header>
 
       <main
-        className={cn("mx-auto px-6 py-6", tab === "chain" ? "max-w-[1680px]" : "max-w-[1400px]")}
+        className={cn(
+          "mx-auto px-6 py-6",
+          tab === "chain" || tab === "five-s" ? "max-w-[1680px]" : "max-w-[1400px]",
+        )}
       >
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-          <TabsList className="grid w-full max-w-md grid-cols-3">
+          <TabsList className="grid w-full max-w-2xl grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="chain" className="gap-1.5">
               <Layers className="h-3.5 w-3.5" /> Planner
             </TabsTrigger>
             <TabsTrigger value="reports" className="gap-1.5">
               <BarChart3 className="h-3.5 w-3.5" /> Reports
+            </TabsTrigger>
+            <TabsTrigger value="five-s" className="gap-1.5">
+              <FolderKanban className="h-3.5 w-3.5" /> 5S Management
             </TabsTrigger>
             <TabsTrigger value="setup" className="gap-1.5">
               <Settings2 className="h-3.5 w-3.5" /> Setup
@@ -183,6 +191,9 @@ export function StartupPlannerPage() {
 
           <TabsContent value="chain" className="mt-0">
             <ChainTab state={state} update={update} onEdit={setEditing} />
+          </TabsContent>
+          <TabsContent value="five-s" className="mt-0">
+            <FiveSTab plannerState={state} />
           </TabsContent>
           <TabsContent value="reports" className="mt-0">
             <ReportsTab state={state} />

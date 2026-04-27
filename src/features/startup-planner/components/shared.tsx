@@ -14,7 +14,7 @@ export function SummaryPill({
   value: number;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs backdrop-blur">
+    <div className="flex items-center gap-2 rounded-full border border-border/80 bg-card px-3 py-1.5 text-xs shadow-[var(--shadow-soft)]">
       {icon}
       {dotClass && <span className={cn("h-2 w-2 rounded-full", dotClass)} />}
       <span className="text-muted-foreground">{label}</span>
@@ -33,8 +33,8 @@ export function EmptyState({
   description: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/40 p-12 text-center">
-      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card p-12 text-center shadow-[var(--shadow-soft)]">
+      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-muted-foreground">
         {icon}
       </div>
       <h3 className="text-sm font-semibold">{title}</h3>
@@ -68,7 +68,7 @@ export function KpiCard({
             {value}
           </p>
         </div>
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/12 text-primary">
           {icon}
         </div>
       </CardContent>
