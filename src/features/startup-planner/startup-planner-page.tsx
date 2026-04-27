@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import {
   BarChart3,
   Download,
@@ -17,13 +17,30 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { toast, Toaster } from "sonner";
 import { DEFAULT_STATE, STORAGE_KEY, THEME_KEY } from "./constants";
-import { ActivityModal } from "./components/activity-modal";
 import { ChainTab } from "./components/chain-tab";
-import { FiveSTab } from "./components/five-s/five-s-tab";
-import { ReportsTab } from "./components/reports-tab";
-import { SetupTab } from "./components/setup-tab";
 import { loadState, sanitizeState } from "./storage";
 import type { Activity, AppState } from "./types";
+
+const ActivityModal = lazy(() =>
+  import("./components/activity-modal").then((module) => ({ default: module.ActivityModal })),
+);
+const FiveSTab = lazy(() =>
+  import("./components/five-s/five-s-tab").then((module) => ({ default: module.FiveSTab })),
+);
+const ReportsTab = lazy(() =>
+  import("./components/reports-tab").then((module) => ({ default: module.ReportsTab })),
+);
+const SetupTab = lazy(() =>
+  import("./components/setup-tab").then((module) => ({ default: module.SetupTab })),
+);
+
+function TabFallback({ label }: { label: string }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-border/80 bg-muted/20 p-8 text-sm text-muted-foreground">
+      Loading {label}...
+    </div>
+  );
+}
 
 export function StartupPlannerPage() {
   const [state, setState] = useState<AppState>(DEFAULT_STATE);
@@ -193,41 +210,49 @@ export function StartupPlannerPage() {
             <ChainTab state={state} update={update} onEdit={setEditing} />
           </TabsContent>
           <TabsContent value="five-s" className="mt-0">
-            <FiveSTab plannerState={state} />
+            <Suspense fallback={<TabFallback label="5S workspace" />}>
+              <FiveSTab plannerState={state} />
+            </Suspense>
           </TabsContent>
           <TabsContent value="reports" className="mt-0">
-            <ReportsTab state={state} />
+            <Suspense fallback={<TabFallback label="reports" />}>
+              <ReportsTab state={state} />
+            </Suspense>
           </TabsContent>
           <TabsContent value="setup" className="mt-0">
-            <SetupTab state={state} update={update} />
+            <Suspense fallback={<TabFallback label="setup" />}>
+              <SetupTab state={state} update={update} />
+            </Suspense>
           </TabsContent>
         </Tabs>
       </main>
 
       {editing && (
-        <ActivityModal
-          activity={editing}
-          state={state}
-          onClose={() => setEditing(null)}
-          onSave={(activity) => {
-            setState((s) => ({
-              ...s,
-              activities: s.activities.map((item) => (item.id === activity.id ? activity : item)),
-            }));
-            setEditing(null);
-            toast.success("Activity updated");
-          }}
-          onDelete={(id) => {
-            setState((s) => ({
-              ...s,
-              activities: s.activities
-                .filter((item) => item.id !== id)
-                .map((item) => ({ ...item, flow: item.flow.filter((flowId) => flowId !== id) })),
-            }));
-            setEditing(null);
-            toast.success("Activity deleted");
-          }}
-        />
+        <Suspense fallback={null}>
+          <ActivityModal
+            activity={editing}
+            state={state}
+            onClose={() => setEditing(null)}
+            onSave={(activity) => {
+              setState((s) => ({
+                ...s,
+                activities: s.activities.map((item) => (item.id === activity.id ? activity : item)),
+              }));
+              setEditing(null);
+              toast.success("Activity updated");
+            }}
+            onDelete={(id) => {
+              setState((s) => ({
+                ...s,
+                activities: s.activities
+                  .filter((item) => item.id !== id)
+                  .map((item) => ({ ...item, flow: item.flow.filter((flowId) => flowId !== id) })),
+              }));
+              setEditing(null);
+              toast.success("Activity deleted");
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );
