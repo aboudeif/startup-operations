@@ -1,0 +1,77 @@
+import type { ReactNode } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+export function SummaryPill({
+  icon,
+  dotClass,
+  label,
+  value,
+}: {
+  icon?: ReactNode;
+  dotClass?: string;
+  label: string;
+  value: number;
+}) {
+  return (
+    <div className="flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs backdrop-blur">
+      {icon}
+      {dotClass && <span className={cn("h-2 w-2 rounded-full", dotClass)} />}
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-semibold">{value}</span>
+    </div>
+  );
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/40 p-12 text-center">
+      <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        {icon}
+      </div>
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <p className="mt-1 max-w-sm text-xs text-muted-foreground">{description}</p>
+    </div>
+  );
+}
+
+export function KpiCard({
+  label,
+  value,
+  icon,
+  accent,
+}: {
+  label: string;
+  value: ReactNode;
+  icon: ReactNode;
+  accent?: "destructive";
+}) {
+  return (
+    <Card>
+      <CardContent className="flex items-center justify-between p-4">
+        <div>
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <p
+            className={cn(
+              "mt-1 text-2xl font-semibold tracking-tight",
+              accent === "destructive" && "text-destructive",
+            )}
+          >
+            {value}
+          </p>
+        </div>
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          {icon}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

@@ -3,7 +3,7 @@ import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/r
 import appCss from "../styles.css?url";
 
 const appDescription =
-  "A lightweight internal tool for mapping, monitoring, and improving startup value chains.";
+  "Startup Planner helps solo founders design operations, assign roles, manage responsibilities, and transfer how the business runs.";
 const shareImageUrl =
   "https://storage.googleapis.com/gpt-engineer-file-uploads/INRF4pUTUyfKjhAROhrDPk3Z14u2/social-images/social-1777234145147-ChatGPT_Image_Apr_26,_2026,_11_08_34_PM.webp";
 
@@ -34,15 +34,14 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Value Chain Studio" },
+      { title: "Startup Planner" },
       { name: "description", content: appDescription },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Value Chain Studio" },
+      { name: "author", content: "Startup Planner" },
+      { property: "og:title", content: "Startup Planner" },
       { property: "og:description", content: appDescription },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Value Chain Studio" },
+      { name: "twitter:title", content: "Startup Planner" },
       { name: "twitter:description", content: appDescription },
       { property: "og:image", content: shareImageUrl },
       { name: "twitter:image", content: shareImageUrl },

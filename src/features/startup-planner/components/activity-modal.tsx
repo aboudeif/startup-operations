@@ -1,0 +1,496 @@
+import { useState } from "react";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  CircleDot,
+  Plus,
+  ShieldCheck,
+  Trash2,
+  Users2,
+  X,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import {
+  RESPONSIBILITY_META,
+  SUBTASK_STATUS_META,
+  WASTE_LABELS,
+  warningStyles,
+} from "../constants";
+import { uid } from "../helpers";
+import type {
+  Activity,
+  AppState,
+  ResponsibilityLevel,
+  Subtask,
+  SubtaskStatus,
+  WarningLevel,
+  WasteKey,
+} from "../types";
+
+export function ActivityModal({
+  activity,
+  state,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  activity: Activity;
+  state: AppState;
+  onClose: () => void;
+  onSave: (a: Activity) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [a, setA] = useState<Activity>(activity);
+
+  const toggleWaste = (waste: WasteKey) =>
+    setA((current) => ({
+      ...current,
+      wastes: current.wastes.includes(waste)
+        ? current.wastes.filter((item) => item !== waste)
+        : [...current.wastes, waste],
+    }));
+
+  const toggleFlow = (id: string) =>
+    setA((current) => ({
+      ...current,
+      flow: current.flow.includes(id)
+        ? current.flow.filter((item) => item !== id)
+        : [...current.flow, id],
+    }));
+
+  const updateRoleAssignment = (roleId: string, enabled: boolean) =>
+    setA((current) => ({
+      ...current,
+      roles: enabled
+        ? [...current.roles, { roleId, responsibility: "responsible" }]
+        : current.roles.filter((assignment) => assignment.roleId !== roleId),
+    }));
+
+  const updateResponsibility = (roleId: string, responsibility: ResponsibilityLevel) =>
+    setA((current) => ({
+      ...current,
+      roles: current.roles.map((assignment) =>
+        assignment.roleId === roleId ? { ...assignment, responsibility } : assignment,
+      ),
+    }));
+
+  const addSubtask = () =>
+    setA((current) => ({
+      ...current,
+      subtasks: [
+        ...current.subtasks,
+        {
+          id: uid(),
+          title: "",
+          ownerRoleId: current.roles[0]?.roleId ?? null,
+          status: "planned",
+          notes: "",
+        },
+      ],
+    }));
+
+  const updateSubtask = (id: string, patch: Partial<Subtask>) =>
+    setA((current) => ({
+      ...current,
+      subtasks: current.subtasks.map((subtask) =>
+        subtask.id === id ? { ...subtask, ...patch } : subtask,
+      ),
+    }));
+
+  const removeSubtask = (id: string) =>
+    setA((current) => ({
+      ...current,
+      subtasks: current.subtasks.filter((subtask) => subtask.id !== id),
+    }));
+
+  const roleIdsInUse = new Set(a.roles.map((assignment) => assignment.roleId));
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <CircleDot className="h-4 w-4 text-primary" />
+            Edit Activity
+          </DialogTitle>
+          <DialogDescription>
+            Capture how the activity works, who owns it, and what a future teammate needs to
+            execute.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6 py-2">
+          <div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
+            <div className="space-y-2">
+              <Label>Name</Label>
+              <Input value={a.name} onChange={(e) => setA({ ...a, name: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Business lane</Label>
+              <div className="rounded-md border border-border px-3 py-2 text-sm">
+                {state.types.find((type) => type.id === a.typeId)?.name ?? "Unassigned"}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Operating note</Label>
+            <Textarea
+              value={a.description}
+              onChange={(e) => setA({ ...a, description: e.target.value })}
+              rows={3}
+              placeholder="Describe the outcome, trigger, inputs, and standard for this activity."
+            />
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-3">
+            <div className="space-y-2">
+              <Label className="text-xs">Time (hrs)</Label>
+              <Input
+                type="number"
+                value={a.metrics.time}
+                onChange={(e) =>
+                  setA({ ...a, metrics: { ...a.metrics, time: Number(e.target.value) } })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs">Cost (EGP)</Label>
+              <Input
+                type="number"
+                value={a.metrics.cost}
+                onChange={(e) =>
+                  setA({ ...a, metrics: { ...a.metrics, cost: Number(e.target.value) } })
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs">Efficiency %</Label>
+              <Input
+                type="number"
+                value={a.metrics.efficiency}
+                onChange={(e) =>
+                  setA({ ...a, metrics: { ...a.metrics, efficiency: Number(e.target.value) } })
+                }
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-xs">Status</Label>
+            <div className="grid grid-cols-3 gap-2">
+              {(["green", "yellow", "red"] as WarningLevel[]).map((warning) => {
+                const on = a.warning === warning;
+                const style = warningStyles[warning];
+                return (
+                  <button
+                    key={warning}
+                    onClick={() => setA({ ...a, warning })}
+                    className={cn(
+                      "flex items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-medium transition",
+                      on ? "border-foreground bg-accent" : "border-border hover:bg-accent/50",
+                    )}
+                  >
+                    <span className={cn("h-2 w-2 rounded-full", style.dot)} />
+                    {style.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-6 xl:grid-cols-2">
+            <div className="space-y-3 rounded-xl border border-border p-4">
+              <div className="flex items-center gap-2">
+                <Users2 className="h-4 w-4 text-primary" />
+                <div>
+                  <h3 className="text-sm font-semibold">Roles & Responsibility</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Use a simple RACI model for ownership and handoff.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {state.roles.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Add roles in Setup before assigning this activity.
+                  </p>
+                )}
+
+                {state.roles.map((role) => {
+                  const assignment = a.roles.find((item) => item.roleId === role.id);
+                  return (
+                    <div key={role.id} className="rounded-lg border border-border p-3">
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={!!assignment}
+                          onChange={(e) => updateRoleAssignment(role.id, e.target.checked)}
+                          className="mt-1 h-4 w-4 rounded border-border"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <p className="text-sm font-medium">{role.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {role.summary || "No role summary yet."}
+                              </p>
+                            </div>
+                            {assignment && (
+                              <Badge
+                                variant="secondary"
+                                className={cn(
+                                  "border-0 text-[10px]",
+                                  RESPONSIBILITY_META[assignment.responsibility].tone,
+                                )}
+                              >
+                                {RESPONSIBILITY_META[assignment.responsibility].short}
+                              </Badge>
+                            )}
+                          </div>
+
+                          {assignment && (
+                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                              {(Object.keys(RESPONSIBILITY_META) as ResponsibilityLevel[]).map(
+                                (responsibility) => {
+                                  const on = assignment.responsibility === responsibility;
+                                  return (
+                                    <button
+                                      key={responsibility}
+                                      onClick={() => updateResponsibility(role.id, responsibility)}
+                                      className={cn(
+                                        "rounded-lg border px-3 py-2 text-left text-xs transition",
+                                        on
+                                          ? "border-primary bg-primary/8"
+                                          : "border-border hover:bg-accent/40",
+                                      )}
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <span
+                                          className={cn(
+                                            "inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold",
+                                            RESPONSIBILITY_META[responsibility].tone,
+                                          )}
+                                        >
+                                          {RESPONSIBILITY_META[responsibility].short}
+                                        </span>
+                                        <span className="font-medium">
+                                          {RESPONSIBILITY_META[responsibility].label}
+                                        </span>
+                                      </div>
+                                      <p className="mt-1 text-[11px] text-muted-foreground">
+                                        {RESPONSIBILITY_META[responsibility].description}
+                                      </p>
+                                    </button>
+                                  );
+                                },
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-border p-4">
+              <div className="flex items-center gap-2">
+                <BriefcaseBusiness className="h-4 w-4 text-primary" />
+                <div>
+                  <h3 className="text-sm font-semibold">Subtasks & SOP hints</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Break the work into steps another teammate can follow.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {a.subtasks.map((subtask, index) => (
+                  <div key={subtask.id} className="rounded-lg border border-border p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        Step {index + 1}
+                      </p>
+                      <Button variant="ghost" size="icon" onClick={() => removeSubtask(subtask.id)}>
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+
+                    <div className="mt-2 space-y-2">
+                      <Input
+                        value={subtask.title}
+                        onChange={(e) => updateSubtask(subtask.id, { title: e.target.value })}
+                        placeholder="e.g. Review weekly cash position"
+                      />
+
+                      <div className="grid gap-2 md:grid-cols-2">
+                        <div className="space-y-1">
+                          <Label className="text-[11px]">Owner role</Label>
+                          <select
+                            value={subtask.ownerRoleId ?? ""}
+                            onChange={(e) =>
+                              updateSubtask(subtask.id, { ownerRoleId: e.target.value || null })
+                            }
+                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                          >
+                            <option value="">No owner role</option>
+                            {state.roles
+                              .filter(
+                                (role) => roleIdsInUse.size === 0 || roleIdsInUse.has(role.id),
+                              )
+                              .map((role) => (
+                                <option key={role.id} value={role.id}>
+                                  {role.name}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <Label className="text-[11px]">Status</Label>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(Object.keys(SUBTASK_STATUS_META) as SubtaskStatus[]).map((status) => (
+                              <button
+                                key={status}
+                                onClick={() => updateSubtask(subtask.id, { status })}
+                                className={cn(
+                                  "rounded-md border px-2 py-2 text-[11px] transition",
+                                  subtask.status === status
+                                    ? "border-primary bg-primary/8"
+                                    : "border-border hover:bg-accent/40",
+                                )}
+                              >
+                                {SUBTASK_STATUS_META[status].label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <Textarea
+                        value={subtask.notes}
+                        onChange={(e) => updateSubtask(subtask.id, { notes: e.target.value })}
+                        rows={2}
+                        placeholder="Add checklist detail, expected output, tool used, or escalation note."
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                <Button variant="outline" onClick={addSubtask} className="w-full">
+                  <Plus className="mr-1.5 h-3.5 w-3.5" /> Add subtask
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="flex items-center gap-1.5 text-xs">
+              <ShieldCheck className="h-3.5 w-3.5" /> Lean waste risks
+            </Label>
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.keys(WASTE_LABELS) as WasteKey[]).map((waste) => {
+                const on = a.wastes.includes(waste);
+                return (
+                  <button
+                    key={waste}
+                    onClick={() => toggleWaste(waste)}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-xs transition",
+                      on
+                        ? "border-destructive bg-destructive/10 text-destructive"
+                        : "border-border hover:bg-accent/50",
+                    )}
+                  >
+                    {WASTE_LABELS[waste]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="flex items-center gap-1.5 text-xs">
+              <ArrowRight className="h-3 w-3" /> Connects To
+            </Label>
+            <ScrollArea className="h-40 rounded-md border border-border p-2">
+              <div className="space-y-1">
+                {state.activities.filter((item) => item.id !== a.id).length === 0 && (
+                  <p className="py-4 text-center text-xs text-muted-foreground">
+                    Add more activities to define a workflow.
+                  </p>
+                )}
+                {state.activities
+                  .filter((item) => item.id !== a.id)
+                  .map((item) => {
+                    const on = a.flow.includes(item.id);
+                    const type = state.types.find((candidate) => candidate.id === item.typeId);
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => toggleFlow(item.id)}
+                        className={cn(
+                          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition",
+                          on ? "bg-primary/10" : "hover:bg-accent/50",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "flex h-4 w-4 items-center justify-center rounded border-2",
+                            on
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border",
+                          )}
+                        >
+                          {on && <span className="text-[9px]">✓</span>}
+                        </span>
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ background: type?.color }}
+                        />
+                        <span className="font-medium">{item.name}</span>
+                        <span className="text-muted-foreground">· {type?.name}</span>
+                      </button>
+                    );
+                  })}
+              </div>
+            </ScrollArea>
+          </div>
+        </div>
+
+        <DialogFooter className="flex sm:justify-between">
+          <Button
+            variant="outline"
+            onClick={() => onDelete(a.id)}
+            className="text-destructive hover:text-destructive"
+          >
+            <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Delete
+          </Button>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button onClick={() => onSave(a)}>Save Changes</Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

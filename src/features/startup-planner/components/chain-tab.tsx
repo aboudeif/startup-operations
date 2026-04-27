@@ -1,0 +1,176 @@
+import { useState } from "react";
+import { Activity as ActivityIcon, Layers, Plus, Users2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
+import { uid } from "../helpers";
+import type { Activity, AppState } from "../types";
+import { ActivityCard } from "./activity-card";
+import { EmptyState, SummaryPill } from "./shared";
+
+export function ChainTab({
+  state,
+  update,
+  onEdit,
+}: {
+  state: AppState;
+  update: (p: Partial<AppState>) => void;
+  onEdit: (a: Activity) => void;
+}) {
+  const [adding, setAdding] = useState<string | null>(null);
+  const [name, setName] = useState("");
+
+  const addActivity = (typeId: string) => {
+    if (!name.trim()) return;
+    const founderRole = state.roles[0]?.id ?? null;
+    const activity: Activity = {
+      id: uid(),
+      name: name.trim(),
+      typeId,
+      description: "",
+      warning: "green",
+      wastes: [],
+      metrics: { time: 1, cost: 0, efficiency: 80 },
+      flow: [],
+      roles: founderRole ? [{ roleId: founderRole, responsibility: "accountable" }] : [],
+      subtasks: [],
+    };
+    update({ activities: [...state.activities, activity] });
+    setName("");
+    setAdding(null);
+    toast.success("Activity added");
+  };
+
+  const counts = {
+    total: state.activities.length,
+    risk: state.activities.filter((a) => a.warning === "yellow").length,
+    critical: state.activities.filter((a) => a.warning === "red").length,
+    delegated: state.activities.filter((a) =>
+      a.roles.some(
+        (assignment) =>
+          assignment.responsibility === "responsible" ||
+          assignment.responsibility === "accountable",
+      ),
+    ).length,
+  };
+
+  return (
+    <div className="space-y-6">
+      <div
+        className="relative overflow-hidden rounded-2xl border border-border p-6"
+        style={{ background: "var(--gradient-subtle)" }}
+      >
+        <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Your Startup Operating System</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+              Model how work moves across the startup, who owns each activity, and what someone new
+              must execute to keep the business running.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <SummaryPill
+              icon={<ActivityIcon className="h-3.5 w-3.5" />}
+              label="Activities"
+              value={counts.total}
+            />
+            <SummaryPill
+              icon={<Users2 className="h-3.5 w-3.5" />}
+              label="Assigned"
+              value={counts.delegated}
+            />
+            <SummaryPill dotClass="bg-[--warning]" label="At Risk" value={counts.risk} />
+            <SummaryPill dotClass="bg-destructive" label="Critical" value={counts.critical} />
+          </div>
+        </div>
+      </div>
+
+      {state.types.length === 0 && (
+        <EmptyState
+          icon={<Layers className="h-8 w-8" />}
+          title="No operating lanes yet"
+          description="Go to Setup to create the parts of your startup you want to plan."
+        />
+      )}
+
+      <div className="overflow-x-auto pb-3">
+        <div
+          className="grid gap-4"
+          style={{
+            gridTemplateColumns: `repeat(${Math.max(1, state.types.length)}, minmax(270px, 1fr))`,
+            minWidth: state.types.length * 270 + Math.max(0, state.types.length - 1) * 16,
+          }}
+        >
+          {state.types.map((type) => {
+            const items = state.activities.filter((activity) => activity.typeId === type.id);
+            return (
+              <div
+                key={type.id}
+                className="flex flex-col rounded-xl border border-border bg-card shadow-[var(--shadow-soft)]"
+              >
+                <div
+                  className="rounded-t-xl px-4 py-3"
+                  style={{
+                    background: `linear-gradient(135deg, ${type.color}22, ${type.color}05)`,
+                    borderBottom: `2px solid ${type.color}`,
+                  }}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ background: type.color }}
+                      />
+                      <h3 className="text-sm font-semibold">{type.name}</h3>
+                    </div>
+                    <span className="text-xs text-muted-foreground">{items.length}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-1 flex-col gap-2 p-3">
+                  {items.map((activity) => (
+                    <ActivityCard
+                      key={activity.id}
+                      activity={activity}
+                      roles={state.roles}
+                      onClick={() => onEdit(activity)}
+                    />
+                  ))}
+
+                  {adding === type.id ? (
+                    <div className="flex gap-1.5">
+                      <Input
+                        autoFocus
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") addActivity(type.id);
+                          if (e.key === "Escape") {
+                            setAdding(null);
+                            setName("");
+                          }
+                        }}
+                        placeholder="Activity name"
+                        className="h-8 text-xs"
+                      />
+                      <Button size="sm" onClick={() => addActivity(type.id)} className="h-8 px-2">
+                        <Plus className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setAdding(type.id)}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border py-2 text-xs text-muted-foreground transition hover:border-primary/40 hover:bg-accent/40 hover:text-foreground"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add activity
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
