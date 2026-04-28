@@ -1,8 +1,10 @@
-import { RESPONSIBILITY_META } from "../constants";
-import { getPrimaryRoleAssignment, getRoleName } from "../helpers";
+import { useState } from "react";
+import { RESPONSIBILITY_META, warningStyles } from "../constants";
+import { formatEgp, getPrimaryRoleAssignment, getRoleName } from "../helpers";
 import type { AppState } from "../types";
 
 export function FlowMap({ state }: { state: AppState }) {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const cols = state.types.map((type) =>
     state.activities.filter((activity) => activity.typeId === type.id),
   );
@@ -21,6 +23,10 @@ export function FlowMap({ state }: { state: AppState }) {
       });
     });
   });
+  const hoveredActivity = hoveredId
+    ? state.activities.find((activity) => activity.id === hoveredId) ?? null
+    : null;
+  const hoveredPosition = hoveredActivity ? positions.get(hoveredActivity.id) : null;
 
   if (state.activities.length === 0) {
     return (
@@ -35,98 +41,164 @@ export function FlowMap({ state }: { state: AppState }) {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <svg width={width} height={height} className="font-sans">
-        <defs>
-          <marker
-            id="arr"
-            viewBox="0 0 10 10"
-            refX="9"
-            refY="5"
-            markerWidth="6"
-            markerHeight="6"
-            orient="auto"
-          >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" className="text-primary" />
-          </marker>
-        </defs>
+    <div className="overflow-x-auto pb-20">
+      <div className="relative w-max min-w-full">
+        <svg width={width} height={height} className="font-sans">
+          <defs>
+            <marker
+              id="arr"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto"
+            >
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" className="text-primary" />
+            </marker>
+          </defs>
 
-        {state.types.map((type, colIndex) => (
-          <text
-            key={type.id}
-            x={20 + colIndex * colW + 90}
-            y={20}
-            fontSize={12}
-            textAnchor="middle"
-            fill={type.color}
-            fontWeight={600}
-          >
-            {type.name}
-          </text>
-        ))}
+          {state.types.map((type, colIndex) => (
+            <text
+              key={type.id}
+              x={20 + colIndex * colW + 90}
+              y={20}
+              fontSize={12}
+              textAnchor="middle"
+              fill={type.color}
+              fontWeight={600}
+            >
+              {type.name}
+            </text>
+          ))}
 
-        {state.activities.flatMap((activity) =>
-          activity.flow.map((targetId) => {
-            const from = positions.get(activity.id);
-            const to = positions.get(targetId);
-            if (!from || !to) return null;
-            const midX = (from.x + to.x) / 2;
+          {state.activities.flatMap((activity) =>
+            activity.flow.map((targetId) => {
+              const from = positions.get(activity.id);
+              const to = positions.get(targetId);
+              if (!from || !to) return null;
+              const midX = (from.x + to.x) / 2;
+              return (
+                <path
+                  key={activity.id + targetId}
+                  d={`M ${from.x + 75} ${from.y} C ${midX} ${from.y}, ${midX} ${to.y}, ${to.x - 75} ${to.y}`}
+                  stroke="currentColor"
+                  className="text-primary/60"
+                  strokeWidth={1.5}
+                  fill="none"
+                  markerEnd="url(#arr)"
+                />
+              );
+            }),
+          )}
+
+          {state.activities.map((activity) => {
+            const position = positions.get(activity.id);
+            if (!position) return null;
+
+            const type = state.types.find((item) => item.id === activity.typeId);
+            const primaryRole = getPrimaryRoleAssignment(activity);
+            const ownerName = getRoleName(state.roles, primaryRole?.roleId);
+            const ownerLabel = ownerName.length > 18 ? `${ownerName.slice(0, 17)}…` : ownerName;
+            const warningColor =
+              activity.warning === "green"
+                ? "#10b981"
+                : activity.warning === "yellow"
+                  ? "#f59e0b"
+                  : "#ef4444";
+            const activityLabel =
+              activity.name.length > 20 ? `${activity.name.slice(0, 19)}…` : activity.name;
+            const roleLetter = primaryRole
+              ? RESPONSIBILITY_META[primaryRole.responsibility].short
+              : "?";
+
             return (
-              <path
-                key={activity.id + targetId}
-                d={`M ${from.x + 75} ${from.y} C ${midX} ${from.y}, ${midX} ${to.y}, ${to.x - 75} ${to.y}`}
-                stroke="currentColor"
-                className="text-primary/60"
-                strokeWidth={1.5}
-                fill="none"
-                markerEnd="url(#arr)"
-              />
+              <g
+                key={activity.id}
+                transform={`translate(${position.x - 75}, ${position.y - 24})`}
+                className="cursor-pointer"
+                onMouseEnter={() => setHoveredId(activity.id)}
+                onMouseLeave={() => setHoveredId((current) => (current === activity.id ? null : current))}
+              >
+                <rect
+                  width={150}
+                  height={48}
+                  rx={8}
+                  className="fill-card stroke-border transition-all"
+                  strokeWidth={1}
+                  style={{ filter: "drop-shadow(0 1px 2px rgb(0 0 0 / 0.05))" }}
+                />
+                <rect width={3} height={48} rx={1.5} fill={type?.color || "#6366f1"} />
+                <circle cx={16} cy={16} r={4} fill={warningColor} />
+                <text x={26} y={20} fontSize={11} className="fill-foreground" fontWeight={500}>
+                  {activityLabel}
+                </text>
+                <text x={26} y={35} fontSize={9} className="fill-muted-foreground">
+                  {roleLetter} {ownerLabel}
+                </text>
+              </g>
             );
-          }),
-        )}
+          })}
+        </svg>
 
-        {state.activities.map((activity) => {
-          const position = positions.get(activity.id);
-          if (!position) return null;
-
-          const type = state.types.find((item) => item.id === activity.typeId);
-          const primaryRole = getPrimaryRoleAssignment(activity);
+        {hoveredActivity && hoveredPosition && (() => {
+          const type = state.types.find((item) => item.id === hoveredActivity.typeId);
+          const primaryRole = getPrimaryRoleAssignment(hoveredActivity);
           const ownerName = getRoleName(state.roles, primaryRole?.roleId);
-          const ownerLabel = ownerName.length > 18 ? `${ownerName.slice(0, 17)}…` : ownerName;
-          const warningColor =
-            activity.warning === "green"
-              ? "#10b981"
-              : activity.warning === "yellow"
-                ? "#f59e0b"
-                : "#ef4444";
-          const activityLabel =
-            activity.name.length > 20 ? `${activity.name.slice(0, 19)}…` : activity.name;
-          const roleLetter = primaryRole
-            ? RESPONSIBILITY_META[primaryRole.responsibility].short
-            : "?";
+          const statusMeta = warningStyles[hoveredActivity.warning];
+          const left = Math.min(Math.max(hoveredPosition.x + 88, 12), width - 252);
+          const top = Math.max(hoveredPosition.y - 28, 12);
 
           return (
-            <g key={activity.id} transform={`translate(${position.x - 75}, ${position.y - 24})`}>
-              <rect
-                width={150}
-                height={48}
-                rx={8}
-                className="fill-card stroke-border"
-                strokeWidth={1}
-                style={{ filter: "drop-shadow(0 1px 2px rgb(0 0 0 / 0.05))" }}
-              />
-              <rect width={3} height={48} rx={1.5} fill={type?.color || "#6366f1"} />
-              <circle cx={16} cy={16} r={4} fill={warningColor} />
-              <text x={26} y={20} fontSize={11} className="fill-foreground" fontWeight={500}>
-                {activityLabel}
-              </text>
-              <text x={26} y={35} fontSize={9} className="fill-muted-foreground">
-                {roleLetter} {ownerLabel}
-              </text>
-            </g>
+            <div
+              className="pointer-events-none absolute z-20 w-60 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-[var(--shadow-soft)] backdrop-blur"
+              style={{ left, top }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{hoveredActivity.name}</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {type?.name ?? "Unassigned lane"}
+                  </p>
+                </div>
+                <span className={`rounded-full px-2 py-1 text-[10px] font-medium ${statusMeta.ring} ${statusMeta.dot} text-foreground`}>
+                  {statusMeta.label}
+                </span>
+              </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
+                <div className="rounded-xl bg-muted/60 px-2 py-2">
+                  <p className="text-muted-foreground">Time</p>
+                  <p className="mt-1 font-medium">{hoveredActivity.metrics.time}h</p>
+                </div>
+                <div className="rounded-xl bg-muted/60 px-2 py-2">
+                  <p className="text-muted-foreground">Cost</p>
+                  <p className="mt-1 font-medium">{formatEgp(hoveredActivity.metrics.cost)}</p>
+                </div>
+                <div className="rounded-xl bg-muted/60 px-2 py-2">
+                  <p className="text-muted-foreground">Eff.</p>
+                  <p className="mt-1 font-medium">{hoveredActivity.metrics.efficiency}%</p>
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-1.5 text-[11px]">
+                <p>
+                  <span className="text-muted-foreground">Owner:</span> {ownerName}
+                </p>
+                <p>
+                  <span className="text-muted-foreground">Roles:</span> {hoveredActivity.roles.length}
+                </p>
+                <p>
+                  <span className="text-muted-foreground">Subtasks:</span> {hoveredActivity.subtasks.length}
+                </p>
+                {hoveredActivity.description && (
+                  <p className="line-clamp-3 text-muted-foreground">{hoveredActivity.description}</p>
+                )}
+              </div>
+            </div>
           );
-        })}
-      </svg>
+        })()}
+      </div>
     </div>
   );
 }
