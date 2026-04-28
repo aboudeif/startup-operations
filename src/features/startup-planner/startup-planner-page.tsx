@@ -12,6 +12,8 @@ import {
   RotateCcw,
   Settings2,
   Sun,
+  ThumbsDown,
+  ThumbsUp,
   Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +51,8 @@ const SetupTab = lazy(() =>
 const meetUsProfile = {
   name: "Abdallah Aboudeif",
   linkedinUrl: "https://www.linkedin.com/in/aaboudeif/",
+  feedbackUrl:
+    "https://docs.google.com/forms/d/e/1FAIpQLSfwv8lLRdZd4yOsvpnk_3tsJN2kKfXJQTWRS45GWiLftCAu7g/viewform?usp=publish-editor",
 };
 
 function TabFallback({ label }: { label: string }) {
@@ -187,6 +191,27 @@ export function StartupPlannerPage() {
                         LinkedIn Profile<MessageCircleCheck className="mr-2 h-4 w-4" />
                       </a>
                     </Button>
+                    <br />
+                    <br />
+                    <svg width="100%" height="1">
+                      <line x1="0" y1="0" x2="100%" y2="0" stroke="gray" strokeWidth="1" />
+                    </svg>
+                    <h3 className="mt-4 space-y-2 text-left">Your feedback matters, How was your experience?</h3>
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      <Button asChild variant="outline" className="cursor-pointer">
+                        <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
+                          <ThumbsUp className="mr-2 h-4 w-4" />
+                          Like
+                        </a>
+                      </Button>
+                      <Button asChild variant="outline" className="cursor-pointer">
+                        <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
+                          <ThumbsDown className="mr-2 h-4 w-4" />
+                          Dislike
+                        </a>
+                      </Button>
+                    </div>
+
                   </div>
                 </div>
               </DialogContent>
