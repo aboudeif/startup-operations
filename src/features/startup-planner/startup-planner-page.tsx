@@ -138,7 +138,7 @@ export function StartupPlannerPage() {
               </div>
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm font-semibold">Startup Management</h1>
+              <h1 className="text-sm font-semibold">Startup Planner</h1>
               <p className="text-[11px] text-muted-foreground">Design · Operate · Hand Off</p>
               <div className="mt-2 hidden flex-wrap items-center gap-2 lg:flex">
                 {visibleHeaderPillars.map((pillar) => (
