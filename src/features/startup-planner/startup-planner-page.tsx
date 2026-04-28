@@ -1,18 +1,29 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import {
   BarChart3,
+  Command,
   Download,
   FolderKanban,
   Layers,
+  Linkedin,
+  MessageCircleCheck,
   Moon,
+  Plane,
   RotateCcw,
   Settings2,
-  Sparkles,
   Sun,
   Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { toast, Toaster } from "sonner";
@@ -20,6 +31,7 @@ import { DEFAULT_STATE, STORAGE_KEY, THEME_KEY } from "./constants";
 import { ChainTab } from "./components/chain-tab";
 import { loadState, sanitizeState } from "./storage";
 import type { Activity, AppState } from "./types";
+import profileImage from "/aaboudeif.png";
 
 const ActivityModal = lazy(() =>
   import("./components/activity-modal").then((module) => ({ default: module.ActivityModal })),
@@ -33,6 +45,11 @@ const ReportsTab = lazy(() =>
 const SetupTab = lazy(() =>
   import("./components/setup-tab").then((module) => ({ default: module.SetupTab })),
 );
+
+const meetUsProfile = {
+  name: "Abdallah Aboudeif",
+  linkedinUrl: "https://www.linkedin.com/in/aaboudeif/",
+};
 
 function TabFallback({ label }: { label: string }) {
   return (
@@ -113,13 +130,15 @@ export function StartupPlannerPage() {
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-6 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <div
-              className="flex h-10 w-10 items-center justify-center rounded-full text-white shadow-[var(--shadow-elegant)]"
-              style={{ background: "var(--gradient-primary)" }}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-white"
+              style={{ background: "#605d87ef" }}
             >
-              <Sparkles className="h-4 w-4" />
+              <div className="h-6 w-6 bg-[white]/35 rounded-full">
+                <Plane className="h-4 w-4 border border-border/80 rounded-full p-0 shadow-[var(--shadow-soft)]" />
+              </div>
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm font-semibold">Startup Planner</h1>
+              <h1 className="text-sm font-semibold">Startup Management</h1>
               <p className="text-[11px] text-muted-foreground">Design · Operate · Hand Off</p>
               <div className="mt-2 hidden flex-wrap items-center gap-2 lg:flex">
                 {visibleHeaderPillars.map((pillar) => (
@@ -144,11 +163,39 @@ export function StartupPlannerPage() {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="hidden cursor-pointer sm:inline-flex">
+                  <Command className="mr-1.5 h-3.5 w-3.5" />
+                  Meet Us
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-sm border-border/80 bg-background/95 p-0 backdrop-blur">
+                <div className="overflow-hidden rounded-lg">
+                  <div className="mt-12 px-6 pb-6">
+                    <img
+                      src={profileImage}
+                      alt={meetUsProfile.name}
+                      className="h-24 w-24 rounded-2xl border-4 border-background object-cover shadow-lg"
+                    />
+                    <DialogHeader className="mt-4 space-y-2 text-left">
+                      <DialogTitle className="text-xl">{meetUsProfile.name}</DialogTitle>
+                      <DialogDescription>Let’s connect on LinkedIn</DialogDescription>
+                    </DialogHeader>
+                    <Button asChild className="mt-5 w-full cursor-pointer">
+                      <a href={meetUsProfile.linkedinUrl} target="_blank" rel="noreferrer">
+                        LinkedIn Profile<MessageCircleCheck className="mr-2 h-4 w-4" />
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
             <Button
               variant="ghost"
               size="sm"
               onClick={exportData}
-              className="hidden sm:inline-flex"
+              className="hidden sm:inline-flex  cursor-pointer"
             >
               <Download className="mr-1.5 h-3.5 w-3.5" /> Export
             </Button>
@@ -169,7 +216,7 @@ export function StartupPlannerPage() {
                 </span>
               </Button>
             </label>
-            <Button variant="ghost" size="sm" onClick={reset} className="hidden md:inline-flex">
+            <Button variant="ghost" size="sm" onClick={reset} className="hidden md:inline-flex cursor-pointer">
               <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset
             </Button>
             <Button
@@ -177,6 +224,7 @@ export function StartupPlannerPage() {
               size="icon"
               onClick={() => setDark((d) => !d)}
               aria-label="Toggle theme"
+              className="cursor-pointer"
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
@@ -192,16 +240,16 @@ export function StartupPlannerPage() {
       >
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">
           <TabsList className="grid w-full max-w-2xl grid-cols-2 sm:grid-cols-4">
-            <TabsTrigger value="chain" className="gap-1.5">
+            <TabsTrigger value="chain" className="gap-1.5 cursor-pointer">
               <Layers className="h-3.5 w-3.5" /> Planner
             </TabsTrigger>
-            <TabsTrigger value="reports" className="gap-1.5">
+            <TabsTrigger value="reports" className="gap-1.5 cursor-pointer">
               <BarChart3 className="h-3.5 w-3.5" /> Reports
             </TabsTrigger>
-            <TabsTrigger value="five-s" className="gap-1.5">
+            <TabsTrigger value="five-s" className="gap-1.5 cursor-pointer">
               <FolderKanban className="h-3.5 w-3.5" /> 5S Management
             </TabsTrigger>
-            <TabsTrigger value="setup" className="gap-1.5">
+            <TabsTrigger value="setup" className="gap-1.5 cursor-pointer">
               <Settings2 className="h-3.5 w-3.5" /> Setup
             </TabsTrigger>
           </TabsList>

@@ -60,7 +60,6 @@ export function ChainTab({
         className="relative overflow-hidden rounded-3xl border border-border/80 p-6 shadow-[var(--shadow-soft)]"
         style={{ background: "var(--gradient-subtle)" }}
       >
-        <div className="absolute inset-x-0 top-0 h-1.5 bg-primary/90" />
         <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-2xl font-semibold">Your Startup Operating System</h2>
