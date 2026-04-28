@@ -14,7 +14,7 @@ export function SummaryPill({
   value: number;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-full border border-border/80 bg-card px-3 py-1.5 text-xs shadow-[var(--shadow-soft)]">
+    <div className="flex min-w-[110px] items-center gap-2 rounded-full border border-border/80 bg-card px-3 py-1.5 text-xs shadow-[var(--shadow-soft)]">
       {icon}
       {dotClass && <span className={cn("h-2 w-2 rounded-full", dotClass)} />}
       <span className="text-muted-foreground">{label}</span>
@@ -33,7 +33,7 @@ export function EmptyState({
   description: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card p-12 text-center shadow-[var(--shadow-soft)]">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 bg-card p-8 text-center shadow-[var(--shadow-soft)] sm:p-12">
       <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-muted-foreground">
         {icon}
       </div>
@@ -56,12 +56,12 @@ export function KpiCard({
 }) {
   return (
     <Card>
-      <CardContent className="flex items-center justify-between p-4">
+      <CardContent className="flex items-center justify-between gap-3 p-4">
         <div>
           <p className="text-xs text-muted-foreground">{label}</p>
           <p
             className={cn(
-              "mt-1 text-2xl font-semibold tracking-tight",
+              "mt-1 text-xl font-semibold tracking-tight sm:text-2xl",
               accent === "destructive" && "text-destructive",
             )}
           >

@@ -57,12 +57,12 @@ export function ChainTab({
   return (
     <div className="space-y-6">
       <div
-        className="relative overflow-hidden rounded-3xl border border-border/80 p-6 shadow-[var(--shadow-soft)]"
+        className="relative overflow-hidden rounded-3xl border border-border/80 p-4 shadow-[var(--shadow-soft)] sm:p-6"
         style={{ background: "var(--gradient-subtle)" }}
       >
         <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-2xl font-semibold">Your Startup Operating System</h2>
+            <h2 className="text-xl font-semibold sm:text-2xl">Your Startup Operating System</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
               Model how work moves across the startup, who owns each activity, and what someone new
               must execute to keep the business running.
@@ -95,10 +95,12 @@ export function ChainTab({
 
       <div className="overflow-x-auto pb-3">
         <div
-          className="grid gap-4"
+          className="grid grid-cols-1 gap-4 md:grid-flow-col md:auto-cols-[minmax(250px,1fr)]"
           style={{
-            gridTemplateColumns: `repeat(${Math.max(1, state.types.length)}, minmax(270px, 1fr))`,
-            minWidth: state.types.length * 270 + Math.max(0, state.types.length - 1) * 16,
+            minWidth:
+              state.types.length > 1
+                ? state.types.length * 250 + Math.max(0, state.types.length - 1) * 16
+                : undefined,
           }}
         >
           {state.types.map((type) => {

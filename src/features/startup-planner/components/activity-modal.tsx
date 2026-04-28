@@ -121,7 +121,7 @@ export function ActivityModal({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-1rem)] max-w-4xl overflow-y-auto p-4 sm:w-full sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CircleDot className="h-4 w-4 text-primary" />
@@ -192,7 +192,7 @@ export function ActivityModal({
 
           <div className="space-y-2">
             <Label className="text-xs">Status</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(["green", "yellow", "red"] as WarningLevel[]).map((warning) => {
                 const on = a.warning === warning;
                 const style = warningStyles[warning];
@@ -365,7 +365,7 @@ export function ActivityModal({
 
                         <div className="space-y-1">
                           <Label className="text-[11px]">Status</Label>
-                          <div className="grid grid-cols-3 gap-1">
+                          <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
                             {(Object.keys(SUBTASK_STATUS_META) as SubtaskStatus[]).map((status) => (
                               <button
                                 key={status}
@@ -475,19 +475,21 @@ export function ActivityModal({
           </div>
         </div>
 
-        <DialogFooter className="flex sm:justify-between">
+        <DialogFooter className="flex gap-2 sm:justify-between">
           <Button
             variant="outline"
             onClick={() => onDelete(a.id)}
-            className="text-destructive hover:text-destructive"
+            className="w-full text-destructive hover:text-destructive sm:w-auto"
           >
             <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Delete
           </Button>
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={onClose}>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto">
               Cancel
             </Button>
-            <Button onClick={() => onSave(a)}>Save Changes</Button>
+            <Button onClick={() => onSave(a)} className="w-full sm:w-auto">
+              Save Changes
+            </Button>
           </div>
         </DialogFooter>
       </DialogContent>

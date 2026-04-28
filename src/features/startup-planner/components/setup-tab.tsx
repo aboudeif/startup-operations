@@ -89,30 +89,33 @@ export function SetupTab({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-2">
+          <div className="space-y-3">
             <Input
               value={stageName}
               onChange={(e) => setStageName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addType()}
               placeholder="e.g. Finance & Operations"
             />
-            <div className="flex items-center gap-1 rounded-md border border-border p-1">
-              {PALETTE.map((tone) => (
-                <button
-                  key={tone}
-                  onClick={() => setColor(tone)}
-                  className={cn(
-                    "h-5 w-5 rounded-full border-2 transition",
-                    color === tone ? "scale-110 border-foreground" : "border-transparent",
-                  )}
-                  style={{ background: tone }}
-                  aria-label={`Color ${tone}`}
-                />
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-1 flex-wrap items-center gap-1 rounded-md border border-border p-1">
+                {PALETTE.map((tone) => (
+                  <button
+                    key={tone}
+                    onClick={() => setColor(tone)}
+                    className={cn(
+                      "h-5 w-5 rounded-full border-2 transition",
+                      color === tone ? "scale-110 border-foreground" : "border-transparent",
+                    )}
+                    style={{ background: tone }}
+                    aria-label={`Color ${tone}`}
+                  />
+                ))}
+              </div>
+              <Button onClick={addType} className="w-full sm:w-auto">
+                <Plus className="mr-1.5 h-4 w-4" />
+                Add lane
+              </Button>
             </div>
-            <Button onClick={addType} size="icon">
-              <Plus className="h-4 w-4" />
-            </Button>
           </div>
 
           <Separator />
@@ -121,11 +124,11 @@ export function SetupTab({
             {state.types.map((type) => (
               <div
                 key={type.id}
-                className="flex items-center gap-3 rounded-lg border border-border p-3"
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3"
               >
                 <span className="h-3 w-3 rounded-full" style={{ background: type.color }} />
-                <span className="flex-1 text-sm">{type.name}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 text-sm">{type.name}</span>
+                <span className="w-full text-xs text-muted-foreground sm:w-auto">
                   {state.activities.filter((activity) => activity.typeId === type.id).length}{" "}
                   activities
                 </span>

@@ -6,6 +6,7 @@ import {
   FolderKanban,
   Layers,
   Linkedin,
+  Menu,
   MessageCircleCheck,
   Moon,
   Plane,
@@ -131,20 +132,20 @@ export function StartupPlannerPage() {
       <Toaster richColors position="top-right" />
 
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-6 py-3">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex max-w-[1680px] flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center">
             <div
-              className="flex h-10 w-10 items-center justify-center rounded-full text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
               style={{ background: "#605d87ef" }}
             >
               <div className="h-6 w-6 bg-[white]/35 rounded-full">
                 <Plane className="h-4 w-4 border border-border/80 rounded-full p-0 shadow-[var(--shadow-soft)]" />
               </div>
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="text-sm font-semibold">Startup Planner</h1>
               <p className="text-[11px] text-muted-foreground">Design · Operate · Hand Off</p>
-              <div className="mt-2 hidden flex-wrap items-center gap-2 lg:flex">
+              <div className="mt-2 hidden flex-wrap items-center gap-2 md:flex">
                 {visibleHeaderPillars.map((pillar) => (
                   <Badge
                     key={pillar}
@@ -166,8 +167,96 @@ export function StartupPlannerPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <Dialog>
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:hidden">
+              {visibleHeaderPillars.slice(0, 2).map((pillar) => (
+                <Badge
+                  key={pillar}
+                  variant="secondary"
+                  className="max-w-full rounded-full border border-border/80 bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground"
+                >
+                  <span className="truncate">{pillar}</span>
+                </Badge>
+              ))}
+              {state.pillars.length > 2 && (
+                <Badge
+                  variant="secondary"
+                  className="rounded-full border border-dashed border-border/80 bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+                >
+                  +{state.pillars.length - 2}
+                </Badge>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="cursor-pointer md:hidden">
+                  <Menu className="mr-1.5 h-3.5 w-3.5" />
+                  Actions
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-sm border-border/80 bg-background/95 p-4 backdrop-blur">
+                <DialogHeader className="text-left">
+                  <DialogTitle className="text-base">Quick actions</DialogTitle>
+                  <DialogDescription>
+                    Access import, export, reset, and contact links on mobile.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-2">
+                  <Button variant="ghost" onClick={exportData} className="justify-start cursor-pointer">
+                    <Download className="mr-2 h-4 w-4" />
+                    Export
+                  </Button>
+                  <label>
+                    <input
+                      type="file"
+                      accept="application/json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) importData(file);
+                        e.target.value = "";
+                      }}
+                    />
+                    <Button variant="ghost" asChild className="w-full justify-start">
+                      <span className="cursor-pointer">
+                        <Upload className="mr-2 h-4 w-4" />
+                        Import
+                      </span>
+                    </Button>
+                  </label>
+                  <Button
+                    variant="ghost"
+                    onClick={reset}
+                    className="justify-start cursor-pointer text-destructive hover:text-destructive"
+                  >
+                    <RotateCcw className="mr-2 h-4 w-4" />
+                    Reset
+                  </Button>
+                  <Button asChild variant="ghost" className="justify-start cursor-pointer">
+                    <a href={meetUsProfile.linkedinUrl} target="_blank" rel="noreferrer">
+                      <Command className="mr-2 h-4 w-4" />
+                      Meet Us
+                    </a>
+                  </Button>
+                    <label className="text-left text-xs">Your feedback matters, How was your experience?</label>
+                    <div className="mr-3 mt-1 mb-2 flex flex-row justify-around">
+                      <Button asChild variant="outline" className="cursor-pointer">
+                        <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
+                          <ThumbsUp className="mr-1" />
+                        </a>
+                      </Button>
+                      <Button asChild variant="outline" className="cursor-pointer">
+                        <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
+                          <ThumbsDown className="mr-1" />
+                        </a>
+                      </Button>
+                    </div>
+                </div>
+              </DialogContent>
+              </Dialog>
+              <Dialog>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="sm" className="hidden cursor-pointer sm:inline-flex">
                   <Command className="mr-1.5 h-3.5 w-3.5" />
@@ -215,66 +304,72 @@ export function StartupPlannerPage() {
                   </div>
                 </div>
               </DialogContent>
-            </Dialog>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={exportData}
-              className="hidden sm:inline-flex  cursor-pointer"
-            >
-              <Download className="mr-1.5 h-3.5 w-3.5" /> Export
-            </Button>
-            <label>
-              <input
-                type="file"
-                accept="application/json"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) importData(file);
-                  e.target.value = "";
-                }}
-              />
-              <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-                <span className="cursor-pointer">
-                  <Upload className="mr-1.5 h-3.5 w-3.5" /> Import
-                </span>
+              </Dialog>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={exportData}
+                className="hidden cursor-pointer sm:inline-flex"
+              >
+                <Download className="mr-1.5 h-3.5 w-3.5" /> Export
               </Button>
-            </label>
-            <Button variant="ghost" size="sm" onClick={reset} className="hidden md:inline-flex cursor-pointer">
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setDark((d) => !d)}
-              aria-label="Toggle theme"
-              className="cursor-pointer"
-            >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </Button>
+              <label>
+                <input
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) importData(file);
+                    e.target.value = "";
+                  }}
+                />
+                <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
+                  <span className="cursor-pointer">
+                    <Upload className="mr-1.5 h-3.5 w-3.5" /> Import
+                  </span>
+                </Button>
+              </label>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={reset}
+                className="hidden cursor-pointer md:inline-flex"
+              >
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setDark((d) => !d)}
+                aria-label="Toggle theme"
+                className="cursor-pointer"
+              >
+                {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </Button>
+            </div>
           </div>
         </div>
       </header>
 
       <main
         className={cn(
-          "mx-auto px-6 py-6",
+          "mx-auto px-4 py-4 sm:px-6 sm:py-6",
           tab === "chain" || tab === "five-s" ? "max-w-[1680px]" : "max-w-[1400px]",
         )}
       >
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-          <TabsList className="grid w-full max-w-2xl grid-cols-2 sm:grid-cols-4">
-            <TabsTrigger value="chain" className="gap-1.5 cursor-pointer">
+          <TabsList className="grid h-auto w-full max-w-2xl grid-cols-2 gap-1 rounded-3xl sm:grid-cols-4">
+            <TabsTrigger value="chain" className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm">
               <Layers className="h-3.5 w-3.5" /> Planner
             </TabsTrigger>
-            <TabsTrigger value="reports" className="gap-1.5 cursor-pointer">
+            <TabsTrigger value="reports" className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm">
               <BarChart3 className="h-3.5 w-3.5" /> Reports
             </TabsTrigger>
-            <TabsTrigger value="five-s" className="gap-1.5 cursor-pointer">
+            <TabsTrigger value="five-s" className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm">
               <FolderKanban className="h-3.5 w-3.5" /> 5S Management
             </TabsTrigger>
-            <TabsTrigger value="setup" className="gap-1.5 cursor-pointer">
+            <TabsTrigger value="setup" className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm">
               <Settings2 className="h-3.5 w-3.5" /> Setup
             </TabsTrigger>
           </TabsList>
