@@ -727,6 +727,7 @@ export function StartupPlannerPage() {
                   state={state}
                   fiveSState={fiveSState}
                   fiveSUnavailable={fiveSRecovery !== null}
+                  onOpenActivity={setEditing}
                 />
               </Suspense>
             </TabsContent>

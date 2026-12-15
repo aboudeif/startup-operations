@@ -140,10 +140,12 @@ export function ReportsTab({
   state,
   fiveSState,
   fiveSUnavailable = false,
+  onOpenActivity,
 }: {
   state: AppState;
   fiveSState: FiveSState;
   fiveSUnavailable?: boolean;
+  onOpenActivity?: (activity: Activity) => void;
 }) {
   const fiveSSummary = summarizeFiveS(fiveSState);
   const currency = state.settings.currency;
@@ -535,14 +537,12 @@ export function ReportsTab({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <GitBranch className="h-4 w-4 text-primary" />
-              Flow Map
+              {STRINGS.flow.title}
             </CardTitle>
-            <CardDescription>
-              Visual representation of how activities connect across stages.
-            </CardDescription>
+            <CardDescription>{STRINGS.flow.description}</CardDescription>
           </CardHeader>
           <CardContent>
-            <FlowMap state={state} />
+            <FlowMap state={state} onOpenActivity={onOpenActivity} />
           </CardContent>
         </Card>
       </div>
