@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeFiveSState } from "../5sService";
 import { FIVE_S_SECTION_KEYS } from "../five-s-types";
+import { validateWorkspace } from "../integrity";
 import { sanitizeState } from "../storage";
 import sampleWorkspace from "./sample-workspace.json";
 
@@ -53,6 +54,10 @@ describe("sample workspace fixture", () => {
         if (subtask.ownerRoleId) expect(roleIds.has(subtask.ownerRoleId)).toBe(true);
       }
     }
+  });
+
+  it("passes workspace integrity validation with zero issues", () => {
+    expect(validateWorkspace(planner, fiveS)).toEqual([]);
   });
 
   it("resolves every 5S reference", () => {

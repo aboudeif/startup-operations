@@ -6,19 +6,28 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
 import { STRINGS } from "../../../config/i18n-en";
 import { ALL_PILLARS, PALETTE } from "../constants";
 import { ConfirmDialog } from "./confirm-dialog";
+import { deleteLane, deleteRole, type DeletionImpact } from "../deletions";
+import type { FiveSState } from "../five-s-types";
 import { uid } from "../helpers";
 import type { AppState } from "../types";
 
 export function SetupTab({
   state,
+  fiveSState,
+  fiveSUnavailable,
   update,
+  onDeleteLane,
+  onDeleteRole,
 }: {
   state: AppState;
-  update: (p: Partial<AppState>) => void;
+  fiveSState: FiveSState;
+  fiveSUnavailable: boolean;
+  update: (p: Partial<AppState>, successMessage?: string) => boolean;
+  onDeleteLane: (id: string) => void;
+  onDeleteRole: (id: string) => void;
 }) {
   const [stageName, setStageName] = useState("");
   const [color, setColor] = useState(PALETTE[0]);
@@ -32,48 +41,53 @@ export function SetupTab({
 
   const addType = () => {
     if (!stageName.trim()) return;
-    update({ types: [...state.types, { id: uid(), name: stageName.trim(), color }] });
+    update(
+      { types: [...state.types, { id: uid(), name: stageName.trim(), color }] },
+      STRINGS.feedback.laneAdded,
+    );
     setStageName("");
-    toast.success("Stage added");
-  };
-
-  const removeType = (id: string) => {
-    update({
-      types: state.types.filter((t) => t.id !== id),
-      activities: state.activities.filter((a) => a.typeId !== id),
-    });
   };
 
   const addRole = () => {
     if (!roleName.trim()) return;
-    update({
-      roles: [
-        ...state.roles,
-        {
-          id: uid(),
-          name: roleName.trim(),
-          summary: roleSummary.trim(),
-        },
-      ],
-    });
+    update(
+      {
+        roles: [
+          ...state.roles,
+          {
+            id: uid(),
+            name: roleName.trim(),
+            summary: roleSummary.trim(),
+          },
+        ],
+      },
+      STRINGS.feedback.roleAdded,
+    );
     setRoleName("");
     setRoleSummary("");
-    toast.success("Role added");
   };
 
-  const removeRole = (id: string) => {
-    update({
-      roles: state.roles.filter((role) => role.id !== id),
-      activities: state.activities.map((activity) => ({
-        ...activity,
-        roles: activity.roles.filter((assignment) => assignment.roleId !== id),
-        subtasks: activity.subtasks.map((subtask) => ({
-          ...subtask,
-          ownerRoleId: subtask.ownerRoleId === id ? null : subtask.ownerRoleId,
-        })),
-      })),
-    });
-  };
+  // Preview the centralized deletion to warn about everything it cleans.
+  const pendingImpact: DeletionImpact | null = pendingDelete
+    ? pendingDelete.kind === "lane"
+      ? deleteLane({ planner: state, fiveS: fiveSState }, pendingDelete.id).impact
+      : deleteRole({ planner: state, fiveS: fiveSState }, pendingDelete.id).impact
+    : null;
+  const pendingImpactLines = pendingImpact
+    ? [
+        pendingImpact.activitiesRemoved > 0 &&
+          STRINGS.deletionImpact.activitiesRemoved(pendingImpact.activitiesRemoved),
+        pendingImpact.flowLinksRemoved > 0 &&
+          STRINGS.deletionImpact.flowLinksRemoved(pendingImpact.flowLinksRemoved),
+        pendingImpact.roleAssignmentsRemoved > 0 &&
+          STRINGS.deletionImpact.roleAssignmentsRemoved(pendingImpact.roleAssignmentsRemoved),
+        pendingImpact.fiveSTasksUnlinked > 0 &&
+          STRINGS.deletionImpact.fiveSTasksUnlinked(pendingImpact.fiveSTasksUnlinked),
+        pendingImpact.fiveSOwnersCleared > 0 &&
+          STRINGS.deletionImpact.fiveSOwnersCleared(pendingImpact.fiveSOwnersCleared),
+        fiveSUnavailable && STRINGS.deletionImpact.fiveSUnavailable,
+      ].filter((line): line is string => Boolean(line))
+    : [];
 
   const togglePillar = (pillarLabel: string) => {
     const has = state.pillars.includes(pillarLabel);
@@ -284,19 +298,20 @@ export function SetupTab({
         open={pendingDelete !== null}
         onOpenChange={(open) => !open && setPendingDelete(null)}
         title={pendingDelete?.kind === "role" ? STRINGS.deleteRole.title : STRINGS.deleteLane.title}
-        description={
+        description={[
           pendingDelete?.kind === "role"
             ? STRINGS.deleteRole.description(pendingDelete.name)
-            : STRINGS.deleteLane.description(pendingDelete?.name ?? "")
-        }
+            : STRINGS.deleteLane.description(pendingDelete?.name ?? ""),
+          ...pendingImpactLines,
+        ].join(" ")}
         confirmLabel={
           pendingDelete?.kind === "role" ? STRINGS.deleteRole.confirm : STRINGS.deleteLane.confirm
         }
         cancelLabel={STRINGS.deleteLane.cancel}
         onConfirm={() => {
           if (!pendingDelete) return;
-          if (pendingDelete.kind === "lane") removeType(pendingDelete.id);
-          else removeRole(pendingDelete.id);
+          if (pendingDelete.kind === "lane") onDeleteLane(pendingDelete.id);
+          else onDeleteRole(pendingDelete.id);
           setPendingDelete(null);
         }}
       />

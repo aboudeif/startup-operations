@@ -31,12 +31,32 @@ export const STORAGE_KEYS = {
   legacyPlanner: ["value-chain-studio-v1"],
   fiveS: "startup-planner-5s-v1",
   theme: "startup-planner-theme",
+  /**
+   * Backup slots holding the original raw payload before a migration,
+   * integrity repair, import replacement, or recovery action overwrites
+   * the main key (docs/STORAGE_SCHEMA.md). Never written by autosave.
+   */
+  plannerBackup: "startup-planner-v2-backup",
+  fiveSBackup: "startup-planner-5s-v1-backup",
+} as const;
+
+/**
+ * Storage envelope schema versions. Version 1 is the implicit legacy
+ * format (raw state JSON, no envelope) written by v1.0.0 and earlier;
+ * version 2 wraps data in { schemaVersion, appVersion, exportedAt, data }.
+ * Bump `current` only together with a migration in the storage layer.
+ */
+export const STORAGE_SCHEMA = {
+  legacy: 1,
+  current: 2,
 } as const;
 
 /** File names used by the JSON export actions. */
 export const EXPORT_FILENAMES = {
   planner: "startup-planner.json",
   fiveS: "5s-management-report.json",
+  corruptPlanner: "startup-planner-corrupt-backup.json",
+  corruptFiveS: "5s-corrupt-backup.json",
 } as const;
 
 /** Valid ranges for activity metrics (enforced in the form and on import). */
@@ -72,6 +92,9 @@ export const BOARD_LAYOUT = {
   columnMinWidth: 250,
   columnGap: 16,
 } as const;
+
+/** Color for lanes created without an explicit color (sanitize/repair). */
+export const DEFAULT_LANE_COLOR = "#6366f1";
 
 /** Currency label used when formatting activity costs. */
 export const CURRENCY_LABEL = "EGP";

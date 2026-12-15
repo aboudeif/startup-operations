@@ -1,8 +1,9 @@
 # Data Flow — Startup Operations
 
-How data moves through the app at v1.0.0 (M0 baseline). See
-`docs/TECHNICAL_BASELINE.md` for the storage census and
-`docs/DOMAIN_MODEL.md` for entities.
+How data moves through the app. Written at the M0 baseline (v1.0.0) and
+updated for M1 storage/recovery; see `docs/STORAGE_SCHEMA.md` for the
+envelope, migration, and recovery rules, `docs/TECHNICAL_BASELINE.md` for
+the baseline census, and `docs/DOMAIN_MODEL.md` for entities.
 
 ## Overview
 
@@ -24,49 +25,52 @@ between them is export/import.
 
 1. **Initial render** uses `DEFAULT_STATE` (5 lanes, 4 roles, no
    activities) so server/prerender output is deterministic.
-2. **Hydration** (`startup-planner-page.tsx:88-95`): `loadState()` reads
-   `startup-planner-v2`, falling back to legacy `value-chain-studio-v1`,
-   parses and sanitizes. Theme is read and applied. `hydrated` flips true.
-3. **Autosave** (`:97-99`): once hydrated, every state change writes the
-   whole `AppState` as raw JSON to `startup-planner-v2`. There is no
-   debounce, envelope, or error handling at baseline — a quota failure
-   throws inside the effect and the user is not told (bug register B-03),
-   and a corrupt stored payload is silently replaced by defaults on load
-   and then **overwritten by the autosave**, destroying the original
-   (B-01, the top M1 fix).
+2. **Hydration**: `loadPlanner()` / `loadFiveS()` classify each stored
+   document as none / valid / corrupt / unsupported (M1). Valid data is
+   sanitized and integrity-repaired (5S cross-repaired against the
+   planner); legacy v1.0.0 raw data migrates losslessly with the original
+   preserved in a backup slot. Corrupt/unsupported data is preserved and
+   shown a recovery panel — it is never replaced with defaults.
+3. **Autosave**: once hydrated, every state change writes the whole
+   document in the versioned envelope, **except** while that document is
+   in recovery. Save results are checked: quota/other failures show an
+   error toast (once per episode) and success feedback is only shown
+   after a successful save.
 4. **Mutations** flow through `update(patch)` in the page (Setup, Planner
    board) or direct `setState` (activity modal save/delete, import, reset).
    Components compute the next arrays themselves; there is no domain
    service layer for planner operations yet.
-5. **Export** downloads `JSON.stringify(state)` as `startup-planner.json`.
-   **Import** reads a file, parses, sanitizes, and replaces state
-   wholesale; invalid JSON shows an error toast, but a valid-JSON file of
-   the wrong shape sanitizes into defaults/empty data with a success toast
-   (B-11). Import does not touch the 5S board, so 5S references into the
-   old planner can dangle after import (B-04).
+5. **Export** downloads the envelope JSON as `startup-planner.json`.
+   **Import** accepts v1 raw, v1 envelope, and v2 envelope files;
+   wrong-shape or newer-schema files are rejected with an error and
+   change nothing. Imported data is sanitized + integrity-repaired, the
+   replaced planner is kept in the backup slot, and existing 5S
+   references are repaired against the imported planner.
 
 ## 5S data
 
-1. The 5S tab owns its state: on mount `loadFiveSState()` reads
-   `startup-planner-5s-v1` (parse + sanitize; errors → empty board, B-01).
-2. Autosave effect writes the whole board on every change
-   (`five-s-tab.tsx:107-109`), no error handling (B-03).
+1. The page owns both documents (since M1, so deletions can clean
+   cross-references): `loadFiveS()` classifies the board like the
+   planner; corrupt/unsupported boards get the recovery panel in the 5S
+   tab and are never overwritten.
+2. Autosave writes the whole board in the envelope on every change,
+   with the same save-failure reporting as the planner. Mutations commit
+   through the page (persist first, then success feedback).
 3. Task creation has two sources: free-text (title + owner/due
    date/priority) and from a planner activity (title copied, defaults from
    the activity's primary role, `sourceActivityId` recorded). There is no
    live sync afterwards — renaming the activity does not rename the task.
-4. Reports reads the 5S board read-only on mount and when `resetToken`
-   changes; it does not subscribe to 5S edits made in the same session
-   until remounted (tabs unmount on switch, so this is mostly invisible).
-5. 5S export downloads the sanitized board as
+4. Reports receives the live 5S board from the page (and an
+   "unavailable" flag while the board is in recovery).
+5. 5S export downloads the sanitized board in the envelope as
    `5s-management-report.json`. No 5S import exists.
 
 ## Reset
 
-Header Reset (confirm dialog) removes the planner, legacy, and 5S keys,
-restores `DEFAULT_STATE`, and bumps `resetToken` so the 5S and Reports tabs
-drop their in-memory copies. The autosave effects then persist the defaults.
-Theme is kept. There is no undo.
+Header Reset (confirm dialog) removes the planner, legacy, and 5S keys
+**and their backups**, restores defaults + an empty board, and clears any
+recovery state. The autosave effects then persist the defaults. Theme is
+kept. There is no undo (export first).
 
 ## Derived data (Reports + flow map)
 
@@ -89,9 +93,9 @@ All derived values are computed at render from `AppState` (+ 5S summary):
 
 ## Sanitization boundary
 
-Untrusted data (storage, import) passes through `sanitizeState` /
-`sanitizeFiveSState`, which coerce types, trim names, clamp metrics,
-validate enums/dates, and fill defaults. Sanitization is intentionally
-forgiving — it never rejects — which is why shape validation, schema
-versioning, and referential-integrity checks are M1 work rather than
-baseline behavior.
+Untrusted data (storage, import) is first classified by shape and schema
+version (`envelope.ts`), then passes through `sanitizeState` /
+`sanitizeFiveSState` (coerce types, trim names, clamp metrics, validate
+enums/dates, fill defaults) and referential-integrity repair
+(`integrity.ts`). Wrong-shape or newer-schema payloads are rejected or
+sent to recovery instead of being sanitized into defaults.

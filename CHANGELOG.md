@@ -4,6 +4,28 @@ All notable changes to Startup Operations are documented here. The
 format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- M0 baseline audit documentation (`docs/TECHNICAL_BASELINE.md`,
+  `docs/DOMAIN_MODEL.md`, `docs/DATA_FLOW.md`, `docs/BUG_REGISTER.md`,
+  `docs/STABILIZATION_PLAN.md`) and a realistic sample-workspace fixture
+  with integrity tests.
+
+### Fixed
+
+- Data integrity and recovery (M1): stored/exported data now uses a
+  versioned envelope (`schemaVersion`/`appVersion`/`exportedAt`/`data`)
+  with lossless migration from the v1.0.0 raw format; corrupt or
+  newer-schema data is preserved and offered a recovery flow (restore
+  backup / export damaged data / start fresh) instead of being silently
+  overwritten with defaults; referential-integrity validation and repair
+  run on load and import; lane/activity/role/subtask deletion is
+  centralized and cleans all relations including 5S links, with impact
+  warnings; storage quota/save failures are reported and no longer
+  accompanied by success messages. See `docs/STORAGE_SCHEMA.md`.
+
 ## [1.0.0] - 2026-12-15
 
 First open-source release. The app itself was already written, working,
