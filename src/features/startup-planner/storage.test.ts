@@ -45,7 +45,8 @@ describe("sanitizeState", () => {
     expect(activity.trigger).toBe("");
     expect(activity.expectedOutcome).toBe("");
     expect(activity.subtasks[0].expectedOutput).toBe("");
-    expect(state.settings).toEqual({ currency: "EGP" });
+    expect(state.settings.currency).toBe("EGP");
+    expect(state.settings.bottleneck.lowEfficiencyPercent).toBe(50);
     expect(activity.flow).toEqual(["a2"]);
     expect(activity.roles).toEqual([{ roleId: "r1", responsibility: "accountable" }]);
     expect(activity.subtasks[0].title).toBe("Pack");

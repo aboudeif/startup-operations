@@ -97,7 +97,10 @@ describe("repairWorkspace", () => {
       types: [],
       roles: [],
       pillars: [],
-      settings: { currency: "EGP" },
+      settings: {
+        currency: "EGP",
+        bottleneck: { lowEfficiencyPercent: 50, highTimeFactor: 1.5, absoluteTimeHours: null },
+      },
       activities: [
         {
           id: "a1",

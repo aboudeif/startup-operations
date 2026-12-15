@@ -143,6 +143,68 @@ export const STRINGS = {
     currencyHelp:
       "Labels every cost in the planner and reports. Changing it relabels amounts; it does not convert them.",
     currencyChanged: (currency: string) => `Currency set to ${currency}`,
+    bottleneckTitle: "Bottleneck thresholds",
+    bottleneckHelp:
+      "Used by Reports to detect bottlenecks. High execution time is compared with each activity's expected duration first, then with the median of its lane — never with a global average. See docs/BOTTLENECK_RULES.md.",
+    lowEfficiency: "Low efficiency below (%)",
+    highTimeFactor: "High time above (× baseline)",
+    absoluteTime: "Absolute time ceiling (hrs / run, empty = off)",
+    thresholdsChanged: "Bottleneck thresholds updated",
+  },
+  bottleneck: {
+    detectedTitle: "Detected bottlenecks",
+    detectedDescription:
+      "Computed by the bottleneck rules from your metrics and assignments. Each finding shows its reason, the measured value, and the threshold it crossed.",
+    manualTitle: "Manual risk status",
+    manualDescription:
+      "Activities you marked At Risk or Critical yourself. This is your judgement, kept separate from automatically detected bottlenecks.",
+    noneDetected: "No bottlenecks detected with the current thresholds.",
+    noneManual: "No activities are marked At Risk or Critical.",
+    severity: { high: "High severity", medium: "Medium severity" },
+    efficiencyBadge: (efficiency: number) => `Efficiency: ${efficiency}%`,
+    reasons: {
+      "critical-status": "Marked Critical manually",
+      "low-efficiency": (value: number, threshold: number) =>
+        `Efficiency ${value}% is below the ${threshold}% threshold`,
+      "high-execution-time": (value: number, threshold: number, baseline: string) =>
+        `Takes ${value}h per run, above the ${threshold}h threshold (${baseline})`,
+      "missing-accountable": "No Accountable role owns this activity",
+    },
+    baselines: {
+      expected: (baselineValue: number, factor: number) => `expected ${baselineValue}h × ${factor}`,
+      "lane-median": (baselineValue: number, factor: number) =>
+        `lane median ${baselineValue}h × ${factor}`,
+      "user-absolute": "your absolute ceiling",
+    },
+    investigations: {
+      "critical-status":
+        "Investigate: confirm what makes it critical, who owns the fix, and what would return it to Healthy.",
+      "low-efficiency":
+        "Investigate: where does effort go without output — waiting, rework, or unclear inputs? Check waste tags and subtask notes.",
+      "high-execution-time":
+        "Investigate: which step consumes the time, is the expected duration realistic, and can work be parallelised or handed off?",
+      "missing-accountable":
+        "Investigate: assign exactly one Accountable role so decisions and escalation have an owner.",
+    },
+  },
+  handoff: {
+    title: "Handoff readiness",
+    description:
+      "How completely each activity is documented for someone else to pick up. Lowest scores first.",
+    formula:
+      "Score = Accountable owner 20 + Responsible executor 15 + purpose/description 15 + execution instructions 20 + expected outputs 15 + subtask documentation 10 (share of subtasks with expected output and notes) + status clarity 5. Multiple Accountable roles earn half of the accountable points. See docs/HANDOFF_READINESS.md.",
+    average: (score: number) => `Average readiness: ${score}%`,
+    criteria: {
+      accountable: "Accountable owner",
+      responsible: "Responsible executor",
+      description: "Purpose / description",
+      instructions: "Execution instructions",
+      expectedOutputs: "Expected outputs",
+      subtaskDocumentation: "Subtask documentation",
+      statusClarity: "Status clarity",
+    },
+    missing: (labels: string) => `Missing: ${labels}`,
+    complete: "Fully documented",
   },
   fiveS: {
     freeTextPlaceholder: "Add your own task…",
@@ -186,6 +248,43 @@ export const STRINGS = {
     totalTimeLabel: "Total Time",
     totalCostLabel: "Total Cost",
     mixedPeriodsHelp: "See the per-period breakdown below; unlike units are not summed.",
+    healthTitle: "Operational health summary",
+    healthDescription:
+      "Manual risk, detected bottlenecks, ownership, and documentation at a glance.",
+    healthManual: (healthy: number, atRisk: number, critical: number) =>
+      `Manual risk: ${healthy} healthy · ${atRisk} at risk · ${critical} critical`,
+    healthDetected: (activities: number, high: number) =>
+      `Detected bottlenecks in ${activities} activit${activities === 1 ? "y" : "ies"} (${high} high-severity finding${high === 1 ? "" : "s"})`,
+    healthMissingAccountable: (count: number) =>
+      `${count} activit${count === 1 ? "y has" : "ies have"} no accountable owner`,
+    healthHandoff: (score: number) => `Average handoff readiness: ${score}%`,
+    healthTopWaste: (waste: string, count: number, percent: number) =>
+      `Most frequent waste: ${waste} (${count} activities, ${percent}%)`,
+    healthMostLoaded: (role: string, count: number) =>
+      `Most loaded role: ${role} (${count} activities)`,
+    riskSummaryTitle: "Operational risk summary",
+    actualVsExpectedTitle: "Actual vs expected time",
+    actualVsExpectedDescription:
+      "Only activities with an expected duration are compared. Positive variance means the activity takes longer than planned.",
+    actualVsExpectedEmpty:
+      "No activity has an expected duration yet. Set one in the activity editor to compare actual vs expected.",
+    actualVsExpectedRow: (
+      actual: number,
+      expected: number,
+      variance: number,
+      percent: number | null,
+    ) =>
+      `Actual ${actual}h vs expected ${expected}h (${variance >= 0 ? "+" : ""}${variance}h${percent === null ? "" : `, ${percent >= 0 ? "+" : ""}${percent}%`})`,
+    wasteTitle: "Lean waste frequency",
+    wasteDescription: "How often each of the 7 wastes appears, and in what share of activities.",
+    wasteRow: (count: number, percent: number) => `${count} · ${percent}% of activities`,
+    roleLoadTitle: "Role load",
+    roleLoadDescription: "How work and ownership are distributed across roles.",
+    roleLoadRow: (activities: number, accountable: number, responsible: number, open: number) =>
+      `${activities} activities · ${accountable} accountable · ${responsible} responsible · ${open} open subtasks owned`,
+    roleLoadEmpty: "No role assignments yet.",
+    bottlenecksKpi: "Detected bottlenecks",
+    handoffKpi: "Handoff readiness",
   },
   storage: {
     saveFailedQuota:

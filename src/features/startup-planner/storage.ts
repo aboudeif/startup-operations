@@ -17,6 +17,7 @@ import {
   type StorageLike,
   type StoredDocumentResult,
 } from "./envelope";
+import { sanitizeBottleneckSettings } from "./bottleneck";
 import { uid } from "./helpers";
 import { repairWorkspace } from "./integrity";
 import { sanitizeMetrics, sanitizeName } from "./validation";
@@ -49,7 +50,8 @@ export function sanitizeSettings(settings: unknown): WorkspaceSettings {
   const currency = CURRENCIES.some((entry) => entry.code === raw.currency)
     ? (raw.currency as CurrencyCode)
     : DEFAULT_CURRENCY;
-  return { currency };
+  // Schema v4: user bottleneck thresholds; older data gets the defaults.
+  return { currency, bottleneck: sanitizeBottleneckSettings(raw.bottleneck) };
 }
 
 function sanitizeText(value: unknown): string {

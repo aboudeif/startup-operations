@@ -47,12 +47,13 @@ export const STORAGE_KEYS = {
  * version 3 (M2) adds activity documentation fields, subtask expected
  * output, extended metrics, and workspace settings (currency). Older
  * payloads migrate losslessly through the sanitizers, which fill the new
- * fields with defaults. Bump `current` only together with a migration in
- * the storage layer (docs/STORAGE_SCHEMA.md).
+ * fields with defaults. Version 4 (M3) adds user-defined bottleneck
+ * thresholds to workspace settings. Bump `current` only together with a
+ * migration in the storage layer (docs/STORAGE_SCHEMA.md).
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 3,
+  current: 4,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -115,17 +116,61 @@ export const CURRENCIES = [
 export type CurrencyCode = (typeof CURRENCIES)[number]["code"];
 export const DEFAULT_CURRENCY: CurrencyCode = "EGP";
 
-/** Defaults for workspace settings (persisted inside the planner document). */
-export const DEFAULT_WORKSPACE_SETTINGS = {
-  currency: DEFAULT_CURRENCY,
-} as const;
-
-/** Bottleneck detection thresholds used by the Reports tab. */
+/**
+ * Bottleneck detection defaults (docs/BOTTLENECK_RULES.md). Users can
+ * override lowEfficiencyPercent / highTimeFactor / absoluteTimeHours in
+ * Setup; the values are persisted in workspace settings (schema v4).
+ * High execution time is baseline-aware: an activity is compared with
+ * its own expected duration first, then with the median of its lane
+ * peers, never with a global average across unlike activities.
+ */
 export const BOTTLENECK_THRESHOLDS = {
   /** Efficiency (%) below which an activity counts as a bottleneck. */
   lowEfficiencyPercent: 50,
-  /** Time above this multiple of the average counts as a bottleneck. */
+  /** Time above this multiple of its baseline counts as a bottleneck. */
   highTimeFactor: 1.5,
+  /** Optional absolute ceiling (hours/run); null = disabled. */
+  absoluteTimeHours: null,
+  /** Minimum same-lane peers before a lane-median baseline is trusted. */
+  minLanePeers: 2,
+  /** Efficiency below this fraction of the threshold is high severity. */
+  highSeverityEfficiencyFactor: 0.5,
+  /** Time above this multiple of the threshold is high severity. */
+  highSeverityTimeFactor: 2,
+} as const;
+
+/** Valid ranges for user-defined bottleneck thresholds (Setup + import). */
+export const BOTTLENECK_SETTING_LIMITS = {
+  lowEfficiencyPercent: { min: 0, max: 100 },
+  highTimeFactor: { min: 1 },
+  absoluteTimeHours: { min: 0 },
+} as const;
+
+/** Defaults persisted into workspace settings for a new/migrated workspace. */
+export const DEFAULT_BOTTLENECK_SETTINGS = {
+  lowEfficiencyPercent: BOTTLENECK_THRESHOLDS.lowEfficiencyPercent,
+  highTimeFactor: BOTTLENECK_THRESHOLDS.highTimeFactor,
+  absoluteTimeHours: BOTTLENECK_THRESHOLDS.absoluteTimeHours,
+} as const;
+
+/**
+ * Handoff readiness weights (docs/HANDOFF_READINESS.md). Must sum to 100;
+ * the formula and these weights are shown to the user in Reports.
+ */
+export const HANDOFF_WEIGHTS = {
+  accountable: 20,
+  responsible: 15,
+  description: 15,
+  instructions: 20,
+  expectedOutputs: 15,
+  subtaskDocumentation: 10,
+  statusClarity: 5,
+} as const;
+
+/** Defaults for workspace settings (persisted inside the planner document). */
+export const DEFAULT_WORKSPACE_SETTINGS = {
+  currency: DEFAULT_CURRENCY,
+  bottleneck: DEFAULT_BOTTLENECK_SETTINGS,
 } as const;
 
 /** Header pillar badges: how many show before collapsing into "+N". */

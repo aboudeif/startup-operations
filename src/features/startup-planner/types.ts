@@ -89,10 +89,21 @@ export interface Role {
   summary: string;
 }
 
+/** User-defined bottleneck thresholds (docs/BOTTLENECK_RULES.md). */
+export interface BottleneckSettings {
+  /** Efficiency (%) below which an activity is flagged. */
+  lowEfficiencyPercent: number;
+  /** Time above this multiple of its baseline is flagged. */
+  highTimeFactor: number;
+  /** Optional absolute ceiling in hours/run; null = disabled. */
+  absoluteTimeHours: number | null;
+}
+
 /** Workspace-wide settings, persisted inside the planner document. */
 export interface WorkspaceSettings {
   /** Currency label for all costs; relabels amounts, never converts. */
   currency: CurrencyCode;
+  bottleneck: BottleneckSettings;
 }
 
 export interface AppState {

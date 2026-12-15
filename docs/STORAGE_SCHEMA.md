@@ -14,13 +14,13 @@ versions are centralized in `src/config/app-config.ts`.
 | 5S board (`FiveSState`) | `startup-planner-5s-v1` | — | `startup-planner-5s-v1-backup` |
 | Theme | `startup-planner-theme` | — | — (best-effort) |
 
-## Envelope (schema version 3, current)
+## Envelope (schema version 4, current)
 
 Every stored and exported document is wrapped:
 
 ```json
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "appVersion": "1.0.0",
   "exportedAt": "2026-12-16T00:00:00.000Z",
   "data": { "types": [], "roles": [], "pillars": [], "activities": [], "settings": { "currency": "EGP" } }
@@ -42,7 +42,7 @@ Every stored and exported document is wrapped:
   `data`; migration from v1 was lossless (load → sanitize →
   integrity-repair → autosave writes the envelope; original raw payload
   copied to the backup key before the upgrade write).
-- **Version 3 (current, M2):** planner `data` gains activity documentation
+- **Version 3 (M2):** planner `data` gains activity documentation
   fields (`trigger`, `inputs`, `outputs`, `expectedOutcome`,
   `executionSteps`), subtask `expectedOutput`, extended metrics
   (`expectedTime`, `frequency`, `measurementPeriod`), and workspace
@@ -52,10 +52,16 @@ Every stored and exported document is wrapped:
   envelope, and v3 payloads all load. The 5S document shape is unchanged;
   it simply also writes the current envelope version. An older app
   opening v3 data classifies it `unsupported` and preserves it.
+- **Version 4 (current, M3):** workspace `settings` gains user-defined
+  bottleneck thresholds (`settings.bottleneck`: low-efficiency percent,
+  high-time factor, optional absolute time ceiling; see
+  `docs/BOTTLENECK_RULES.md`). Additive migration: older data gets the
+  defaults from `DEFAULT_BOTTLENECK_SETTINGS`; values are clamped on
+  load/import.
 - **Newer than current:** classified `unsupported`. The payload is
   preserved untouched and the recovery flow explains that a newer app
   wrote it. It is never downgraded or overwritten silently.
-- Import accepts v1 raw and v1/v2/v3 envelope planner files.
+- Import accepts v1 raw and v1–v4 envelope planner files.
   Wrong-shape JSON (parseable but not planner data) is rejected with an
   error and changes nothing. Before an import replaces current data, the
   replaced planner is written to the backup slot so it stays restorable.
