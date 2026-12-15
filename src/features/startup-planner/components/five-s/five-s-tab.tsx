@@ -15,15 +15,17 @@ import {
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import {
+  createEmptyFiveSState,
   createFiveSTask,
-  EMPTY_FIVE_S_STATE,
   exportFiveSReport,
   loadFiveSState,
   moveFiveSTask,
   saveFiveSState,
+  summarizeFiveS,
   updateFiveSTask,
+  type FiveSTaskDraft,
 } from "../../5sService";
-import type { FiveSSectionKey, FiveSSectionMeta, FiveSState } from "../../five-s-types";
+import type { FiveSSectionKey, FiveSSectionMeta, FiveSState, FiveSTask } from "../../five-s-types";
 import type { AppState } from "../../types";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
@@ -79,8 +81,14 @@ const CHART_CONFIG = {
   pending: { label: "Pending", color: "var(--color-primary)" },
 };
 
-export function FiveSTab({ plannerState }: { plannerState: AppState }) {
-  const [state, setState] = useState<FiveSState>(EMPTY_FIVE_S_STATE);
+export function FiveSTab({
+  plannerState,
+  resetToken = 0,
+}: {
+  plannerState: AppState;
+  resetToken?: number;
+}) {
+  const [state, setState] = useState<FiveSState>(createEmptyFiveSState);
   const [hydrated, setHydrated] = useState(false);
   const [dragging, setDragging] = useState<{ taskId: string; section: FiveSSectionKey } | null>(
     null,
@@ -90,6 +98,11 @@ export function FiveSTab({ plannerState }: { plannerState: AppState }) {
     setState(loadFiveSState());
     setHydrated(true);
   }, []);
+
+  // A planner reset clears the 5S storage key; drop the loaded copy too.
+  useEffect(() => {
+    if (resetToken > 0) setState(createEmptyFiveSState());
+  }, [resetToken]);
 
   useEffect(() => {
     if (hydrated) saveFiveSState(state);
@@ -105,15 +118,24 @@ export function FiveSTab({ plannerState }: { plannerState: AppState }) {
     }));
   };
 
-  const addTask = (section: FiveSSectionKey, activityId: string) => {
+  const sectionTitle = (section: FiveSSectionKey) =>
+    SECTION_META.find((item) => item.key === section)?.title;
+
+  const addTask = (section: FiveSSectionKey, activityId: string, defaults: FiveSTaskDraft) => {
     const activity = plannerState.activities.find((item) => item.id === activityId);
     if (!activity) return;
 
     updateSection(section, (tasks) => [
       ...tasks,
-      createFiveSTask(activity.name, { sourceActivityId: activity.id }),
+      createFiveSTask(activity.name, { ...defaults, sourceActivityId: activity.id }),
     ]);
-    toast.success(`${SECTION_META.find((item) => item.key === section)?.title} task added`);
+    toast.success(`${sectionTitle(section)} task added`);
+  };
+
+  const addFreeTextTask = (section: FiveSSectionKey, title: string, defaults: FiveSTaskDraft) => {
+    if (!title.trim()) return;
+    updateSection(section, (tasks) => [...tasks, createFiveSTask(title, defaults)]);
+    toast.success(`${sectionTitle(section)} task added`);
   };
 
   const toggleTask = (section: FiveSSectionKey, taskId: string, completed: boolean) => {
@@ -122,11 +144,9 @@ export function FiveSTab({ plannerState }: { plannerState: AppState }) {
     );
   };
 
-  const updateTask = (section: FiveSSectionKey, taskId: string, title: string) => {
+  const updateTask = (section: FiveSSectionKey, taskId: string, patch: Partial<FiveSTask>) => {
     updateSection(section, (tasks) =>
-      tasks.map((task) =>
-        task.id === taskId ? updateFiveSTask(task, { title: title.trim() }) : task,
-      ),
+      tasks.map((task) => (task.id === taskId ? updateFiveSTask(task, patch) : task)),
     );
     toast.success("Task updated");
   };
@@ -150,11 +170,10 @@ export function FiveSTab({ plannerState }: { plannerState: AppState }) {
     );
   };
 
+  const summary = summarizeFiveS(state);
   const allTasks = Object.values(state).flat();
-  const completedTasks = allTasks.filter((task) => task.completed).length;
-  const completionPercentage = allTasks.length
-    ? Math.round((completedTasks / allTasks.length) * 100)
-    : 0;
+  const completedTasks = summary.completed;
+  const completionPercentage = summary.percentage;
   const chartData = SECTION_META.map((section) => {
     const tasks = state[section.key];
     const completed = tasks.filter((task) => task.completed).length;
@@ -322,15 +341,17 @@ export function FiveSTab({ plannerState }: { plannerState: AppState }) {
 
       <div className="grid gap-4 xl:grid-cols-5">
         {SECTION_META.map((section) => (
-                <SectionCard
-                  key={section.key}
-                  section={section}
-                  tasks={state[section.key]}
-                  activityOptions={activityOptions}
-                  onAdd={(activityId) => addTask(section.key, activityId)}
-                  onToggle={(taskId, completed) => toggleTask(section.key, taskId, completed)}
-                  onUpdate={(taskId, title) => updateTask(section.key, taskId, title)}
-                  onDelete={(taskId) => deleteTask(section.key, taskId)}
+          <SectionCard
+            key={section.key}
+            section={section}
+            tasks={state[section.key]}
+            roles={plannerState.roles}
+            activityOptions={activityOptions}
+            onAdd={(activityId, defaults) => addTask(section.key, activityId, defaults)}
+            onAddFreeText={(title, defaults) => addFreeTextTask(section.key, title, defaults)}
+            onToggle={(taskId, completed) => toggleTask(section.key, taskId, completed)}
+            onUpdate={(taskId, patch) => updateTask(section.key, taskId, patch)}
+            onDelete={(taskId) => deleteTask(section.key, taskId)}
             onDragStart={(taskId) => setDragging({ taskId, section: section.key })}
             onDropTask={() => handleDrop(section.key)}
           />

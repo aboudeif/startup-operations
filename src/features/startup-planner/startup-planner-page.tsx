@@ -30,7 +30,16 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { toast, Toaster } from "sonner";
-import { DEFAULT_STATE, STORAGE_KEY, THEME_KEY } from "./constants";
+import {
+  APP_CONFIG,
+  EXPORT_FILENAMES,
+  HEADER_PILLAR_LIMITS,
+  STORAGE_KEYS,
+} from "../../config/app-config";
+import { STRINGS } from "../../config/i18n-en";
+import { FIVE_S_STORAGE_KEY } from "./5sService";
+import { ConfirmDialog } from "./components/confirm-dialog";
+import { DEFAULT_STATE, LEGACY_STORAGE_KEYS, STORAGE_KEY, THEME_KEY } from "./constants";
 import { ChainTab } from "./components/chain-tab";
 import { loadState, sanitizeState } from "./storage";
 import type { Activity, AppState } from "./types";
@@ -50,10 +59,9 @@ const SetupTab = lazy(() =>
 );
 
 const meetUsProfile = {
-  name: "Abdallah Aboudeif",
-  linkedinUrl: "https://www.linkedin.com/in/aaboudeif/",
-  feedbackUrl:
-    "https://docs.google.com/forms/d/e/1FAIpQLSfwv8lLRdZd4yOsvpnk_3tsJN2kKfXJQTWRS45GWiLftCAu7g/viewform?usp=publish-editor",
+  name: APP_CONFIG.author,
+  linkedinUrl: APP_CONFIG.linkedinUrl,
+  feedbackUrl: APP_CONFIG.feedbackUrl,
 };
 
 function TabFallback({ label }: { label: string }) {
@@ -70,7 +78,11 @@ export function StartupPlannerPage() {
   const [editing, setEditing] = useState<Activity | null>(null);
   const [dark, setDark] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const visibleHeaderPillars = state.pillars.slice(0, 4);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  // Bumped on reset so the 5S and Reports tabs drop their loaded 5S state.
+  const [resetToken, setResetToken] = useState(0);
+  const visibleHeaderPillars = state.pillars.slice(0, HEADER_PILLAR_LIMITS.desktop);
   const hiddenHeaderPillars = state.pillars.length - visibleHeaderPillars.length;
 
   useEffect(() => {
@@ -100,7 +112,7 @@ export function StartupPlannerPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "startup-planner.json";
+    link.download = EXPORT_FILENAMES.planner;
     link.click();
     URL.revokeObjectURL(url);
     toast.success("Data exported");
@@ -120,11 +132,26 @@ export function StartupPlannerPage() {
     reader.readAsText(file);
   };
 
-  const reset = () => {
-    if (confirm("Reset all data to Startup Planner defaults?")) {
-      setState(DEFAULT_STATE);
-      toast.success("Reset complete");
+  // Open the in-app confirmation. From the mobile Actions dialog the
+  // dialog closes first, then the confirmation opens on the next frame
+  // so the two Radix dialogs never nest.
+  const requestReset = () => {
+    if (actionsOpen) {
+      setActionsOpen(false);
+      requestAnimationFrame(() => setResetOpen(true));
+    } else {
+      setResetOpen(true);
     }
+  };
+
+  const confirmReset = () => {
+    localStorage.removeItem(STORAGE_KEYS.planner);
+    for (const legacyKey of LEGACY_STORAGE_KEYS) localStorage.removeItem(legacyKey);
+    localStorage.removeItem(FIVE_S_STORAGE_KEY);
+    setState(structuredClone(DEFAULT_STATE));
+    setResetToken((token) => token + 1);
+    setResetOpen(false);
+    toast.success(STRINGS.reset.done);
   };
 
   return (
@@ -143,8 +170,8 @@ export function StartupPlannerPage() {
               </div>
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="text-sm font-semibold">Startup Planner</h1>
-              <p className="text-[11px] text-muted-foreground">Design · Operate · Hand Off</p>
+              <h1 className="text-sm font-semibold">{APP_CONFIG.name}</h1>
+              <p className="text-[11px] text-muted-foreground">{APP_CONFIG.tagline}</p>
               <div className="mt-2 hidden flex-wrap items-center gap-2 md:flex">
                 {visibleHeaderPillars.map((pillar) => (
                   <Badge
@@ -169,7 +196,7 @@ export function StartupPlannerPage() {
 
           <div className="flex items-center justify-between gap-2 sm:justify-end">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:hidden">
-              {visibleHeaderPillars.slice(0, 2).map((pillar) => (
+              {visibleHeaderPillars.slice(0, HEADER_PILLAR_LIMITS.mobile).map((pillar) => (
                 <Badge
                   key={pillar}
                   variant="secondary"
@@ -178,69 +205,75 @@ export function StartupPlannerPage() {
                   <span className="truncate">{pillar}</span>
                 </Badge>
               ))}
-              {state.pillars.length > 2 && (
+              {state.pillars.length > HEADER_PILLAR_LIMITS.mobile && (
                 <Badge
                   variant="secondary"
                   className="rounded-full border border-dashed border-border/80 bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
                 >
-                  +{state.pillars.length - 2}
+                  +{state.pillars.length - HEADER_PILLAR_LIMITS.mobile}
                 </Badge>
               )}
             </div>
 
             <div className="flex items-center gap-1.5">
-              <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="cursor-pointer md:hidden">
-                  <Menu className="mr-1.5 h-3.5 w-3.5" />
-                  Actions
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-sm border-border/80 bg-background/95 p-4 backdrop-blur">
-                <DialogHeader className="text-left">
-                  <DialogTitle className="text-base">Quick actions</DialogTitle>
-                  <DialogDescription>
-                    Access import, export, reset, and contact links on mobile.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-2">
-                  <Button variant="ghost" onClick={exportData} className="justify-start cursor-pointer">
-                    <Download className="mr-2 h-4 w-4" />
-                    Export
+              <Dialog open={actionsOpen} onOpenChange={setActionsOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="cursor-pointer md:hidden">
+                    <Menu className="mr-1.5 h-3.5 w-3.5" />
+                    Actions
                   </Button>
-                  <label>
-                    <input
-                      type="file"
-                      accept="application/json"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) importData(file);
-                        e.target.value = "";
-                      }}
-                    />
-                    <Button variant="ghost" asChild className="w-full justify-start">
-                      <span className="cursor-pointer">
-                        <Upload className="mr-2 h-4 w-4" />
-                        Import
-                      </span>
+                </DialogTrigger>
+                <DialogContent className="max-w-sm border-border/80 bg-background/95 p-4 backdrop-blur">
+                  <DialogHeader className="text-left">
+                    <DialogTitle className="text-base">Quick actions</DialogTitle>
+                    <DialogDescription>
+                      Access import, export, reset, and contact links on mobile.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-2">
+                    <Button
+                      variant="ghost"
+                      onClick={exportData}
+                      className="justify-start cursor-pointer"
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      Export
                     </Button>
-                  </label>
-                  <Button
-                    variant="ghost"
-                    onClick={reset}
-                    className="justify-start cursor-pointer text-destructive hover:text-destructive"
-                  >
-                    <RotateCcw className="mr-2 h-4 w-4" />
-                    Reset
-                  </Button>
-                  <Button asChild variant="ghost" className="justify-start cursor-pointer">
-                    <a href={meetUsProfile.linkedinUrl} target="_blank" rel="noreferrer">
-                      <Command className="mr-2 h-4 w-4" />
-                      Meet Us
-                    </a>
-                  </Button>
-                    <label className="text-left text-xs">Your feedback matters, How was your experience?</label>
+                    <label>
+                      <input
+                        type="file"
+                        accept="application/json"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) importData(file);
+                          e.target.value = "";
+                        }}
+                      />
+                      <Button variant="ghost" asChild className="w-full justify-start">
+                        <span className="cursor-pointer">
+                          <Upload className="mr-2 h-4 w-4" />
+                          Import
+                        </span>
+                      </Button>
+                    </label>
+                    <Button
+                      variant="ghost"
+                      onClick={requestReset}
+                      className="justify-start cursor-pointer text-destructive hover:text-destructive"
+                    >
+                      <RotateCcw className="mr-2 h-4 w-4" />
+                      Reset
+                    </Button>
+                    <Button asChild variant="ghost" className="justify-start cursor-pointer">
+                      <a href={meetUsProfile.linkedinUrl} target="_blank" rel="noreferrer">
+                        <Command className="mr-2 h-4 w-4" />
+                        Meet Us
+                      </a>
+                    </Button>
+                    <label className="text-left text-xs">
+                      Your feedback matters, How was your experience?
+                    </label>
                     <div className="mr-3 mt-1 mb-2 flex flex-row justify-around">
                       <Button asChild variant="outline" className="cursor-pointer">
                         <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
@@ -253,57 +286,63 @@ export function StartupPlannerPage() {
                         </a>
                       </Button>
                     </div>
-                </div>
-              </DialogContent>
+                  </div>
+                </DialogContent>
               </Dialog>
               <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="ghost" size="sm" className="hidden cursor-pointer sm:inline-flex">
-                  <Command className="mr-1.5 h-3.5 w-3.5" />
-                  Meet Us
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-sm border-border/80 bg-background/95 p-0 backdrop-blur">
-                <div className="overflow-hidden rounded-lg">
-                  <div className="mt-12 px-6 pb-6">
-                    <img
-                      src={profileImage}
-                      alt={meetUsProfile.name}
-                      className="h-24 w-24 rounded-2xl border-4 border-background object-cover shadow-lg"
-                    />
-                    <DialogHeader className="mt-4 space-y-2 text-left">
-                      <DialogTitle className="text-xl">{meetUsProfile.name}</DialogTitle>
-                      <DialogDescription>Let’s connect on LinkedIn</DialogDescription>
-                    </DialogHeader>
-                    <Button asChild className="mt-5 w-full cursor-pointer">
-                      <a href={meetUsProfile.linkedinUrl} target="_blank" rel="noreferrer">
-                        LinkedIn Profile<MessageCircleCheck className="mr-2 h-4 w-4" />
-                      </a>
-                    </Button>
-                    <br />
-                    <br />
-                    <svg width="100%" height="1">
-                      <line x1="0" y1="0" x2="100%" y2="0" stroke="gray" strokeWidth="1" />
-                    </svg>
-                    <h3 className="mt-4 space-y-2 text-left">Your feedback matters, How was your experience?</h3>
-                    <div className="mt-4 grid grid-cols-2 gap-3">
-                      <Button asChild variant="outline" className="cursor-pointer">
-                        <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
-                          <ThumbsUp className="mr-2 h-4 w-4" />
-                          Like
+                <DialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="hidden cursor-pointer sm:inline-flex"
+                  >
+                    <Command className="mr-1.5 h-3.5 w-3.5" />
+                    Meet Us
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-sm border-border/80 bg-background/95 p-0 backdrop-blur">
+                  <div className="overflow-hidden rounded-lg">
+                    <div className="mt-12 px-6 pb-6">
+                      <img
+                        src={profileImage}
+                        alt={meetUsProfile.name}
+                        className="h-24 w-24 rounded-2xl border-4 border-background object-cover shadow-lg"
+                      />
+                      <DialogHeader className="mt-4 space-y-2 text-left">
+                        <DialogTitle className="text-xl">{meetUsProfile.name}</DialogTitle>
+                        <DialogDescription>Let’s connect on LinkedIn</DialogDescription>
+                      </DialogHeader>
+                      <Button asChild className="mt-5 w-full cursor-pointer">
+                        <a href={meetUsProfile.linkedinUrl} target="_blank" rel="noreferrer">
+                          LinkedIn Profile
+                          <MessageCircleCheck className="mr-2 h-4 w-4" />
                         </a>
                       </Button>
-                      <Button asChild variant="outline" className="cursor-pointer">
-                        <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
-                          <ThumbsDown className="mr-2 h-4 w-4" />
-                          Dislike
-                        </a>
-                      </Button>
+                      <br />
+                      <br />
+                      <svg width="100%" height="1">
+                        <line x1="0" y1="0" x2="100%" y2="0" stroke="gray" strokeWidth="1" />
+                      </svg>
+                      <h3 className="mt-4 space-y-2 text-left">
+                        Your feedback matters, How was your experience?
+                      </h3>
+                      <div className="mt-4 grid grid-cols-2 gap-3">
+                        <Button asChild variant="outline" className="cursor-pointer">
+                          <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
+                            <ThumbsUp className="mr-2 h-4 w-4" />
+                            Like
+                          </a>
+                        </Button>
+                        <Button asChild variant="outline" className="cursor-pointer">
+                          <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
+                            <ThumbsDown className="mr-2 h-4 w-4" />
+                            Dislike
+                          </a>
+                        </Button>
+                      </div>
                     </div>
-
                   </div>
-                </div>
-              </DialogContent>
+                </DialogContent>
               </Dialog>
               <Button
                 variant="ghost"
@@ -333,7 +372,7 @@ export function StartupPlannerPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={reset}
+                onClick={requestReset}
                 className="hidden cursor-pointer md:inline-flex"
               >
                 <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset
@@ -360,16 +399,28 @@ export function StartupPlannerPage() {
       >
         <Tabs value={tab} onValueChange={setTab} className="space-y-6">
           <TabsList className="grid h-auto w-full max-w-2xl grid-cols-2 gap-1 rounded-3xl sm:grid-cols-4">
-            <TabsTrigger value="chain" className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm">
+            <TabsTrigger
+              value="chain"
+              className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm"
+            >
               <Layers className="h-3.5 w-3.5" /> Planner
             </TabsTrigger>
-            <TabsTrigger value="reports" className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm">
+            <TabsTrigger
+              value="reports"
+              className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm"
+            >
               <BarChart3 className="h-3.5 w-3.5" /> Reports
             </TabsTrigger>
-            <TabsTrigger value="five-s" className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm">
+            <TabsTrigger
+              value="five-s"
+              className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm"
+            >
               <FolderKanban className="h-3.5 w-3.5" /> 5S Management
             </TabsTrigger>
-            <TabsTrigger value="setup" className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm">
+            <TabsTrigger
+              value="setup"
+              className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm"
+            >
               <Settings2 className="h-3.5 w-3.5" /> Setup
             </TabsTrigger>
           </TabsList>
@@ -379,12 +430,12 @@ export function StartupPlannerPage() {
           </TabsContent>
           <TabsContent value="five-s" className="mt-0">
             <Suspense fallback={<TabFallback label="5S workspace" />}>
-              <FiveSTab plannerState={state} />
+              <FiveSTab plannerState={state} resetToken={resetToken} />
             </Suspense>
           </TabsContent>
           <TabsContent value="reports" className="mt-0">
             <Suspense fallback={<TabFallback label="reports" />}>
-              <ReportsTab state={state} />
+              <ReportsTab state={state} resetToken={resetToken} />
             </Suspense>
           </TabsContent>
           <TabsContent value="setup" className="mt-0">
@@ -422,6 +473,16 @@ export function StartupPlannerPage() {
           />
         </Suspense>
       )}
+
+      <ConfirmDialog
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        title={STRINGS.reset.title}
+        description={STRINGS.reset.description}
+        confirmLabel={STRINGS.reset.confirm}
+        cancelLabel={STRINGS.reset.cancel}
+        onConfirm={confirmReset}
+      />
     </div>
   );
 }

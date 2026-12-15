@@ -1,0 +1,84 @@
+name: Desktop release
+
+# Builds unsigned Tauri installers for Windows, macOS, and Linux and
+# publishes them (plus SHA256SUMS.txt) to a GitHub Release for the tag.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (e.g. v1.0.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Ad-hoc signing only: no Apple Developer account / notarization.
+          APPLE_SIGNING_IDENTITY: "-"
+        with:
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: "Startup Operations ${{ inputs.tag || github.ref_name }}"
+          releaseBody: |
+            Desktop installers for Startup Operations (Windows, macOS, Linux),
+            built with Tauri 2 from the same React app as the web version
+            (https://startup.opensaashub.com/). Works fully offline; data
+            stays in local storage on your device.
+
+            Builds are unsigned: on macOS right-click the app and choose Open
+            (or clear quarantine with xattr), on Windows choose
+            "More info -> Run anyway" if SmartScreen asks.
+            Verify downloads against SHA256SUMS.txt.
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
+          tauriScript: npx tauri
+
+  checksums:
+    name: Publish SHA256SUMS.txt
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets and checksum them
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          mkdir -p assets && cd assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*' || true
+          rm -f SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber

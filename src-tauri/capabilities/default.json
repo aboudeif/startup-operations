@@ -1,0 +1,1 @@
+{"$schema": "../gen/schemas/desktop-schema.json", "identifier": "default", "description": "Default capability for the main window. The app needs no privileged APIs: state lives in localStorage and export/import uses browser file APIs.", "windows": ["main"], "permissions": ["core:default"]}

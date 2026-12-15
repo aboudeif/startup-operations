@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { APP_CONFIG } from "@/config/app-config";
 import { StartupPlannerPage } from "@/features/startup-planner/startup-planner-page";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Startup Planner — Design, Run, and Hand Off Your Business" },
+      { title: `${APP_CONFIG.name} — Design, Run, and Hand Off Your Business` },
       {
         name: "description",
         content:

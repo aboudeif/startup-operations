@@ -3,6 +3,7 @@ import { Activity as ActivityIcon, Layers, Plus, Users2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { BOARD_LAYOUT, DEFAULT_ACTIVITY_METRICS } from "../../../config/app-config";
 import { uid } from "../helpers";
 import type { Activity, AppState } from "../types";
 import { ActivityCard } from "./activity-card";
@@ -30,7 +31,7 @@ export function ChainTab({
       description: "",
       warning: "green",
       wastes: [],
-      metrics: { time: 1, cost: 0, efficiency: 80 },
+      metrics: { ...DEFAULT_ACTIVITY_METRICS },
       flow: [],
       roles: founderRole ? [{ roleId: founderRole, responsibility: "accountable" }] : [],
       subtasks: [],
@@ -99,7 +100,8 @@ export function ChainTab({
           style={{
             minWidth:
               state.types.length > 1
-                ? state.types.length * 250 + Math.max(0, state.types.length - 1) * 16
+                ? state.types.length * BOARD_LAYOUT.columnMinWidth +
+                  Math.max(0, state.types.length - 1) * BOARD_LAYOUT.columnGap
                 : undefined,
           }}
         >
@@ -155,7 +157,12 @@ export function ChainTab({
                         placeholder="Activity name"
                         className="h-8 text-xs"
                       />
-                      <Button size="sm" onClick={() => addActivity(type.id)} className="h-8 px-2">
+                      <Button
+                        size="sm"
+                        onClick={() => addActivity(type.id)}
+                        disabled={!name.trim()}
+                        className="h-8 px-2"
+                      >
                         <Plus className="h-3.5 w-3.5" />
                       </Button>
                     </div>

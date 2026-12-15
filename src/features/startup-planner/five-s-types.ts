@@ -2,12 +2,31 @@ import type { LucideIcon } from "lucide-react";
 
 export type FiveSSectionKey = "sort" | "setInOrder" | "shine" | "standardize" | "sustain";
 
+export const FIVE_S_SECTION_KEYS: FiveSSectionKey[] = [
+  "sort",
+  "setInOrder",
+  "shine",
+  "standardize",
+  "sustain",
+];
+
+export type FiveSPriority = "low" | "medium" | "high";
+
+export const FIVE_S_PRIORITIES: FiveSPriority[] = ["low", "medium", "high"];
+
+export const DEFAULT_FIVE_S_PRIORITY: FiveSPriority = "medium";
+
 export interface FiveSTask {
   id: string;
   title: string;
   completed: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Planner role responsible for the task, or null when unassigned. */
+  ownerRoleId: string | null;
+  /** Due date as an ISO calendar date (YYYY-MM-DD), or null when unset. */
+  dueDate: string | null;
+  priority: FiveSPriority;
   sourceActivityId?: string;
   sourceSubtaskId?: string;
 }

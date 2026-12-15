@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to Startup Operations are documented here. The
+format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-15
+
+First open-source release. The app itself was already written, working,
+and published on the web as Startup Planner
+(https://startup.opensaashub.com/); this release packages it under the
+open-source project rules and fixes the issues found in review.
+
+### Added
+
+- Apache-2.0 license, professional README with screenshot, CONTRIBUTING
+  and SECURITY policies.
+- Tauri 2 desktop app for Windows, macOS, and Linux — same React UI
+  bundled as a static SPA, fully offline, data in local storage.
+  Installers are unsigned (Gatekeeper/SmartScreen notes in the README).
+- Unit tests (Vitest) for storage sanitizing/validation, the 5S
+  service, flow-map geometry, and the reports 5S summary; GitHub
+  Actions CI (typecheck, lint, tests, web build, desktop bundle build)
+  and a tag-driven desktop release workflow with SHA256SUMS.
+- Centralized configuration (`src/config/app-config.ts`) and English UI
+  strings (`src/config/i18n-en.ts`).
+- 5S tasks can now be created as free text in every section (the
+  planner-activity picker remains), and carry an owner role, priority
+  (low/medium/high), and due date — in the UI, storage, and JSON export.
+  Tasks saved by older versions load with safe defaults.
+- Reports now show 5S completion (KPI plus per-section progress), even
+  when no planner activities exist yet.
+
+### Fixed
+
+- Flow map links now follow the actual "Connects To" direction:
+  leftward and same-lane links route around the nodes with the
+  arrowhead at the target instead of drawing backwards.
+- Reset uses an in-app confirmation dialog (native `confirm()` was
+  silently suppressed in some browsers) and clears both the planner and
+  5S data; it is reachable from the mobile Actions menu.
+- Activity, 5S task, subtask, lane, and role deletions ask for
+  confirmation in-app.
+- Activity validation: name is required, time/cost must be finite and
+  ≥ 0, efficiency must be 0–100 — with inline errors in the editor and
+  clamping/repair of invalid imported or stored values.
+
+### Changed
+
+- Removed template branding and the external social-image URL from page
+  metadata; standardized on npm (removed Bun lockfile/config).
+
+### Unchanged
+
+- All existing features: planner board, RACI roles and subtasks, flow
+  connections and flow map, bottleneck/waste reports, 5S management,
+  product pillars, import/export, dark mode, and the live web
+  deployment.

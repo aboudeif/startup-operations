@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "../../config/app-config";
 import type { AppState, ResponsibilityLevel, SubtaskStatus, WarningLevel, WasteKey } from "./types";
 
 export const WASTE_LABELS: Record<WasteKey, string> = {
@@ -58,7 +59,10 @@ export const ALL_PILLARS = [
   { label: "Value for Money", description: "Is it worth the cost?" },
   { label: "Support & Trust", description: "Is there good support and a trusted brand?" },
   { label: "Availability / Accessibility", description: "Can users easily access and use it?" },
-  { label: "Maintainability / Supportability", description: "Is it easy to maintain, fix, or update?" },
+  {
+    label: "Maintainability / Supportability",
+    description: "Is it easy to maintain, fix, or update?",
+  },
   { label: "Interoperability", description: "Can it integrate with multiple systems/tools?" },
   { label: "Convenience", description: "How effortless is it to use in daily life?" },
   { label: "Emotional Appeal", description: "Does it create positive feelings or satisfaction?" },
@@ -133,9 +137,10 @@ export const DEFAULT_STATE: AppState = {
   activities: [],
 };
 
-export const STORAGE_KEY = "startup-planner-v2";
-export const LEGACY_STORAGE_KEYS = ["value-chain-studio-v1"];
-export const THEME_KEY = "startup-planner-theme";
+/** Storage keys are centralized in src/config/app-config.ts. */
+export const STORAGE_KEY = STORAGE_KEYS.planner;
+export const LEGACY_STORAGE_KEYS = STORAGE_KEYS.legacyPlanner;
+export const THEME_KEY = STORAGE_KEYS.theme;
 
 export const warningStyles: Record<WarningLevel, { dot: string; label: string; ring: string }> = {
   green: { dot: "bg-[--success]", label: "Healthy", ring: "ring-[--success]/30" },

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { RESPONSIBILITY_META, warningStyles } from "../constants";
+import { FLOW_LAYOUT, flowEdgePath, flowNodeCenter } from "../flow-geometry";
 import { formatEgp, getPrimaryRoleAssignment, getRoleName } from "../helpers";
 import type { AppState } from "../types";
 
@@ -8,23 +9,21 @@ export function FlowMap({ state }: { state: AppState }) {
   const cols = state.types.map((type) =>
     state.activities.filter((activity) => activity.typeId === type.id),
   );
-  const colW = 220;
-  const rowH = 82;
-  const headerH = 52;
-  const width = Math.max(1, state.types.length) * colW + 40;
-  const height = Math.max(...cols.map((col) => col.length), 1) * rowH + headerH + 20;
+  const { columnWidth: colW, headerHeight: headerH } = FLOW_LAYOUT;
+  const width = Math.max(1, state.types.length) * colW + FLOW_LAYOUT.paddingX * 2;
+  const height =
+    Math.max(...cols.map((col) => col.length), 1) * FLOW_LAYOUT.rowHeight +
+    headerH +
+    FLOW_LAYOUT.paddingBottom;
 
   const positions = new Map<string, { x: number; y: number }>();
   cols.forEach((items, colIndex) => {
     items.forEach((activity, rowIndex) => {
-      positions.set(activity.id, {
-        x: 20 + colIndex * colW + 90,
-        y: headerH + rowIndex * rowH,
-      });
+      positions.set(activity.id, flowNodeCenter(colIndex, rowIndex));
     });
   });
   const hoveredActivity = hoveredId
-    ? state.activities.find((activity) => activity.id === hoveredId) ?? null
+    ? (state.activities.find((activity) => activity.id === hoveredId) ?? null)
     : null;
   const hoveredPosition = hoveredActivity ? positions.get(hoveredActivity.id) : null;
 
@@ -61,8 +60,8 @@ export function FlowMap({ state }: { state: AppState }) {
           {state.types.map((type, colIndex) => (
             <text
               key={type.id}
-              x={20 + colIndex * colW + 90}
-              y={20}
+              x={FLOW_LAYOUT.paddingX + colIndex * colW + FLOW_LAYOUT.nodeCenterOffsetX}
+              y={FLOW_LAYOUT.titleY}
               fontSize={12}
               textAnchor="middle"
               fill={type.color}
@@ -77,11 +76,12 @@ export function FlowMap({ state }: { state: AppState }) {
               const from = positions.get(activity.id);
               const to = positions.get(targetId);
               if (!from || !to) return null;
-              const midX = (from.x + to.x) / 2;
+              const edge = flowEdgePath(from, to);
               return (
                 <path
                   key={activity.id + targetId}
-                  d={`M ${from.x + 75} ${from.y} C ${midX} ${from.y}, ${midX} ${to.y}, ${to.x - 75} ${to.y}`}
+                  data-flow-direction={edge.direction}
+                  d={edge.d}
                   stroke="currentColor"
                   className="text-primary/60"
                   strokeWidth={1.5}
@@ -99,7 +99,10 @@ export function FlowMap({ state }: { state: AppState }) {
             const type = state.types.find((item) => item.id === activity.typeId);
             const primaryRole = getPrimaryRoleAssignment(activity);
             const ownerName = getRoleName(state.roles, primaryRole?.roleId);
-            const ownerLabel = ownerName.length > 18 ? `${ownerName.slice(0, 17)}…` : ownerName;
+            const ownerLabel =
+              ownerName.length > FLOW_LAYOUT.ownerLabelMax
+                ? `${ownerName.slice(0, FLOW_LAYOUT.ownerLabelMax - 1)}…`
+                : ownerName;
             const warningColor =
               activity.warning === "green"
                 ? "#10b981"
@@ -107,7 +110,9 @@ export function FlowMap({ state }: { state: AppState }) {
                   ? "#f59e0b"
                   : "#ef4444";
             const activityLabel =
-              activity.name.length > 20 ? `${activity.name.slice(0, 19)}…` : activity.name;
+              activity.name.length > FLOW_LAYOUT.activityLabelMax
+                ? `${activity.name.slice(0, FLOW_LAYOUT.activityLabelMax - 1)}…`
+                : activity.name;
             const roleLetter = primaryRole
               ? RESPONSIBILITY_META[primaryRole.responsibility].short
               : "?";
@@ -115,20 +120,27 @@ export function FlowMap({ state }: { state: AppState }) {
             return (
               <g
                 key={activity.id}
-                transform={`translate(${position.x - 75}, ${position.y - 24})`}
+                transform={`translate(${position.x - FLOW_LAYOUT.nodeWidth / 2}, ${position.y - FLOW_LAYOUT.nodeHeight / 2})`}
                 className="cursor-pointer"
                 onMouseEnter={() => setHoveredId(activity.id)}
-                onMouseLeave={() => setHoveredId((current) => (current === activity.id ? null : current))}
+                onMouseLeave={() =>
+                  setHoveredId((current) => (current === activity.id ? null : current))
+                }
               >
                 <rect
-                  width={150}
-                  height={48}
-                  rx={8}
+                  width={FLOW_LAYOUT.nodeWidth}
+                  height={FLOW_LAYOUT.nodeHeight}
+                  rx={FLOW_LAYOUT.nodeRadius}
                   className="fill-card stroke-border transition-all"
                   strokeWidth={1}
                   style={{ filter: "drop-shadow(0 1px 2px rgb(0 0 0 / 0.05))" }}
                 />
-                <rect width={3} height={48} rx={1.5} fill={type?.color || "#6366f1"} />
+                <rect
+                  width={3}
+                  height={FLOW_LAYOUT.nodeHeight}
+                  rx={1.5}
+                  fill={type?.color || "#6366f1"}
+                />
                 <circle cx={16} cy={16} r={4} fill={warningColor} />
                 <text x={26} y={20} fontSize={11} className="fill-foreground" fontWeight={500}>
                   {activityLabel}
@@ -141,63 +153,71 @@ export function FlowMap({ state }: { state: AppState }) {
           })}
         </svg>
 
-        {hoveredActivity && hoveredPosition && (() => {
-          const type = state.types.find((item) => item.id === hoveredActivity.typeId);
-          const primaryRole = getPrimaryRoleAssignment(hoveredActivity);
-          const ownerName = getRoleName(state.roles, primaryRole?.roleId);
-          const statusMeta = warningStyles[hoveredActivity.warning];
-          const left = Math.min(Math.max(hoveredPosition.x + 88, 12), width - 252);
-          const top = Math.max(hoveredPosition.y - 28, 12);
+        {hoveredActivity &&
+          hoveredPosition &&
+          (() => {
+            const type = state.types.find((item) => item.id === hoveredActivity.typeId);
+            const primaryRole = getPrimaryRoleAssignment(hoveredActivity);
+            const ownerName = getRoleName(state.roles, primaryRole?.roleId);
+            const statusMeta = warningStyles[hoveredActivity.warning];
+            const left = Math.min(Math.max(hoveredPosition.x + 88, 12), width - 252);
+            const top = Math.max(hoveredPosition.y - 28, 12);
 
-          return (
-            <div
-              className="pointer-events-none absolute z-20 w-60 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-[var(--shadow-soft)] backdrop-blur"
-              style={{ left, top }}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{hoveredActivity.name}</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    {type?.name ?? "Unassigned lane"}
+            return (
+              <div
+                className="pointer-events-none absolute z-20 w-60 rounded-2xl border border-border/80 bg-background/95 p-3 shadow-[var(--shadow-soft)] backdrop-blur"
+                style={{ left, top }}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{hoveredActivity.name}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {type?.name ?? "Unassigned lane"}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2 py-1 text-[10px] font-medium ${statusMeta.ring} ${statusMeta.dot} text-foreground`}
+                  >
+                    {statusMeta.label}
+                  </span>
+                </div>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="rounded-xl bg-muted/60 px-2 py-2">
+                    <p className="text-muted-foreground">Time</p>
+                    <p className="mt-1 font-medium">{hoveredActivity.metrics.time}h</p>
+                  </div>
+                  <div className="rounded-xl bg-muted/60 px-2 py-2">
+                    <p className="text-muted-foreground">Cost</p>
+                    <p className="mt-1 font-medium">{formatEgp(hoveredActivity.metrics.cost)}</p>
+                  </div>
+                  <div className="rounded-xl bg-muted/60 px-2 py-2">
+                    <p className="text-muted-foreground">Eff.</p>
+                    <p className="mt-1 font-medium">{hoveredActivity.metrics.efficiency}%</p>
+                  </div>
+                </div>
+
+                <div className="mt-3 space-y-1.5 text-[11px]">
+                  <p>
+                    <span className="text-muted-foreground">Owner:</span> {ownerName}
                   </p>
-                </div>
-                <span className={`rounded-full px-2 py-1 text-[10px] font-medium ${statusMeta.ring} ${statusMeta.dot} text-foreground`}>
-                  {statusMeta.label}
-                </span>
-              </div>
-
-              <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
-                <div className="rounded-xl bg-muted/60 px-2 py-2">
-                  <p className="text-muted-foreground">Time</p>
-                  <p className="mt-1 font-medium">{hoveredActivity.metrics.time}h</p>
-                </div>
-                <div className="rounded-xl bg-muted/60 px-2 py-2">
-                  <p className="text-muted-foreground">Cost</p>
-                  <p className="mt-1 font-medium">{formatEgp(hoveredActivity.metrics.cost)}</p>
-                </div>
-                <div className="rounded-xl bg-muted/60 px-2 py-2">
-                  <p className="text-muted-foreground">Eff.</p>
-                  <p className="mt-1 font-medium">{hoveredActivity.metrics.efficiency}%</p>
+                  <p>
+                    <span className="text-muted-foreground">Roles:</span>{" "}
+                    {hoveredActivity.roles.length}
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Subtasks:</span>{" "}
+                    {hoveredActivity.subtasks.length}
+                  </p>
+                  {hoveredActivity.description && (
+                    <p className="line-clamp-3 text-muted-foreground">
+                      {hoveredActivity.description}
+                    </p>
+                  )}
                 </div>
               </div>
-
-              <div className="mt-3 space-y-1.5 text-[11px]">
-                <p>
-                  <span className="text-muted-foreground">Owner:</span> {ownerName}
-                </p>
-                <p>
-                  <span className="text-muted-foreground">Roles:</span> {hoveredActivity.roles.length}
-                </p>
-                <p>
-                  <span className="text-muted-foreground">Subtasks:</span> {hoveredActivity.subtasks.length}
-                </p>
-                {hoveredActivity.description && (
-                  <p className="line-clamp-3 text-muted-foreground">{hoveredActivity.description}</p>
-                )}
-              </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
       </div>
     </div>
   );

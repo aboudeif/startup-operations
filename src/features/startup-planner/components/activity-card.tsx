@@ -36,7 +36,10 @@ export function ActivityCard({
             <p className="mt-1 text-[11px] text-muted-foreground">Owner: {accountableRole.name}</p>
           )}
         </div>
-        <Badge variant="secondary" className="border-0 bg-secondary text-[10px] text-muted-foreground">
+        <Badge
+          variant="secondary"
+          className="border-0 bg-secondary text-[10px] text-muted-foreground"
+        >
           {
             RESPONSIBILITY_META[
               activity.roles.some((item) => item.responsibility === "accountable")

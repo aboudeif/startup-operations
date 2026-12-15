@@ -30,7 +30,11 @@ import {
   WASTE_LABELS,
   warningStyles,
 } from "../constants";
+import { METRIC_LIMITS } from "../../../config/app-config";
+import { STRINGS } from "../../../config/i18n-en";
 import { uid } from "../helpers";
+import { hasValidationErrors, validateActivity } from "../validation";
+import { ConfirmDialog } from "./confirm-dialog";
 import type {
   Activity,
   AppState,
@@ -55,6 +59,11 @@ export function ActivityModal({
   onDelete: (id: string) => void;
 }) {
   const [a, setA] = useState<Activity>(activity);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [pendingSubtaskId, setPendingSubtaskId] = useState<string | null>(null);
+  const errors = validateActivity(a);
+  const saveBlocked = hasValidationErrors(errors);
+  const pendingSubtask = a.subtasks.find((subtask) => subtask.id === pendingSubtaskId);
 
   const toggleWaste = (waste: WasteKey) =>
     setA((current) => ({
@@ -137,7 +146,12 @@ export function ActivityModal({
           <div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
             <div className="space-y-2">
               <Label>Name</Label>
-              <Input value={a.name} onChange={(e) => setA({ ...a, name: e.target.value })} />
+              <Input
+                value={a.name}
+                aria-invalid={Boolean(errors.name)}
+                onChange={(e) => setA({ ...a, name: e.target.value })}
+              />
+              {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
             </div>
             <div className="space-y-2">
               <Label>Business lane</Label>
@@ -162,31 +176,41 @@ export function ActivityModal({
               <Label className="text-xs">Time (hrs)</Label>
               <Input
                 type="number"
+                min={METRIC_LIMITS.time.min}
                 value={a.metrics.time}
+                aria-invalid={Boolean(errors.time)}
                 onChange={(e) =>
                   setA({ ...a, metrics: { ...a.metrics, time: Number(e.target.value) } })
                 }
               />
+              {errors.time && <p className="text-xs text-destructive">{errors.time}</p>}
             </div>
             <div className="space-y-2">
               <Label className="text-xs">Cost (EGP)</Label>
               <Input
                 type="number"
+                min={METRIC_LIMITS.cost.min}
                 value={a.metrics.cost}
+                aria-invalid={Boolean(errors.cost)}
                 onChange={(e) =>
                   setA({ ...a, metrics: { ...a.metrics, cost: Number(e.target.value) } })
                 }
               />
+              {errors.cost && <p className="text-xs text-destructive">{errors.cost}</p>}
             </div>
             <div className="space-y-2">
               <Label className="text-xs">Efficiency %</Label>
               <Input
                 type="number"
+                min={METRIC_LIMITS.efficiency.min}
+                max={METRIC_LIMITS.efficiency.max}
                 value={a.metrics.efficiency}
+                aria-invalid={Boolean(errors.efficiency)}
                 onChange={(e) =>
                   setA({ ...a, metrics: { ...a.metrics, efficiency: Number(e.target.value) } })
                 }
               />
+              {errors.efficiency && <p className="text-xs text-destructive">{errors.efficiency}</p>}
             </div>
           </div>
 
@@ -328,7 +352,16 @@ export function ActivityModal({
                       <p className="text-xs font-semibold text-muted-foreground">
                         Step {index + 1}
                       </p>
-                      <Button variant="ghost" size="icon" onClick={() => removeSubtask(subtask.id)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Remove subtask"
+                        onClick={() =>
+                          subtask.title.trim()
+                            ? setPendingSubtaskId(subtask.id)
+                            : removeSubtask(subtask.id)
+                        }
+                      >
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -478,7 +511,7 @@ export function ActivityModal({
         <DialogFooter className="flex gap-2 sm:justify-between">
           <Button
             variant="outline"
-            onClick={() => onDelete(a.id)}
+            onClick={() => setConfirmingDelete(true)}
             className="w-full text-destructive hover:text-destructive sm:w-auto"
           >
             <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Delete
@@ -487,12 +520,38 @@ export function ActivityModal({
             <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto">
               Cancel
             </Button>
-            <Button onClick={() => onSave(a)} className="w-full sm:w-auto">
+            <Button
+              onClick={() => !saveBlocked && onSave({ ...a, name: a.name.trim() })}
+              disabled={saveBlocked}
+              className="w-full sm:w-auto"
+            >
               Save Changes
             </Button>
           </div>
         </DialogFooter>
       </DialogContent>
+
+      <ConfirmDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title={STRINGS.deleteActivity.title}
+        description={STRINGS.deleteActivity.description(a.name.trim() || "This activity")}
+        confirmLabel={STRINGS.deleteActivity.confirm}
+        cancelLabel={STRINGS.deleteActivity.cancel}
+        onConfirm={() => onDelete(a.id)}
+      />
+      <ConfirmDialog
+        open={pendingSubtaskId !== null}
+        onOpenChange={(open) => !open && setPendingSubtaskId(null)}
+        title={STRINGS.deleteSubtask.title}
+        description={STRINGS.deleteSubtask.description(pendingSubtask?.title.trim() ?? "")}
+        confirmLabel={STRINGS.deleteSubtask.confirm}
+        cancelLabel={STRINGS.deleteSubtask.cancel}
+        onConfirm={() => {
+          if (pendingSubtaskId) removeSubtask(pendingSubtaskId);
+          setPendingSubtaskId(null);
+        }}
+      />
     </Dialog>
   );
 }

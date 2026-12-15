@@ -9,6 +9,11 @@ lerna-debug.log*
 
 node_modules
 dist
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
 dist-ssr
 .output
 .vinxi
@@ -30,3 +35,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Tauri desktop build artifacts
+src-tauri/target/
+src-tauri/gen/

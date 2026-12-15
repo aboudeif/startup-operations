@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, ArrowRightLeft, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -11,16 +13,29 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { STRINGS } from "../../../../config/i18n-en";
+import type { FiveSTaskDraft } from "../../5sService";
 import { TaskList } from "./task-list";
-import type { FiveSSectionMeta, FiveSTask } from "../../five-s-types";
+import {
+  DEFAULT_FIVE_S_PRIORITY,
+  FIVE_S_PRIORITIES,
+  type FiveSPriority,
+  type FiveSSectionMeta,
+  type FiveSTask,
+} from "../../five-s-types";
+import type { Role } from "../../types";
+
+const selectClassName = "h-8 w-full rounded-md border border-input bg-background/80 px-2 text-xs";
 
 interface SectionCardProps {
   section: FiveSSectionMeta;
   tasks: FiveSTask[];
+  roles: Role[];
   activityOptions: Array<{ id: string; name: string }>;
-  onAdd: (activityId: string) => void;
+  onAdd: (activityId: string, defaults: FiveSTaskDraft) => void;
+  onAddFreeText: (title: string, defaults: FiveSTaskDraft) => void;
   onToggle: (taskId: string, completed: boolean) => void;
-  onUpdate: (taskId: string, title: string) => void;
+  onUpdate: (taskId: string, patch: Partial<FiveSTask>) => void;
   onDelete: (taskId: string) => void;
   onDropTask: () => void;
   onDragStart: (taskId: string) => void;
@@ -29,8 +44,10 @@ interface SectionCardProps {
 export function SectionCard({
   section,
   tasks,
+  roles,
   activityOptions,
   onAdd,
+  onAddFreeText,
   onToggle,
   onUpdate,
   onDelete,
@@ -38,11 +55,29 @@ export function SectionCard({
   onDragStart,
 }: SectionCardProps) {
   const [selectedActivityId, setSelectedActivityId] = useState("");
+  const [freeTextTitle, setFreeTextTitle] = useState("");
+  const [defaultOwner, setDefaultOwner] = useState("");
+  const [defaultPriority, setDefaultPriority] = useState<FiveSPriority>(DEFAULT_FIVE_S_PRIORITY);
+  const [defaultDueDate, setDefaultDueDate] = useState("");
+  const taskDefaults: FiveSTaskDraft = {
+    ownerRoleId: defaultOwner || null,
+    priority: defaultPriority,
+    dueDate: defaultDueDate || null,
+  };
+  const submitFreeText = () => {
+    const title = freeTextTitle.trim();
+    if (!title) return;
+    onAddFreeText(title, taskDefaults);
+    setFreeTextTitle("");
+  };
   const completed = tasks.filter((task) => task.completed).length;
   const progress = tasks.length ? (completed / tasks.length) * 100 : 0;
 
   useEffect(() => {
-    if (selectedActivityId && !activityOptions.some((activity) => activity.id === selectedActivityId)) {
+    if (
+      selectedActivityId &&
+      !activityOptions.some((activity) => activity.id === selectedActivityId)
+    ) {
       setSelectedActivityId("");
     }
   }, [activityOptions, selectedActivityId]);
@@ -82,35 +117,97 @@ export function SectionCard({
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col gap-4 p-4">
-        <div className="rounded-xl border border-border/70 bg-background/70 px-3 py-2 text-[11px] text-muted-foreground">
-          Add tasks manually, but choose them from Planner activities.
-        </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Input
+              value={freeTextTitle}
+              onChange={(event) => setFreeTextTitle(event.target.value)}
+              onKeyDown={(event) => event.key === "Enter" && submitFreeText()}
+              placeholder={STRINGS.fiveS.freeTextPlaceholder}
+              aria-label={`${STRINGS.fiveS.addTask} to ${section.title}`}
+              className="bg-background/80"
+            />
+            <Button
+              size="icon"
+              onClick={submitFreeText}
+              aria-label={`${STRINGS.fiveS.addTask} to ${section.title}`}
+              disabled={!freeTextTitle.trim()}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Select value={selectedActivityId} onValueChange={setSelectedActivityId}>
-            <SelectTrigger className="bg-background/80">
-              <SelectValue placeholder="Choose a planner activity" />
-            </SelectTrigger>
-            <SelectContent>
-              {activityOptions.map((activity) => (
-                <SelectItem key={activity.id} value={activity.id}>
-                  {activity.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            size="icon"
-            onClick={() => {
-              if (!selectedActivityId) return;
-              onAdd(selectedActivityId);
-              setSelectedActivityId("");
-            }}
-            aria-label={`Add task to ${section.title}`}
-            disabled={!selectedActivityId || activityOptions.length === 0}
-          >
-            <Plus className="h-4 w-4" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Select value={selectedActivityId} onValueChange={setSelectedActivityId}>
+              <SelectTrigger className="bg-background/80">
+                <SelectValue placeholder="Choose a planner activity" />
+              </SelectTrigger>
+              <SelectContent>
+                {activityOptions.map((activity) => (
+                  <SelectItem key={activity.id} value={activity.id}>
+                    {activity.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={() => {
+                if (!selectedActivityId) return;
+                onAdd(selectedActivityId, taskDefaults);
+                setSelectedActivityId("");
+              }}
+              aria-label={`Add planner activity to ${section.title}`}
+              disabled={!selectedActivityId || activityOptions.length === 0}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label className="text-[10px]">{STRINGS.fiveS.owner}</Label>
+              <select
+                value={defaultOwner}
+                onChange={(event) => setDefaultOwner(event.target.value)}
+                className={selectClassName}
+                aria-label={`${STRINGS.fiveS.owner} for new ${section.title} tasks`}
+              >
+                <option value="">{STRINGS.fiveS.unassigned}</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[10px]">{STRINGS.fiveS.priority}</Label>
+              <select
+                value={defaultPriority}
+                onChange={(event) => setDefaultPriority(event.target.value as FiveSPriority)}
+                className={selectClassName}
+                aria-label={`${STRINGS.fiveS.priority} for new ${section.title} tasks`}
+              >
+                {FIVE_S_PRIORITIES.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {STRINGS.fiveS.priorities[priority]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-span-2 space-y-1">
+              <Label className="text-[10px]">{STRINGS.fiveS.dueDate}</Label>
+              <Input
+                type="date"
+                value={defaultDueDate}
+                onChange={(event) => setDefaultDueDate(event.target.value)}
+                aria-label={`${STRINGS.fiveS.dueDate} for new ${section.title} tasks`}
+                className="h-8 bg-background/80 text-xs"
+              />
+            </div>
+          </div>
         </div>
 
         <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
@@ -126,8 +223,9 @@ export function SectionCard({
 
         <TaskList
           tasks={tasks}
+          roles={roles}
           emptyTitle={`No ${section.title.toLowerCase()} tasks yet`}
-          emptyDescription="Pick an activity from Planner, or drag items in from other 5S steps."
+          emptyDescription="Add your own task, pick an activity from Planner, or drag items in from other 5S steps."
           onToggle={onToggle}
           onUpdate={onUpdate}
           onDelete={onDelete}

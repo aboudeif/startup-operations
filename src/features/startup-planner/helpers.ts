@@ -1,7 +1,8 @@
+import { CURRENCY_LABEL } from "../../config/app-config";
 import { RESPONSIBILITY_META } from "./constants";
 import type { Activity, Role } from "./types";
 
-export const formatEgp = (value: number) => `EGP ${value.toLocaleString()}`;
+export const formatEgp = (value: number) => `${CURRENCY_LABEL} ${value.toLocaleString()}`;
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function getRoleName(roles: Role[], roleId: string | null | undefined) {

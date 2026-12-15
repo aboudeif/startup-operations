@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   Activity as ActivityIcon,
   AlertTriangle,
   BarChart3,
   Boxes,
   CheckCircle2,
+  FolderKanban,
   GitBranch,
   UserRoundCog,
   Users2,
@@ -13,13 +14,55 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { BOTTLENECK_THRESHOLDS } from "../../../config/app-config";
+import { STRINGS } from "../../../config/i18n-en";
+import { createEmptyFiveSState, loadFiveSState, summarizeFiveS } from "../5sService";
 import { WASTE_LABELS } from "../constants";
+import type { FiveSState } from "../five-s-types";
 import { formatEgp } from "../helpers";
 import type { AppState, WasteKey } from "../types";
 import { FlowMap } from "./flow-map";
 import { EmptyState, KpiCard } from "./shared";
 
-export function ReportsTab({ state }: { state: AppState }) {
+function FiveSCompletionCard({ fiveSState }: { fiveSState: FiveSState }) {
+  const summary = summarizeFiveS(fiveSState);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <FolderKanban className="h-4 w-4 text-primary" />
+          {STRINGS.reports.fiveSCardTitle}
+        </CardTitle>
+        <CardDescription>
+          {STRINGS.reports.fiveSCardDescription}{" "}
+          {STRINGS.reports.fiveSOf(summary.completed, summary.total)} ({summary.percentage}%).
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {summary.sections.map((section) => (
+          <div key={section.key} className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium">{STRINGS.fiveS.sections[section.key]}</span>
+              <span className="text-muted-foreground">
+                {section.completed}/{section.total} · {section.percentage}%
+              </span>
+            </div>
+            <Progress value={section.percentage} className="h-1.5" />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ReportsTab({ state, resetToken = 0 }: { state: AppState; resetToken?: number }) {
+  const [fiveSState, setFiveSState] = useState<FiveSState>(createEmptyFiveSState);
+
+  useEffect(() => {
+    setFiveSState(loadFiveSState());
+  }, [resetToken]);
+
+  const fiveSSummary = summarizeFiveS(fiveSState);
   const avgTime = useMemo(() => {
     const values = state.activities.map((activity) => activity.metrics.time);
     return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
@@ -28,8 +71,8 @@ export function ReportsTab({ state }: { state: AppState }) {
   const bottlenecks = state.activities.filter(
     (activity) =>
       activity.warning === "red" ||
-      activity.metrics.efficiency < 50 ||
-      activity.metrics.time > avgTime * 1.5,
+      activity.metrics.efficiency < BOTTLENECK_THRESHOLDS.lowEfficiencyPercent ||
+      activity.metrics.time > avgTime * BOTTLENECK_THRESHOLDS.highTimeFactor,
   );
 
   const unownedActivities = state.activities.filter(
@@ -53,31 +96,50 @@ export function ReportsTab({ state }: { state: AppState }) {
   const totalTime = state.activities.reduce((sum, activity) => sum + activity.metrics.time, 0);
   const avgEff = state.activities.length
     ? Math.round(
-      state.activities.reduce((sum, activity) => sum + activity.metrics.efficiency, 0) /
-      state.activities.length,
-    )
+        state.activities.reduce((sum, activity) => sum + activity.metrics.efficiency, 0) /
+          state.activities.length,
+      )
     : 0;
   const allSubtasks = state.activities.flatMap((activity) => activity.subtasks);
   const completedSubtasks = allSubtasks.filter((subtask) => subtask.status === "done").length;
   const handoffCoverage = state.activities.length
     ? Math.round(
-      (state.activities.filter(
-        (activity) =>
-          activity.roles.some((assignment) => assignment.responsibility === "accountable") &&
-          activity.subtasks.length > 0,
-      ).length /
-        state.activities.length) *
-      100,
-    )
+        (state.activities.filter(
+          (activity) =>
+            activity.roles.some((assignment) => assignment.responsibility === "accountable") &&
+            activity.subtasks.length > 0,
+        ).length /
+          state.activities.length) *
+          100,
+      )
     : 0;
 
   if (state.activities.length === 0) {
+    if (fiveSSummary.total === 0) {
+      return (
+        <EmptyState
+          icon={<BarChart3 className="h-8 w-8" />}
+          title="No data to analyze yet"
+          description="Add startup activities in the Planner tab to see bottlenecks, handoff gaps, and role coverage."
+        />
+      );
+    }
     return (
-      <EmptyState
-        icon={<BarChart3 className="h-8 w-8" />}
-        title="No data to analyze yet"
-        description="Add startup activities in the Planner tab to see bottlenecks, handoff gaps, and role coverage."
-      />
+      <div className="space-y-6">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCard
+            label={STRINGS.reports.fiveSCompletion}
+            value={`${fiveSSummary.percentage}%`}
+            icon={<FolderKanban className="h-4 w-4" />}
+          />
+        </div>
+        <FiveSCompletionCard fiveSState={fiveSState} />
+        <EmptyState
+          icon={<BarChart3 className="h-8 w-8" />}
+          title="No planner activities yet"
+          description="Add startup activities in the Planner tab to see bottlenecks, handoff gaps, and role coverage."
+        />
+      </div>
     );
   }
 
@@ -105,10 +167,14 @@ export function ReportsTab({ state }: { state: AppState }) {
           icon={<AlertTriangle className="h-4 w-4" />}
           accent={bottlenecks.length > 0 ? "destructive" : undefined}
         />
+        <KpiCard
+          label={STRINGS.reports.fiveSCompletion}
+          value={`${fiveSSummary.percentage}%`}
+          icon={<FolderKanban className="h-4 w-4" />}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -152,8 +218,12 @@ export function ReportsTab({ state }: { state: AppState }) {
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                       {activity.warning === "red" && <span>Critical status</span>}
-                      {activity.metrics.efficiency < 50 && <span>Low efficiency</span>}
-                      {activity.metrics.time > avgTime * 1.5 && <span>High cycle time</span>}
+                      {activity.metrics.efficiency < BOTTLENECK_THRESHOLDS.lowEfficiencyPercent && (
+                        <span>Low efficiency</span>
+                      )}
+                      {activity.metrics.time > avgTime * BOTTLENECK_THRESHOLDS.highTimeFactor && (
+                        <span>High cycle time</span>
+                      )}
                       {!activity.roles.some(
                         (assignment) => assignment.responsibility === "accountable",
                       ) && <span>No accountable owner</span>}
@@ -259,9 +329,9 @@ export function ReportsTab({ state }: { state: AppState }) {
                 .filter((subtask) => subtask.status === "done").length;
               const total = assigned.flatMap((activity) => activity.subtasks).length;
               return (
-                <>
-                  {assigned.length > 0 &&
-                    <div key={role.id} className="rounded-lg border border-border p-3">
+                <Fragment key={role.id}>
+                  {assigned.length > 0 && (
+                    <div className="rounded-lg border border-border p-3">
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <p className="text-sm font-medium">{role.name}</p>
@@ -279,12 +349,14 @@ export function ReportsTab({ state }: { state: AppState }) {
                         <span>{completion} done</span>
                       </div>
                     </div>
-                  }
-                </>
+                  )}
+                </Fragment>
               );
             })}
           </CardContent>
         </Card>
+
+        <FiveSCompletionCard fiveSState={fiveSState} />
 
         <Card className="xl:col-span-2">
           <CardHeader>
