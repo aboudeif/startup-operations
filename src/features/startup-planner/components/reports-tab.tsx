@@ -1,4 +1,3 @@
-import { Fragment, useMemo } from "react";
 import {
   Activity as ActivityIcon,
   AlertTriangle,
@@ -7,6 +6,9 @@ import {
   CheckCircle2,
   FolderKanban,
   GitBranch,
+  HeartPulse,
+  Scale,
+  ShieldAlert,
   UserRoundCog,
   Users2,
   X,
@@ -14,14 +16,22 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { BOTTLENECK_THRESHOLDS } from "../../../config/app-config";
+import { HANDOFF_WEIGHTS } from "../../../config/app-config";
 import { STRINGS } from "../../../config/i18n-en";
 import { summarizeFiveS } from "../5sService";
-import { WASTE_LABELS } from "../constants";
-import type { FiveSState } from "../five-s-types";
+import {
+  actualVsExpected,
+  handoffSummary,
+  operationalHealth,
+  roleLoad,
+  wasteFrequency,
+} from "../analytics";
+import { summarizeBottlenecks, type BottleneckFinding } from "../bottleneck";
+import { WASTE_LABELS, warningStyles } from "../constants";
 import { metricTotalsByPeriod } from "../domain";
-import { formatMoney } from "../helpers";
-import type { AppState, WasteKey } from "../types";
+import type { FiveSState } from "../five-s-types";
+import { formatMoney, round2 } from "../helpers";
+import type { Activity, AppState } from "../types";
 import { FlowMap } from "./flow-map";
 import { EmptyState, KpiCard } from "./shared";
 
@@ -65,6 +75,67 @@ function FiveSCompletionCard({
   );
 }
 
+function findingReason(finding: BottleneckFinding, highTimeFactor: number): string {
+  switch (finding.rule) {
+    case "critical-status":
+      return STRINGS.bottleneck.reasons["critical-status"];
+    case "low-efficiency":
+      return STRINGS.bottleneck.reasons["low-efficiency"](
+        finding.metricValue ?? 0,
+        finding.threshold ?? 0,
+      );
+    case "missing-accountable":
+      return STRINGS.bottleneck.reasons["missing-accountable"];
+    case "high-execution-time": {
+      const baseline =
+        finding.baseline === "user-absolute"
+          ? STRINGS.bottleneck.baselines["user-absolute"]
+          : finding.baseline === "lane-median"
+            ? STRINGS.bottleneck.baselines["lane-median"](
+                finding.baselineValue ?? 0,
+                highTimeFactor,
+              )
+            : STRINGS.bottleneck.baselines.expected(finding.baselineValue ?? 0, highTimeFactor);
+      return STRINGS.bottleneck.reasons["high-execution-time"](
+        finding.metricValue ?? 0,
+        round2(finding.threshold ?? 0),
+        baseline,
+      );
+    }
+  }
+}
+
+function FindingCard({
+  finding,
+  activity,
+  highTimeFactor,
+}: {
+  finding: BottleneckFinding;
+  activity: Activity;
+  highTimeFactor: number;
+}) {
+  return (
+    <div className="rounded-lg border border-border border-l-4 border-l-destructive p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-medium">{activity.name}</span>
+        <span className="flex gap-1.5">
+          <Badge variant="outline" className="text-[10px]">
+            {STRINGS.bottleneck.severity[finding.severity]}
+          </Badge>
+          {/* This activity's own efficiency — never an average (B-12). */}
+          <Badge variant="outline" className="text-[10px]">
+            {STRINGS.bottleneck.efficiencyBadge(activity.metrics.efficiency)}
+          </Badge>
+        </span>
+      </div>
+      <p className="mt-1.5 text-xs">{findingReason(finding, highTimeFactor)}</p>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        {STRINGS.bottleneck.investigations[finding.rule]}
+      </p>
+    </div>
+  );
+}
+
 export function ReportsTab({
   state,
   fiveSState,
@@ -75,59 +146,17 @@ export function ReportsTab({
   fiveSUnavailable?: boolean;
 }) {
   const fiveSSummary = summarizeFiveS(fiveSState);
-  const avgTime = useMemo(() => {
-    const values = state.activities.map((activity) => activity.metrics.time);
-    return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-  }, [state.activities]);
-
-  const bottlenecks = state.activities.filter(
-    (activity) =>
-      activity.warning === "red" ||
-      activity.metrics.efficiency < BOTTLENECK_THRESHOLDS.lowEfficiencyPercent ||
-      activity.metrics.time > avgTime * BOTTLENECK_THRESHOLDS.highTimeFactor,
-  );
-
-  const unownedActivities = state.activities.filter(
-    (activity) => !activity.roles.some((assignment) => assignment.responsibility === "accountable"),
-  );
-
-  const wasteCount: Record<WasteKey, number> = {
-    transport: 0,
-    inventory: 0,
-    motion: 0,
-    waiting: 0,
-    overproduction: 0,
-    overprocessing: 0,
-    defects: 0,
-  };
-  state.activities.forEach((activity) =>
-    activity.wastes.forEach((waste) => (wasteCount[waste] += 1)),
-  );
-
-  // Totals never mix measurement periods (M2): group first, then only
-  // show a single headline total when every activity shares one period.
+  const currency = state.settings.currency;
+  const bottlenecks = summarizeBottlenecks(state);
+  const health = operationalHealth(state);
+  const handoff = handoffSummary(state);
+  const comparisons = actualVsExpected(state);
+  const wastes = wasteFrequency(state);
+  const load = roleLoad(state);
   const periodTotals = metricTotalsByPeriod(state.activities);
   const singlePeriod = periodTotals.length === 1 ? periodTotals[0] : null;
-  const currency = state.settings.currency;
-  const avgEff = state.activities.length
-    ? Math.round(
-        state.activities.reduce((sum, activity) => sum + activity.metrics.efficiency, 0) /
-          state.activities.length,
-      )
-    : 0;
-  const allSubtasks = state.activities.flatMap((activity) => activity.subtasks);
-  const completedSubtasks = allSubtasks.filter((subtask) => subtask.status === "done").length;
-  const handoffCoverage = state.activities.length
-    ? Math.round(
-        (state.activities.filter(
-          (activity) =>
-            activity.roles.some((assignment) => assignment.responsibility === "accountable") &&
-            activity.subtasks.length > 0,
-        ).length /
-          state.activities.length) *
-          100,
-      )
-    : 0;
+  const activityById = new Map(state.activities.map((activity) => [activity.id, activity]));
+  const manualRiskActivities = state.activities.filter((activity) => activity.warning !== "green");
 
   if (state.activities.length === 0) {
     if (fiveSSummary.total === 0) {
@@ -160,7 +189,7 @@ export function ReportsTab({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <KpiCard
           label="Activities"
           value={state.activities.length}
@@ -189,10 +218,15 @@ export function ReportsTab({
           icon={<BarChart3 className="h-4 w-4" />}
         />
         <KpiCard
-          label="Bottlenecks"
-          value={bottlenecks.length}
+          label={STRINGS.reports.bottlenecksKpi}
+          value={bottlenecks.detectedActivityIds.length}
           icon={<AlertTriangle className="h-4 w-4" />}
-          accent={bottlenecks.length > 0 ? "destructive" : undefined}
+          accent={bottlenecks.detectedActivityIds.length > 0 ? "destructive" : undefined}
+        />
+        <KpiCard
+          label={STRINGS.reports.handoffKpi}
+          value={handoff.averageScore === null ? "—" : `${handoff.averageScore}%`}
+          icon={<Users2 className="h-4 w-4" />}
         />
         <KpiCard
           label={STRINGS.reports.fiveSCompletion}
@@ -204,36 +238,45 @@ export function ReportsTab({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <BarChart3 className="h-4 w-4 text-primary" />
-            {STRINGS.reports.metricTotalsTitle}
+            <HeartPulse className="h-4 w-4 text-primary" />
+            {STRINGS.reports.healthTitle}
           </CardTitle>
-          <CardDescription>{STRINGS.reports.metricTotalsDescription}</CardDescription>
+          <CardDescription>{STRINGS.reports.healthDescription}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2">
-          {periodTotals.map((totals) => (
-            <div key={totals.period} className="rounded-lg border border-border p-3 text-sm">
-              <p>
-                {STRINGS.reports.metricTotalsRow(
-                  STRINGS.metrics.periods[totals.period],
-                  totals.activities,
-                  totals.timePerRun,
-                  formatMoney(totals.costPerRun, currency),
-                )}
-              </p>
-              {totals.periodTimeLoad !== null && totals.periodCostLoad !== null && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {STRINGS.reports.metricPeriodLoad(
-                    totals.periodTimeLoad,
-                    formatMoney(totals.periodCostLoad, currency),
-                    totals.frequencyTracked,
-                    totals.activities,
-                  )}
-                </p>
+        <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
+          <p>
+            {STRINGS.reports.healthManual(
+              health.manualRisk.healthy,
+              health.manualRisk.atRisk,
+              health.manualRisk.critical,
+            )}
+          </p>
+          <p>
+            {STRINGS.reports.healthDetected(
+              health.detectedBottleneckActivities,
+              health.highSeverityFindings,
+            )}
+          </p>
+          <p>{STRINGS.reports.healthMissingAccountable(health.missingAccountable)}</p>
+          {health.averageHandoffScore !== null && (
+            <p>{STRINGS.reports.healthHandoff(health.averageHandoffScore)}</p>
+          )}
+          {health.topWaste && (
+            <p>
+              {STRINGS.reports.healthTopWaste(
+                WASTE_LABELS[health.topWaste.waste],
+                health.topWaste.count,
+                health.topWaste.percentOfActivities,
               )}
-            </div>
-          ))}
-          {!singlePeriod && (
-            <p className="text-xs text-muted-foreground">{STRINGS.reports.mixedPeriodsHelp}</p>
+            </p>
+          )}
+          {health.mostLoadedRoleId && (
+            <p>
+              {STRINGS.reports.healthMostLoaded(
+                state.roles.find((role) => role.id === health.mostLoadedRoleId)?.name ?? "",
+                load[0]?.activities ?? 0,
+              )}
+            </p>
           )}
         </CardContent>
       </Card>
@@ -243,58 +286,30 @@ export function ReportsTab({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <AlertTriangle className="h-4 w-4 text-destructive" />
-              Bottlenecks
+              {STRINGS.bottleneck.detectedTitle}
             </CardTitle>
-            <CardDescription>
-              Activities that are slow, inefficient, critical, or missing a clear accountable owner.
-            </CardDescription>
+            <CardDescription>{STRINGS.bottleneck.detectedDescription}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {bottlenecks.length === 0 && unownedActivities.length === 0 ? (
+          <CardContent className="space-y-2">
+            {bottlenecks.detected.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-[--success]/10 text-[--success]">
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
-                <p className="text-sm font-medium">No urgent execution gaps</p>
-                <p className="text-xs text-muted-foreground">
-                  Your operating map looks healthy and documented.
-                </p>
+                <p className="text-sm font-medium">{STRINGS.bottleneck.noneDetected}</p>
               </div>
             ) : (
-              <div className="space-y-2">
-                {[
-                  ...new Map(
-                    [...bottlenecks, ...unownedActivities].map((activity) => [
-                      activity.id,
-                      activity,
-                    ]),
-                  ).values(),
-                ].map((activity) => (
-                  <div
-                    key={activity.id}
-                    className="rounded-lg border border-border border-l-4 border-l-destructive p-3"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-medium">{activity.name}</span>
-                      <Badge variant="outline" className="text-[10px]">
-                        Avg eff: {avgEff}%
-                      </Badge>
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                      {activity.warning === "red" && <span>Critical status</span>}
-                      {activity.metrics.efficiency < BOTTLENECK_THRESHOLDS.lowEfficiencyPercent && (
-                        <span>Low efficiency</span>
-                      )}
-                      {activity.metrics.time > avgTime * BOTTLENECK_THRESHOLDS.highTimeFactor && (
-                        <span>High cycle time</span>
-                      )}
-                      {!activity.roles.some(
-                        (assignment) => assignment.responsibility === "accountable",
-                      ) && <span>No accountable owner</span>}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              bottlenecks.detected.map((finding) => {
+                const activity = activityById.get(finding.activityId);
+                return activity ? (
+                  <FindingCard
+                    key={`${finding.activityId}-${finding.rule}-${finding.baseline ?? ""}`}
+                    finding={finding}
+                    activity={activity}
+                    highTimeFactor={state.settings.bottleneck.highTimeFactor}
+                  />
+                ) : null;
+              })
             )}
           </CardContent>
         </Card>
@@ -302,27 +317,114 @@ export function ReportsTab({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <X className="h-4 w-4" />
-              Lean Waste Frequency
+              <ShieldAlert className="h-4 w-4 text-primary" />
+              {STRINGS.reports.riskSummaryTitle} — {STRINGS.bottleneck.manualTitle}
             </CardTitle>
-            <CardDescription>How often each of the 7 wastes appears.</CardDescription>
+            <CardDescription>{STRINGS.bottleneck.manualDescription}</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {(Object.keys(wasteCount) as WasteKey[]).map((waste) => {
-                const max = Math.max(1, ...Object.values(wasteCount));
-                const pct = (wasteCount[waste] / max) * 100;
-                return (
-                  <div key={waste} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium">{WASTE_LABELS[waste]}</span>
-                      <span className="text-muted-foreground">{wasteCount[waste]}</span>
-                    </div>
-                    <Progress value={pct} className="h-1.5" />
-                  </div>
-                );
-              })}
-            </div>
+          <CardContent className="space-y-2">
+            <p className="text-sm">
+              {STRINGS.reports.healthManual(
+                health.manualRisk.healthy,
+                health.manualRisk.atRisk,
+                health.manualRisk.critical,
+              )}
+            </p>
+            {manualRiskActivities.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{STRINGS.bottleneck.noneManual}</p>
+            ) : (
+              manualRiskActivities.map((activity) => (
+                <div
+                  key={activity.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
+                >
+                  <span className="text-sm font-medium">{activity.name}</span>
+                  <span className="flex gap-1.5">
+                    <Badge variant="outline" className="text-[10px]">
+                      {warningStyles[activity.warning].label}
+                    </Badge>
+                    <Badge variant="outline" className="text-[10px]">
+                      {STRINGS.bottleneck.efficiencyBadge(activity.metrics.efficiency)}
+                    </Badge>
+                  </span>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Scale className="h-4 w-4 text-primary" />
+              {STRINGS.reports.actualVsExpectedTitle}
+            </CardTitle>
+            <CardDescription>{STRINGS.reports.actualVsExpectedDescription}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {comparisons.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {STRINGS.reports.actualVsExpectedEmpty}
+              </p>
+            ) : (
+              comparisons.map((row) => (
+                <div
+                  key={row.activityId}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"
+                >
+                  <span className="text-sm font-medium">
+                    {activityById.get(row.activityId)?.name}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {STRINGS.reports.actualVsExpectedRow(
+                      row.actualTime,
+                      row.expectedTime,
+                      round2(row.varianceHours),
+                      row.variancePercent,
+                    )}
+                  </span>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <BarChart3 className="h-4 w-4 text-primary" />
+              {STRINGS.reports.metricTotalsTitle}
+            </CardTitle>
+            <CardDescription>{STRINGS.reports.metricTotalsDescription}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {periodTotals.map((totals) => (
+              <div key={totals.period} className="rounded-lg border border-border p-3 text-sm">
+                <p>
+                  {STRINGS.reports.metricTotalsRow(
+                    STRINGS.metrics.periods[totals.period],
+                    totals.activities,
+                    totals.timePerRun,
+                    formatMoney(totals.costPerRun, currency),
+                  )}
+                </p>
+                {totals.periodTimeLoad !== null && totals.periodCostLoad !== null && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {STRINGS.reports.metricPeriodLoad(
+                      totals.periodTimeLoad,
+                      formatMoney(totals.periodCostLoad, currency),
+                      totals.frequencyTracked,
+                      totals.activities,
+                    )}
+                  </p>
+                )}
+              </div>
+            ))}
+            {!singlePeriod && (
+              <p className="text-xs text-muted-foreground">{STRINGS.reports.mixedPeriodsHelp}</p>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -332,93 +434,100 @@ export function ReportsTab({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Users2 className="h-4 w-4 text-primary" />
-              Handoff Readiness
+              {STRINGS.handoff.title}
             </CardTitle>
             <CardDescription>
-              How much of the startup can someone else pick up with context.
+              {STRINGS.handoff.description}{" "}
+              {handoff.averageScore !== null && STRINGS.handoff.average(handoff.averageScore)}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <div className="mb-2 flex items-center justify-between text-sm">
-                <span>Documented activities</span>
-                <span className="font-medium">{handoffCoverage}%</span>
-              </div>
-              <Progress value={handoffCoverage} />
-            </div>
-
-            <div>
-              <div className="mb-2 flex items-center justify-between text-sm">
-                <span>Subtasks completed</span>
-                <span className="font-medium">
-                  {completedSubtasks}/{allSubtasks.length || 0}
-                </span>
-              </div>
-              <Progress
-                value={allSubtasks.length ? (completedSubtasks / allSubtasks.length) * 100 : 0}
-              />
-            </div>
-
-            <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-              Activities count as handoff-ready when they have an accountable owner and at least one
-              documented subtask.
-            </div>
-            <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-              {unownedActivities.length} activities still need a clear accountable owner.
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <UserRoundCog className="h-4 w-4 text-primary" />
-              Role Load
-            </CardTitle>
-            <CardDescription>See how startup work is distributed across roles.</CardDescription>
-          </CardHeader>
           <CardContent className="space-y-3">
-            {state.roles.map((role) => {
-              const assigned = state.activities.filter((activity) =>
-                activity.roles.some((assignment) => assignment.roleId === role.id),
-              );
-              const accountable = assigned.filter((activity) =>
-                activity.roles.some(
-                  (assignment) =>
-                    assignment.roleId === role.id && assignment.responsibility === "accountable",
-                ),
-              );
-              const completion = assigned
-                .flatMap((activity) => activity.subtasks)
-                .filter((subtask) => subtask.status === "done").length;
-              const total = assigned.flatMap((activity) => activity.subtasks).length;
+            <p className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+              {STRINGS.handoff.formula}
+            </p>
+            {handoff.scores.map((entry) => {
+              const missing = (
+                Object.keys(HANDOFF_WEIGHTS) as (keyof typeof HANDOFF_WEIGHTS)[]
+              ).filter((criterion) => entry.earned[criterion] < HANDOFF_WEIGHTS[criterion]);
               return (
-                <Fragment key={role.id}>
-                  {assigned.length > 0 && (
-                    <div className="rounded-lg border border-border p-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-medium">{role.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {role.summary || "No summary yet."}
-                          </p>
-                        </div>
-                        <Badge variant="secondary" className="border-0 bg-primary/8 text-primary">
-                          {assigned.length} activities
-                        </Badge>
-                      </div>
-                      <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                        <span>{accountable.length} accountable</span>
-                        <span>{total} subtasks</span>
-                        <span>{completion} done</span>
-                      </div>
-                    </div>
-                  )}
-                </Fragment>
+                <div key={entry.activityId} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="font-medium">{activityById.get(entry.activityId)?.name}</span>
+                    <span className="font-medium">{entry.score}%</span>
+                  </div>
+                  <Progress value={entry.score} className="h-1.5" />
+                  <p className="text-[11px] text-muted-foreground">
+                    {missing.length === 0
+                      ? STRINGS.handoff.complete
+                      : STRINGS.handoff.missing(
+                          missing
+                            .map((criterion) => STRINGS.handoff.criteria[criterion])
+                            .join(", "),
+                        )}
+                  </p>
+                </div>
               );
             })}
           </CardContent>
         </Card>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <UserRoundCog className="h-4 w-4 text-primary" />
+                {STRINGS.reports.roleLoadTitle}
+              </CardTitle>
+              <CardDescription>{STRINGS.reports.roleLoadDescription}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {load.every((entry) => entry.activities === 0) ? (
+                <p className="text-sm text-muted-foreground">{STRINGS.reports.roleLoadEmpty}</p>
+              ) : (
+                load
+                  .filter((entry) => entry.activities > 0 || entry.subtasksOwned > 0)
+                  .map((entry) => (
+                    <div key={entry.roleId} className="rounded-lg border border-border p-3">
+                      <p className="text-sm font-medium">
+                        {state.roles.find((role) => role.id === entry.roleId)?.name}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {STRINGS.reports.roleLoadRow(
+                          entry.activities,
+                          entry.accountable,
+                          entry.responsible,
+                          entry.openSubtasksOwned,
+                        )}
+                      </p>
+                    </div>
+                  ))
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <X className="h-4 w-4" />
+                {STRINGS.reports.wasteTitle}
+              </CardTitle>
+              <CardDescription>{STRINGS.reports.wasteDescription}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {wastes.map((entry) => (
+                <div key={entry.waste} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium">{WASTE_LABELS[entry.waste]}</span>
+                    <span className="text-muted-foreground">
+                      {STRINGS.reports.wasteRow(entry.count, entry.percentOfActivities)}
+                    </span>
+                  </div>
+                  <Progress value={entry.percentOfActivities} className="h-1.5" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
 
         <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
 

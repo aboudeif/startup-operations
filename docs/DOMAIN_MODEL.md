@@ -120,7 +120,9 @@ remove + append (`moveFiveSTask`).
 
 ### WorkspaceSettings (`types.ts`, M2)
 
-`{ currency }` persisted inside the planner document. Currency is one of
+`{ currency, bottleneck }` persisted inside the planner document
+(bottleneck thresholds added in M3, schema v4; see
+`docs/BOTTLENECK_RULES.md`). Currency is one of
 the selectable codes in `CURRENCIES` (`src/config/app-config.ts`), EGP by
 default so existing data keeps its meaning. Changing it relabels amounts;
 it never converts them. Unknown codes sanitize back to EGP.

@@ -135,7 +135,10 @@ export const DEFAULT_STATE: AppState = {
   ],
   pillars: [],
   activities: [],
-  settings: { ...DEFAULT_WORKSPACE_SETTINGS },
+  settings: {
+    ...DEFAULT_WORKSPACE_SETTINGS,
+    bottleneck: { ...DEFAULT_WORKSPACE_SETTINGS.bottleneck },
+  },
 };
 
 /** Storage keys are centralized in src/config/app-config.ts. */

@@ -40,3 +40,6 @@ export function getPrimaryRoleShort(activity: Activity) {
   const primaryRole = getPrimaryRoleAssignment(activity);
   return primaryRole ? RESPONSIBILITY_META[primaryRole.responsibility].short : "?";
 }
+
+/** Round to 2 decimal places for display (thresholds, variances). */
+export const round2 = (value: number) => Math.round(value * 100) / 100;

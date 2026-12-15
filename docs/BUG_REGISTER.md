@@ -28,7 +28,7 @@ remains.
 | B-09 | P2 | M2 | Fixed (M2) | **Validation gaps.** Subtasks can be saved with blank titles (editor `saveBlocked` only checks activity name/metrics, `activity-modal.tsx:65-66`); lane/role creation silently ignores blank names with no message (`setup-tab.tsx:34,58`, strings exist in `i18n-en.ts` but are unused); activity name/metrics validation itself is correct and tested. |
 | B-10 | P2 | M2 | Fixed (M2) | **RACI invariants unenforced.** Zero or multiple Accountable roles per activity are allowed without warning; duplicate role assignments survive import. Reports flags zero-Accountable only after the fact. |
 | B-11 | P2 | M1 | Fixed (M1) | **Import accepts wrong-shape JSON as success.** Any parseable JSON sanitizes into some state (e.g. `{}` → default lanes/roles, no activities) and shows "Data imported", replacing the user's data. No shape/version check, no preview, no backup of replaced data. |
-| B-12 | P2 | M3 | Open | **Reports show average efficiency on bottleneck cards.** `reports-tab.tsx:216-218` renders `Avg eff: {avgEff}%` per activity instead of that activity's efficiency; manual red status and auto-detected bottlenecks are merged in one list; high-time rule compares unlike activities against the global mean. |
+| B-12 | P2 | M3 | Fixed (M3) | **Reports show average efficiency on bottleneck cards.** `reports-tab.tsx:216-218` renders `Avg eff: {avgEff}%` per activity instead of that activity's efficiency; manual red status and auto-detected bottlenecks are merged in one list; high-time rule compares unlike activities against the global mean. |
 | B-13 | P3 | M1 | Fixed (M1) | **`uid()` collision risk.** 8-char `Math.random` IDs (`helpers.ts:6`) with no uniqueness check; collisions would corrupt references silently. (M1 integrity repair dedupes on load/import; stronger ID generation can follow.) |
 | B-14 | P2 | M7 | Open | **Tauri CSP is `null`** (`src-tauri/tauri.conf.json`), and desktop data persistence across updates/installers has no automated test; native builds only verified in release CI. |
 | B-15 | P3 | M6/M9 | Open | **§6 leftovers.** Many user-facing strings are hardcoded in components (toasts, tab labels, headers) instead of `src/config/i18n-en.ts`; a few layout numbers live in components. Central config exists and is used for keys/thresholds/limits. |
@@ -58,3 +58,14 @@ remains.
   distribution in Setup. Schema v3 adds the activity documentation fields,
   subtask expected output, extended metrics, and workspace currency with
   additive migration (see `docs/DOMAIN_MODEL.md`, `docs/STORAGE_SCHEMA.md`).
+
+- B-12 was fixed in M3: bottleneck detection is an independent engine
+  (`bottleneck.ts`) returning activity, rule, severity, metric value,
+  threshold, baseline, and (via i18n) reason + suggested investigation;
+  manual risk status and detected bottlenecks are reported separately;
+  cards show the activity's own efficiency; high-time comparison is
+  baseline-aware (expected duration, then lane median, never a global
+  average) with user-defined thresholds in settings (schema v4). Reports
+  add actual vs expected, operational health/risk summaries, role load,
+  waste frequency with shares, and the documented handoff readiness score
+  (`docs/BOTTLENECK_RULES.md`, `docs/HANDOFF_READINESS.md`).

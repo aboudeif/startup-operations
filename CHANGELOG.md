@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Bottleneck & reports accuracy (M3, schema v4): independent bottleneck
+  engine with reason/severity/metric/threshold/baseline and suggested
+  investigation per finding; manual risk status reported separately from
+  detected bottlenecks; activity cards in Reports show the activity's own
+  efficiency; high-execution-time detection is baseline-aware (expected
+  duration, then lane median — never a global average) with user-defined
+  thresholds in Setup; Reports add actual vs expected time, operational
+  health and risk summaries, role load, waste frequency, and a handoff
+  readiness score whose formula is shown to the user. See
+  `docs/BOTTLENECK_RULES.md` and `docs/HANDOFF_READINESS.md`.
 - Domain model & core operations (M2, schema v3): activities gain purpose,
   trigger, inputs, outputs, expected outcome, and execution-steps fields;
   subtasks gain expected output, required-title validation, and completion

@@ -6,7 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { CURRENCIES, type CurrencyCode } from "../../../config/app-config";
+import {
+  BOTTLENECK_SETTING_LIMITS,
+  CURRENCIES,
+  type CurrencyCode,
+} from "../../../config/app-config";
+import { sanitizeBottleneckSettings } from "../bottleneck";
 import { STRINGS } from "../../../config/i18n-en";
 import { activitiesWithoutAccountable, roleDistribution } from "../domain";
 import { ALL_PILLARS, PALETTE } from "../constants";
@@ -342,6 +347,74 @@ export function SetupTab({
               ))}
             </select>
             <p className="text-xs text-muted-foreground">{STRINGS.settings.currencyHelp}</p>
+            <Separator />
+            <div className="space-y-2">
+              <p className="text-sm font-medium">{STRINGS.settings.bottleneckTitle}</p>
+              <p className="text-xs text-muted-foreground">{STRINGS.settings.bottleneckHelp}</p>
+              <label className="block text-xs font-medium" htmlFor="threshold-efficiency">
+                {STRINGS.settings.lowEfficiency}
+              </label>
+              <Input
+                id="threshold-efficiency"
+                type="number"
+                min={BOTTLENECK_SETTING_LIMITS.lowEfficiencyPercent.min}
+                max={BOTTLENECK_SETTING_LIMITS.lowEfficiencyPercent.max}
+                value={state.settings.bottleneck.lowEfficiencyPercent}
+                onChange={(e) =>
+                  update({
+                    settings: {
+                      ...state.settings,
+                      bottleneck: sanitizeBottleneckSettings({
+                        ...state.settings.bottleneck,
+                        lowEfficiencyPercent: Number(e.target.value),
+                      }),
+                    },
+                  })
+                }
+              />
+              <label className="block text-xs font-medium" htmlFor="threshold-time-factor">
+                {STRINGS.settings.highTimeFactor}
+              </label>
+              <Input
+                id="threshold-time-factor"
+                type="number"
+                step="0.1"
+                min={BOTTLENECK_SETTING_LIMITS.highTimeFactor.min}
+                value={state.settings.bottleneck.highTimeFactor}
+                onChange={(e) =>
+                  update({
+                    settings: {
+                      ...state.settings,
+                      bottleneck: sanitizeBottleneckSettings({
+                        ...state.settings.bottleneck,
+                        highTimeFactor: Number(e.target.value),
+                      }),
+                    },
+                  })
+                }
+              />
+              <label className="block text-xs font-medium" htmlFor="threshold-absolute-time">
+                {STRINGS.settings.absoluteTime}
+              </label>
+              <Input
+                id="threshold-absolute-time"
+                type="number"
+                min={BOTTLENECK_SETTING_LIMITS.absoluteTimeHours.min}
+                value={state.settings.bottleneck.absoluteTimeHours ?? ""}
+                onChange={(e) =>
+                  update({
+                    settings: {
+                      ...state.settings,
+                      bottleneck: sanitizeBottleneckSettings({
+                        ...state.settings.bottleneck,
+                        absoluteTimeHours:
+                          e.target.value.trim() === "" ? null : Number(e.target.value),
+                      }),
+                    },
+                  })
+                }
+              />
+            </div>
           </CardContent>
         </Card>
 
