@@ -23,7 +23,7 @@ jobs:
         include:
           - platform: windows-latest
             args: ""
-          - platform: macos-latest
+          - platform: macos-14
             args: "--target universal-apple-darwin"
           - platform: ubuntu-22.04
             args: ""
@@ -36,7 +36,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.platform == 'macos-14' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - name: Install Linux system dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
