@@ -14,16 +14,16 @@ versions are centralized in `src/config/app-config.ts`.
 | 5S board (`FiveSState`) | `startup-planner-5s-v1` | — | `startup-planner-5s-v1-backup` |
 | Theme | `startup-planner-theme` | — | — (best-effort) |
 
-## Envelope (schema version 2, current)
+## Envelope (schema version 3, current)
 
 Every stored and exported document is wrapped:
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "appVersion": "1.0.0",
   "exportedAt": "2026-12-16T00:00:00.000Z",
-  "data": { "types": [], "roles": [], "pillars": [], "activities": [] }
+  "data": { "types": [], "roles": [], "pillars": [], "activities": [], "settings": { "currency": "EGP" } }
 }
 ```
 
@@ -38,14 +38,24 @@ Every stored and exported document is wrapped:
 - **Version 1 (legacy, implicit):** raw document JSON with no envelope,
   written by v1.0.0 and earlier (planner key, legacy key, 5S key, and old
   export files). Also accepted as an explicit v1 envelope.
-- **Version 2 (current):** the envelope above. The document shape inside
-  `data` is unchanged from v1, so migration is lossless: load → sanitize →
-  integrity-repair → autosave writes the envelope. The original raw
-  payload is copied to the backup key before the upgrade write.
+- **Version 2:** the envelope above with the v1 document shape inside
+  `data`; migration from v1 was lossless (load → sanitize →
+  integrity-repair → autosave writes the envelope; original raw payload
+  copied to the backup key before the upgrade write).
+- **Version 3 (current, M2):** planner `data` gains activity documentation
+  fields (`trigger`, `inputs`, `outputs`, `expectedOutcome`,
+  `executionSteps`), subtask `expectedOutput`, extended metrics
+  (`expectedTime`, `frequency`, `measurementPeriod`), and workspace
+  `settings` (`currency`, EGP default). Migration is additive and
+  lossless: the sanitizers fill new fields with defaults (`""`, `null`,
+  `per-run`, EGP) and never drop existing values, so v1 raw, v1/v2
+  envelope, and v3 payloads all load. The 5S document shape is unchanged;
+  it simply also writes the current envelope version. An older app
+  opening v3 data classifies it `unsupported` and preserves it.
 - **Newer than current:** classified `unsupported`. The payload is
   preserved untouched and the recovery flow explains that a newer app
   wrote it. It is never downgraded or overwritten silently.
-- Import accepts v1 raw, v1 envelope, and v2 envelope planner files.
+- Import accepts v1 raw and v1/v2/v3 envelope planner files.
   Wrong-shape JSON (parseable but not planner data) is rejected with an
   error and changes nothing. Before an import replaces current data, the
   replaced planner is written to the backup slot so it stays restorable.

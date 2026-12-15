@@ -43,12 +43,16 @@ export const STORAGE_KEYS = {
 /**
  * Storage envelope schema versions. Version 1 is the implicit legacy
  * format (raw state JSON, no envelope) written by v1.0.0 and earlier;
- * version 2 wraps data in { schemaVersion, appVersion, exportedAt, data }.
- * Bump `current` only together with a migration in the storage layer.
+ * version 2 wraps data in { schemaVersion, appVersion, exportedAt, data };
+ * version 3 (M2) adds activity documentation fields, subtask expected
+ * output, extended metrics, and workspace settings (currency). Older
+ * payloads migrate losslessly through the sanitizers, which fill the new
+ * fields with defaults. Bump `current` only together with a migration in
+ * the storage layer (docs/STORAGE_SCHEMA.md).
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 2,
+  current: 3,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -59,18 +63,61 @@ export const EXPORT_FILENAMES = {
   corruptFiveS: "5s-corrupt-backup.json",
 } as const;
 
-/** Valid ranges for activity metrics (enforced in the form and on import). */
+/**
+ * Valid ranges for activity metrics (enforced in the form and on import).
+ * Definitions (also shown in the activity editor):
+ * - time: actual execution time in hours for ONE run of the activity.
+ * - expectedTime: planned/target execution time in hours for one run
+ *   (null = no target set; used for actual-vs-expected comparisons).
+ * - cost: execution cost for ONE run, in the workspace currency.
+ * - efficiency: self-assessed efficiency, 0-100 percent.
+ * - frequency: how many times the activity runs per measurement period
+ *   (null = not tracked; period load is only computed when it is set).
+ * - measurementPeriod: the period frequency refers to. Totals are only
+ *   ever aggregated within one period, never across periods.
+ */
 export const METRIC_LIMITS = {
   time: { min: 0, default: 1 },
+  expectedTime: { min: 0, default: null },
   cost: { min: 0, default: 0 },
   efficiency: { min: 0, max: 100, default: 80 },
+  frequency: { min: 0, default: null },
 } as const;
+
+/** Periods a metric frequency can refer to (labels in i18n-en.ts). */
+export const MEASUREMENT_PERIODS = ["per-run", "daily", "weekly", "monthly"] as const;
+export type MeasurementPeriod = (typeof MEASUREMENT_PERIODS)[number];
+export const DEFAULT_MEASUREMENT_PERIOD: MeasurementPeriod = "per-run";
 
 /** Defaults applied to a newly created activity. */
 export const DEFAULT_ACTIVITY_METRICS = {
   time: METRIC_LIMITS.time.default,
+  expectedTime: METRIC_LIMITS.expectedTime.default,
   cost: METRIC_LIMITS.cost.default,
   efficiency: METRIC_LIMITS.efficiency.default,
+  frequency: METRIC_LIMITS.frequency.default,
+  measurementPeriod: DEFAULT_MEASUREMENT_PERIOD,
+} as const;
+
+/**
+ * Selectable workspace currencies. Costs are stored as plain numbers and
+ * labelled with the workspace currency; changing the currency relabels
+ * amounts, it never converts them. EGP is the default (existing data).
+ */
+export const CURRENCIES = [
+  { code: "EGP", label: "Egyptian pound (EGP)" },
+  { code: "USD", label: "US dollar (USD)" },
+  { code: "EUR", label: "Euro (EUR)" },
+  { code: "GBP", label: "British pound (GBP)" },
+  { code: "SAR", label: "Saudi riyal (SAR)" },
+  { code: "AED", label: "UAE dirham (AED)" },
+] as const;
+export type CurrencyCode = (typeof CURRENCIES)[number]["code"];
+export const DEFAULT_CURRENCY: CurrencyCode = "EGP";
+
+/** Defaults for workspace settings (persisted inside the planner document). */
+export const DEFAULT_WORKSPACE_SETTINGS = {
+  currency: DEFAULT_CURRENCY,
 } as const;
 
 /** Bottleneck detection thresholds used by the Reports tab. */
@@ -95,6 +142,3 @@ export const BOARD_LAYOUT = {
 
 /** Color for lanes created without an explicit color (sanitize/repair). */
 export const DEFAULT_LANE_COLOR = "#6366f1";
-
-/** Currency label used when formatting activity costs. */
-export const CURRENCY_LABEL = "EGP";

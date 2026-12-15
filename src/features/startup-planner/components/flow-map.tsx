@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RESPONSIBILITY_META, warningStyles } from "../constants";
 import { FLOW_LAYOUT, flowEdgePath, flowNodeCenter } from "../flow-geometry";
-import { formatEgp, getPrimaryRoleAssignment, getRoleName } from "../helpers";
+import { formatMoney, getPrimaryRoleAssignment, getRoleName } from "../helpers";
 import type { AppState } from "../types";
 
 export function FlowMap({ state }: { state: AppState }) {
@@ -189,7 +189,9 @@ export function FlowMap({ state }: { state: AppState }) {
                   </div>
                   <div className="rounded-xl bg-muted/60 px-2 py-2">
                     <p className="text-muted-foreground">Cost</p>
-                    <p className="mt-1 font-medium">{formatEgp(hoveredActivity.metrics.cost)}</p>
+                    <p className="mt-1 font-medium">
+                      {formatMoney(hoveredActivity.metrics.cost, state.settings.currency)}
+                    </p>
                   </div>
                   <div className="rounded-xl bg-muted/60 px-2 py-2">
                     <p className="text-muted-foreground">Eff.</p>

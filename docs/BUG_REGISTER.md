@@ -25,8 +25,8 @@ remains.
 | B-06 | P1 | M1 | Fixed (M1) | **Activity deletion does not clean 5S.** Page `onDelete` (`startup-planner-page.tsx:463-472`) cleans flow links only; 5S tasks with `sourceActivityId`/`sourceSubtaskId` pointing at the deleted activity/subtasks dangle. |
 | B-07 | P2 | M1 | Fixed (M1) | **Role deletion does not clean 5S owners.** `removeRole` (`setup-tab.tsx:64-76`) cleans assignments and subtask owners; 5S tasks keep `ownerRoleId` of the deleted role and display as unassigned. |
 | B-08 | P2 | M1 | Fixed (M1) | **Subtask deletion does not clean 5S.** Removing a subtask in the editor leaves 5S `sourceSubtaskId` dangling; the confirm text does not mention linked 5S tasks. |
-| B-09 | P2 | M2 | Open | **Validation gaps.** Subtasks can be saved with blank titles (editor `saveBlocked` only checks activity name/metrics, `activity-modal.tsx:65-66`); lane/role creation silently ignores blank names with no message (`setup-tab.tsx:34,58`, strings exist in `i18n-en.ts` but are unused); activity name/metrics validation itself is correct and tested. |
-| B-10 | P2 | M2 | Open | **RACI invariants unenforced.** Zero or multiple Accountable roles per activity are allowed without warning; duplicate role assignments survive import. Reports flags zero-Accountable only after the fact. |
+| B-09 | P2 | M2 | Fixed (M2) | **Validation gaps.** Subtasks can be saved with blank titles (editor `saveBlocked` only checks activity name/metrics, `activity-modal.tsx:65-66`); lane/role creation silently ignores blank names with no message (`setup-tab.tsx:34,58`, strings exist in `i18n-en.ts` but are unused); activity name/metrics validation itself is correct and tested. |
+| B-10 | P2 | M2 | Fixed (M2) | **RACI invariants unenforced.** Zero or multiple Accountable roles per activity are allowed without warning; duplicate role assignments survive import. Reports flags zero-Accountable only after the fact. |
 | B-11 | P2 | M1 | Fixed (M1) | **Import accepts wrong-shape JSON as success.** Any parseable JSON sanitizes into some state (e.g. `{}` → default lanes/roles, no activities) and shows "Data imported", replacing the user's data. No shape/version check, no preview, no backup of replaced data. |
 | B-12 | P2 | M3 | Open | **Reports show average efficiency on bottleneck cards.** `reports-tab.tsx:216-218` renders `Avg eff: {avgEff}%` per activity instead of that activity's efficiency; manual red status and auto-detected bottlenecks are merged in one list; high-time rule compares unlike activities against the global mean. |
 | B-13 | P3 | M1 | Fixed (M1) | **`uid()` collision risk.** 8-char `Math.random` IDs (`helpers.ts:6`) with no uniqueness check; collisions would corrupt references silently. (M1 integrity repair dedupes on load/import; stronger ID generation can follow.) |
@@ -50,3 +50,11 @@ remains.
 - Severity reflects user impact for a local-first app where the stored JSON
   is the only copy of the user's operating model; that is why silent
   overwrite (B-01) outranks every functional bug.
+
+- B-09 and B-10 were fixed in M2: blank subtask titles block saving in the
+  editor (per-subtask error), lane/role creation shows its required-name
+  message, and `raciIssues()` warns on zero/multiple Accountable and zero
+  Responsible in the editor, with an unassigned-activities view and role
+  distribution in Setup. Schema v3 adds the activity documentation fields,
+  subtask expected output, extended metrics, and workspace currency with
+  additive migration (see `docs/DOMAIN_MODEL.md`, `docs/STORAGE_SCHEMA.md`).

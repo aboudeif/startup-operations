@@ -30,9 +30,10 @@ import {
   WASTE_LABELS,
   warningStyles,
 } from "../constants";
-import { METRIC_LIMITS } from "../../../config/app-config";
+import { MEASUREMENT_PERIODS, METRIC_LIMITS } from "../../../config/app-config";
 import { STRINGS } from "../../../config/i18n-en";
 import { deleteActivity, deleteSubtask } from "../deletions";
+import { raciIssues, subtaskCompletion } from "../domain";
 import type { FiveSState } from "../five-s-types";
 import { uid } from "../helpers";
 import { hasValidationErrors, validateActivity } from "../validation";
@@ -119,6 +120,7 @@ export function ActivityModal({
           title: "",
           ownerRoleId: current.roles[0]?.roleId ?? null,
           status: "planned",
+          expectedOutput: "",
           notes: "",
         },
       ],
@@ -139,6 +141,10 @@ export function ActivityModal({
     }));
 
   const roleIdsInUse = new Set(a.roles.map((assignment) => assignment.roleId));
+  const raci = raciIssues(a);
+  const completion = subtaskCompletion(a);
+  const currency = state.settings.currency;
+  const nullableNumber = (value: string) => (value.trim() === "" ? null : Number(value));
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -173,61 +179,177 @@ export function ActivityModal({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Operating note</Label>
-            <Textarea
-              value={a.description}
-              onChange={(e) => setA({ ...a, description: e.target.value })}
-              rows={3}
-              placeholder="Describe the outcome, trigger, inputs, and standard for this activity."
-            />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2 md:col-span-2">
+              <Label>{STRINGS.activity.purpose}</Label>
+              <Textarea
+                value={a.description}
+                onChange={(e) => setA({ ...a, description: e.target.value })}
+                rows={2}
+                placeholder={STRINGS.activity.purposePlaceholder}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{STRINGS.activity.trigger}</Label>
+              <Textarea
+                value={a.trigger}
+                onChange={(e) => setA({ ...a, trigger: e.target.value })}
+                rows={2}
+                placeholder={STRINGS.activity.triggerPlaceholder}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{STRINGS.activity.expectedOutcome}</Label>
+              <Textarea
+                value={a.expectedOutcome}
+                onChange={(e) => setA({ ...a, expectedOutcome: e.target.value })}
+                rows={2}
+                placeholder={STRINGS.activity.expectedOutcomePlaceholder}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{STRINGS.activity.inputs}</Label>
+              <Textarea
+                value={a.inputs}
+                onChange={(e) => setA({ ...a, inputs: e.target.value })}
+                rows={2}
+                placeholder={STRINGS.activity.inputsPlaceholder}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{STRINGS.activity.outputs}</Label>
+              <Textarea
+                value={a.outputs}
+                onChange={(e) => setA({ ...a, outputs: e.target.value })}
+                rows={2}
+                placeholder={STRINGS.activity.outputsPlaceholder}
+              />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>{STRINGS.activity.executionSteps}</Label>
+              <Textarea
+                value={a.executionSteps}
+                onChange={(e) => setA({ ...a, executionSteps: e.target.value })}
+                rows={2}
+                placeholder={STRINGS.activity.executionStepsPlaceholder}
+              />
+            </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3">
-            <div className="space-y-2">
-              <Label className="text-xs">Time (hrs)</Label>
-              <Input
-                type="number"
-                min={METRIC_LIMITS.time.min}
-                value={a.metrics.time}
-                aria-invalid={Boolean(errors.time)}
-                onChange={(e) =>
-                  setA({ ...a, metrics: { ...a.metrics, time: Number(e.target.value) } })
-                }
-              />
-              {errors.time && <p className="text-xs text-destructive">{errors.time}</p>}
+          <div className="space-y-3">
+            <div>
+              <Label className="text-xs">{STRINGS.metrics.title}</Label>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {STRINGS.metrics.definitions}
+              </p>
             </div>
-            <div className="space-y-2">
-              <Label className="text-xs">Cost (EGP)</Label>
-              <Input
-                type="number"
-                min={METRIC_LIMITS.cost.min}
-                value={a.metrics.cost}
-                aria-invalid={Boolean(errors.cost)}
-                onChange={(e) =>
-                  setA({ ...a, metrics: { ...a.metrics, cost: Number(e.target.value) } })
-                }
-              />
-              {errors.cost && <p className="text-xs text-destructive">{errors.cost}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs">Efficiency %</Label>
-              <Input
-                type="number"
-                min={METRIC_LIMITS.efficiency.min}
-                max={METRIC_LIMITS.efficiency.max}
-                value={a.metrics.efficiency}
-                aria-invalid={Boolean(errors.efficiency)}
-                onChange={(e) =>
-                  setA({ ...a, metrics: { ...a.metrics, efficiency: Number(e.target.value) } })
-                }
-              />
-              {errors.efficiency && <p className="text-xs text-destructive">{errors.efficiency}</p>}
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="space-y-2">
+                <Label className="text-xs">{STRINGS.metrics.time}</Label>
+                <Input
+                  type="number"
+                  min={METRIC_LIMITS.time.min}
+                  value={a.metrics.time}
+                  aria-invalid={Boolean(errors.time)}
+                  onChange={(e) =>
+                    setA({ ...a, metrics: { ...a.metrics, time: Number(e.target.value) } })
+                  }
+                />
+                {errors.time && <p className="text-xs text-destructive">{errors.time}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs">{STRINGS.metrics.expectedTime}</Label>
+                <Input
+                  type="number"
+                  min={METRIC_LIMITS.expectedTime.min}
+                  value={a.metrics.expectedTime ?? ""}
+                  placeholder={STRINGS.metrics.expectedTimePlaceholder}
+                  aria-invalid={Boolean(errors.expectedTime)}
+                  onChange={(e) =>
+                    setA({
+                      ...a,
+                      metrics: { ...a.metrics, expectedTime: nullableNumber(e.target.value) },
+                    })
+                  }
+                />
+                {errors.expectedTime && (
+                  <p className="text-xs text-destructive">{errors.expectedTime}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs">{STRINGS.metrics.cost(currency)}</Label>
+                <Input
+                  type="number"
+                  min={METRIC_LIMITS.cost.min}
+                  value={a.metrics.cost}
+                  aria-invalid={Boolean(errors.cost)}
+                  onChange={(e) =>
+                    setA({ ...a, metrics: { ...a.metrics, cost: Number(e.target.value) } })
+                  }
+                />
+                {errors.cost && <p className="text-xs text-destructive">{errors.cost}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs">{STRINGS.metrics.efficiency}</Label>
+                <Input
+                  type="number"
+                  min={METRIC_LIMITS.efficiency.min}
+                  max={METRIC_LIMITS.efficiency.max}
+                  value={a.metrics.efficiency}
+                  aria-invalid={Boolean(errors.efficiency)}
+                  onChange={(e) =>
+                    setA({ ...a, metrics: { ...a.metrics, efficiency: Number(e.target.value) } })
+                  }
+                />
+                {errors.efficiency && (
+                  <p className="text-xs text-destructive">{errors.efficiency}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs">{STRINGS.metrics.frequency}</Label>
+                <Input
+                  type="number"
+                  min={METRIC_LIMITS.frequency.min}
+                  value={a.metrics.frequency ?? ""}
+                  placeholder={STRINGS.metrics.frequencyPlaceholder}
+                  aria-invalid={Boolean(errors.frequency)}
+                  onChange={(e) =>
+                    setA({
+                      ...a,
+                      metrics: { ...a.metrics, frequency: nullableNumber(e.target.value) },
+                    })
+                  }
+                />
+                {errors.frequency && <p className="text-xs text-destructive">{errors.frequency}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs">{STRINGS.metrics.measurementPeriod}</Label>
+                <select
+                  value={a.metrics.measurementPeriod}
+                  onChange={(e) =>
+                    setA({
+                      ...a,
+                      metrics: {
+                        ...a.metrics,
+                        measurementPeriod: e.target
+                          .value as Activity["metrics"]["measurementPeriod"],
+                      },
+                    })
+                  }
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {MEASUREMENT_PERIODS.map((period) => (
+                    <option key={period} value={period}>
+                      {STRINGS.metrics.periods[period]}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs">Status</Label>
+            <Label className="text-xs">{STRINGS.activity.riskStatus}</Label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(["green", "yellow", "red"] as WarningLevel[]).map((warning) => {
                 const on = a.warning === warning;
@@ -254,13 +376,29 @@ export function ActivityModal({
               <div className="flex items-center gap-2">
                 <Users2 className="h-4 w-4 text-primary" />
                 <div>
-                  <h3 className="text-sm font-semibold">Roles & Responsibility</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Use a simple RACI model for ownership and handoff.
+                  <h3 className="text-sm font-semibold">{STRINGS.raci.title}</h3>
+                  <p className="text-xs text-muted-foreground">{STRINGS.raci.subtitle}</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {STRINGS.raci.accountableVsResponsible}
                   </p>
                 </div>
               </div>
 
+              {raci.length > 0 && (
+                <div className="space-y-1" role="alert">
+                  {raci.map((issue) => (
+                    <p
+                      key={issue.code}
+                      className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                    >
+                      {issue.code === "missing-accountable" && STRINGS.raci.missingAccountable}
+                      {issue.code === "multiple-accountable" &&
+                        STRINGS.raci.multipleAccountable(issue.count)}
+                      {issue.code === "missing-responsible" && STRINGS.raci.missingResponsible}
+                    </p>
+                  ))}
+                </div>
+              )}
               <div className="space-y-3">
                 {state.roles.length === 0 && (
                   <p className="text-xs text-muted-foreground">
@@ -350,9 +488,16 @@ export function ActivityModal({
               <div className="flex items-center gap-2">
                 <BriefcaseBusiness className="h-4 w-4 text-primary" />
                 <div>
-                  <h3 className="text-sm font-semibold">Subtasks & SOP hints</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Break the work into steps another teammate can follow.
+                  <h3 className="text-sm font-semibold">{STRINGS.subtasks.title}</h3>
+                  <p className="text-xs text-muted-foreground">{STRINGS.subtasks.subtitle}</p>
+                  <p className="mt-1 text-[11px] font-medium">
+                    {completion.percent === null
+                      ? STRINGS.subtasks.completionNone
+                      : STRINGS.subtasks.completion(
+                          completion.done,
+                          completion.total,
+                          completion.percent,
+                        )}
                   </p>
                 </div>
               </div>
@@ -381,13 +526,17 @@ export function ActivityModal({
                     <div className="mt-2 space-y-2">
                       <Input
                         value={subtask.title}
+                        aria-invalid={Boolean(errors.subtasks?.[subtask.id])}
                         onChange={(e) => updateSubtask(subtask.id, { title: e.target.value })}
                         placeholder="e.g. Review weekly cash position"
                       />
+                      {errors.subtasks?.[subtask.id] && (
+                        <p className="text-xs text-destructive">{errors.subtasks[subtask.id]}</p>
+                      )}
 
                       <div className="grid gap-2 md:grid-cols-2">
                         <div className="space-y-1">
-                          <Label className="text-[11px]">Owner role</Label>
+                          <Label className="text-[11px]">{STRINGS.subtasks.ownerRole}</Label>
                           <select
                             value={subtask.ownerRoleId ?? ""}
                             onChange={(e) =>
@@ -395,7 +544,7 @@ export function ActivityModal({
                             }
                             className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                           >
-                            <option value="">No owner role</option>
+                            <option value="">{STRINGS.subtasks.noOwnerRole}</option>
                             {state.roles
                               .filter(
                                 (role) => roleIdsInUse.size === 0 || roleIdsInUse.has(role.id),
@@ -409,7 +558,7 @@ export function ActivityModal({
                         </div>
 
                         <div className="space-y-1">
-                          <Label className="text-[11px]">Status</Label>
+                          <Label className="text-[11px]">{STRINGS.subtasks.status}</Label>
                           <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
                             {(Object.keys(SUBTASK_STATUS_META) as SubtaskStatus[]).map((status) => (
                               <button
@@ -429,12 +578,26 @@ export function ActivityModal({
                         </div>
                       </div>
 
-                      <Textarea
-                        value={subtask.notes}
-                        onChange={(e) => updateSubtask(subtask.id, { notes: e.target.value })}
-                        rows={2}
-                        placeholder="Add checklist detail, expected output, tool used, or escalation note."
-                      />
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">{STRINGS.subtasks.expectedOutput}</Label>
+                        <Textarea
+                          value={subtask.expectedOutput}
+                          onChange={(e) =>
+                            updateSubtask(subtask.id, { expectedOutput: e.target.value })
+                          }
+                          rows={2}
+                          placeholder={STRINGS.subtasks.expectedOutputPlaceholder}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[11px]">{STRINGS.subtasks.notes}</Label>
+                        <Textarea
+                          value={subtask.notes}
+                          onChange={(e) => updateSubtask(subtask.id, { notes: e.target.value })}
+                          rows={2}
+                          placeholder={STRINGS.subtasks.notesPlaceholder}
+                        />
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -473,7 +636,7 @@ export function ActivityModal({
 
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5 text-xs">
-              <ArrowRight className="h-3 w-3" /> Connects To
+              <ArrowRight className="h-3 w-3" /> {STRINGS.activity.dependencies}
             </Label>
             <ScrollArea className="h-40 rounded-md border border-border p-2">
               <div className="space-y-1">
@@ -533,7 +696,17 @@ export function ActivityModal({
               Cancel
             </Button>
             <Button
-              onClick={() => !saveBlocked && onSave({ ...a, name: a.name.trim() })}
+              onClick={() =>
+                !saveBlocked &&
+                onSave({
+                  ...a,
+                  name: a.name.trim(),
+                  subtasks: a.subtasks.map((subtask) => ({
+                    ...subtask,
+                    title: subtask.title.trim(),
+                  })),
+                })
+              }
               disabled={saveBlocked}
               className="w-full sm:w-auto"
             >

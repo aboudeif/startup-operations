@@ -1,22 +1,27 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { RESPONSIBILITY_META, WASTE_LABELS, warningStyles } from "../constants";
-import { formatEgp, getPrimaryRoleAssignment } from "../helpers";
-import type { Activity, Role } from "../types";
+import { STRINGS } from "../../../config/i18n-en";
+import { hasAccountable, subtaskCompletion } from "../domain";
+import { formatMoney, getPrimaryRoleAssignment } from "../helpers";
+import type { Activity, CurrencyCode, Role } from "../types";
 
 export function ActivityCard({
   activity,
   roles,
+  currency,
   onClick,
 }: {
   activity: Activity;
   roles: Role[];
+  currency: CurrencyCode;
   onClick: () => void;
 }) {
   const w = warningStyles[activity.warning];
   const accountable = getPrimaryRoleAssignment(activity);
   const accountableRole = roles.find((role) => role.id === accountable?.roleId);
   const openSubtasks = activity.subtasks.filter((subtask) => subtask.status !== "done").length;
+  const completion = subtaskCompletion(activity);
 
   return (
     <button
@@ -53,7 +58,7 @@ export function ActivityCard({
 
       <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
         <span>{activity.metrics.time}h</span>
-        <span>{formatEgp(activity.metrics.cost)}</span>
+        <span>{formatMoney(activity.metrics.cost, currency)}</span>
         <span>{activity.metrics.efficiency}% eff.</span>
       </div>
 
@@ -65,8 +70,18 @@ export function ActivityCard({
           variant="secondary"
           className="border-0 bg-[--success]/14 text-[10px] text-[--success]"
         >
-          {activity.subtasks.length} subtasks
+          {completion.percent === null
+            ? STRINGS.subtasks.completionNone
+            : STRINGS.subtasks.completion(completion.done, completion.total, completion.percent)}
         </Badge>
+        {!hasAccountable(activity) && (
+          <Badge
+            variant="secondary"
+            className="border-0 bg-destructive/10 text-[10px] text-destructive"
+          >
+            {STRINGS.raci.noAccountableShort}
+          </Badge>
+        )}
         {openSubtasks > 0 && (
           <Badge
             variant="secondary"

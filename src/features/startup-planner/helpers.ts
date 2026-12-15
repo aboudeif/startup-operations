@@ -1,8 +1,10 @@
-import { CURRENCY_LABEL } from "../../config/app-config";
+import { DEFAULT_CURRENCY } from "../../config/app-config";
 import { RESPONSIBILITY_META } from "./constants";
-import type { Activity, Role } from "./types";
+import type { Activity, CurrencyCode, Role } from "./types";
 
-export const formatEgp = (value: number) => `${CURRENCY_LABEL} ${value.toLocaleString()}`;
+/** Format a cost with the workspace currency label (never converts). */
+export const formatMoney = (value: number, currency: CurrencyCode = DEFAULT_CURRENCY) =>
+  `${currency} ${value.toLocaleString()}`;
 
 /** Collision-resistant ID (crypto UUID where available). */
 export const uid = () =>

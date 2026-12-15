@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from "../../config/app-config";
+import { DEFAULT_WORKSPACE_SETTINGS, STORAGE_KEYS } from "../../config/app-config";
 import type { AppState, ResponsibilityLevel, SubtaskStatus, WarningLevel, WasteKey } from "./types";
 
 export const WASTE_LABELS: Record<WasteKey, string> = {
@@ -18,13 +18,13 @@ export const RESPONSIBILITY_META: Record<
   accountable: {
     label: "Accountable",
     short: "A",
-    description: "Owns the outcome and final decision.",
+    description: "Owns the outcome and final decision. Exactly one per activity.",
     tone: "bg-primary/10 text-primary",
   },
   responsible: {
     label: "Responsible",
     short: "R",
-    description: "Executes the work directly.",
+    description: "Executes the work directly. Can be several; does not own the final decision.",
     tone: "bg-[--success]/12 text-[--success]",
   },
   consulted: {
@@ -135,6 +135,7 @@ export const DEFAULT_STATE: AppState = {
   ],
   pillars: [],
   activities: [],
+  settings: { ...DEFAULT_WORKSPACE_SETTINGS },
 };
 
 /** Storage keys are centralized in src/config/app-config.ts. */

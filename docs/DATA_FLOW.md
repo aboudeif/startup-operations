@@ -41,7 +41,7 @@ between them is export/import.
    Components compute the next arrays themselves; there is no domain
    service layer for planner operations yet.
 5. **Export** downloads the envelope JSON as `startup-planner.json`.
-   **Import** accepts v1 raw, v1 envelope, and v2 envelope files;
+   **Import** accepts v1 raw and v1/v2/v3 envelope files;
    wrong-shape or newer-schema files are rejected with an error and
    change nothing. Imported data is sanitized + integrity-repaired, the
    replaced planner is kept in the backup slot, and existing 5S

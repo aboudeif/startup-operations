@@ -19,7 +19,8 @@ import { STRINGS } from "../../../config/i18n-en";
 import { summarizeFiveS } from "../5sService";
 import { WASTE_LABELS } from "../constants";
 import type { FiveSState } from "../five-s-types";
-import { formatEgp } from "../helpers";
+import { metricTotalsByPeriod } from "../domain";
+import { formatMoney } from "../helpers";
 import type { AppState, WasteKey } from "../types";
 import { FlowMap } from "./flow-map";
 import { EmptyState, KpiCard } from "./shared";
@@ -103,8 +104,11 @@ export function ReportsTab({
     activity.wastes.forEach((waste) => (wasteCount[waste] += 1)),
   );
 
-  const totalCost = state.activities.reduce((sum, activity) => sum + activity.metrics.cost, 0);
-  const totalTime = state.activities.reduce((sum, activity) => sum + activity.metrics.time, 0);
+  // Totals never mix measurement periods (M2): group first, then only
+  // show a single headline total when every activity shares one period.
+  const periodTotals = metricTotalsByPeriod(state.activities);
+  const singlePeriod = periodTotals.length === 1 ? periodTotals[0] : null;
+  const currency = state.settings.currency;
   const avgEff = state.activities.length
     ? Math.round(
         state.activities.reduce((sum, activity) => sum + activity.metrics.efficiency, 0) /
@@ -163,13 +167,25 @@ export function ReportsTab({
           icon={<Boxes className="h-4 w-4" />}
         />
         <KpiCard
-          label="Total Time"
-          value={`${totalTime}h`}
+          label={
+            singlePeriod
+              ? STRINGS.reports.timePerRunLabel(STRINGS.metrics.periodShort[singlePeriod.period])
+              : STRINGS.reports.totalTimeLabel
+          }
+          value={singlePeriod ? `${singlePeriod.timePerRun}h` : STRINGS.reports.mixedPeriods}
           icon={<ActivityIcon className="h-4 w-4" />}
         />
         <KpiCard
-          label="Total Cost"
-          value={formatEgp(totalCost)}
+          label={
+            singlePeriod
+              ? STRINGS.reports.costPerRunLabel(STRINGS.metrics.periodShort[singlePeriod.period])
+              : STRINGS.reports.totalCostLabel
+          }
+          value={
+            singlePeriod
+              ? formatMoney(singlePeriod.costPerRun, currency)
+              : STRINGS.reports.mixedPeriods
+          }
           icon={<BarChart3 className="h-4 w-4" />}
         />
         <KpiCard
@@ -184,6 +200,43 @@ export function ReportsTab({
           icon={<FolderKanban className="h-4 w-4" />}
         />
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <BarChart3 className="h-4 w-4 text-primary" />
+            {STRINGS.reports.metricTotalsTitle}
+          </CardTitle>
+          <CardDescription>{STRINGS.reports.metricTotalsDescription}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {periodTotals.map((totals) => (
+            <div key={totals.period} className="rounded-lg border border-border p-3 text-sm">
+              <p>
+                {STRINGS.reports.metricTotalsRow(
+                  STRINGS.metrics.periods[totals.period],
+                  totals.activities,
+                  totals.timePerRun,
+                  formatMoney(totals.costPerRun, currency),
+                )}
+              </p>
+              {totals.periodTimeLoad !== null && totals.periodCostLoad !== null && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {STRINGS.reports.metricPeriodLoad(
+                    totals.periodTimeLoad,
+                    formatMoney(totals.periodCostLoad, currency),
+                    totals.frequencyTracked,
+                    totals.activities,
+                  )}
+                </p>
+              )}
+            </div>
+          ))}
+          {!singlePeriod && (
+            <p className="text-xs text-muted-foreground">{STRINGS.reports.mixedPeriodsHelp}</p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
