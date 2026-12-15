@@ -8,6 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Flow Map improvements (M4): nodes are distributed by neighbour
+  barycenter with short columns centered, long names wrap to two
+  lines, reciprocal/parallel connections are offset instead of
+  overlapping, and relationship type (downstream / back-link /
+  same-lane) is shown by line style, legend, and labels with clear
+  arrowheads. Unconnected activities are marked independent (not a
+  problem); branching and back-links to earlier lanes are supported.
+  Clicking a node shows its details, highlights incoming/outgoing
+  connections, and navigates to related activities; zoom in/out,
+  fit-to-screen, pan, touch (drag/pinch), and keyboard navigation are
+  supported. A React-free analysis module reports independent /
+  no-incoming / no-outgoing activities, branching, complex handoffs
+  (cross-lane owner changes, lane skips, back-links), circular
+  dependencies, and the critical operational path by total execution
+  time. See `docs/FLOW_MAP.md`.
+
 - Bottleneck & reports accuracy (M3, schema v4): independent bottleneck
   engine with reason/severity/metric/threshold/baseline and suggested
   investigation per finding; manual risk status reported separately from

@@ -23,46 +23,46 @@ source subtask).
 
 ### ChainType — operating lane (`types.ts:40-44`)
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `id` | string | `uid()` or default `t1`…`t5` |
-| `name` | string | Non-blank enforced on sanitize (fallback "New Lane") |
-| `color` | string | Hex color from `PALETTE` or defaults |
+| Field   | Type   | Notes                                                |
+| ------- | ------ | ---------------------------------------------------- |
+| `id`    | string | `uid()` or default `t1`…`t5`                         |
+| `name`  | string | Non-blank enforced on sanitize (fallback "New Lane") |
+| `color` | string | Hex color from `PALETTE` or defaults                 |
 
 Default lanes: Inbound Logistics, Operations, Outbound Logistics,
 Marketing & Sales, Service (`constants.ts:115-121`).
 
 ### Role (`types.ts:46-50`)
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `id` | string | |
-| `name` | string | Non-blank on sanitize (fallback "New Role") |
-| `summary` | string | Free text, may be empty |
+| Field     | Type   | Notes                                       |
+| --------- | ------ | ------------------------------------------- |
+| `id`      | string |                                             |
+| `name`    | string | Non-blank on sanitize (fallback "New Role") |
+| `summary` | string | Free text, may be empty                     |
 
 ### Activity (`types.ts:27-38`) — the core entity
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `id` | string | |
-| `name` | string | Required in editor form; sanitize fallback "Untitled Activity" |
-| `typeId` | string → ChainType.id | Exactly one lane; sanitize reassigns to first lane if dangling |
-| `description` | string | Purpose / description: why the activity exists (M2 label; field name kept for migration) |
-| `trigger` | string | What starts the activity (M2; pre-v3 data migrates to `""`) |
-| `inputs` / `outputs` | string | Consumed / produced items, free text one per line (M2) |
-| `expectedOutcome` | string | Result that means the activity succeeded (M2) |
-| `executionSteps` | string | Execution summary; detailed steps are subtasks (M2) |
-| `warning` | `"green" \| "yellow" \| "red"` | Manual risk status: Healthy / At Risk / Critical (user-set, separate from detected bottlenecks) |
-| `wastes` | `WasteKey[]` | Subset of the 7 Lean wastes (transport, inventory, motion, waiting, overproduction, overprocessing, defects) |
-| `metrics.time` | number ≥ 0 | Actual execution time, hours per single run; default 1 (`METRIC_LIMITS`) |
-| `metrics.expectedTime` | number ≥ 0 or null | Planned/target hours per run; null = no target (M2) |
-| `metrics.cost` | number ≥ 0 | Cost per run in the workspace currency (`settings.currency`, EGP default); default 0 |
-| `metrics.efficiency` | number 0–100 | Self-assessed percent; default 80 |
-| `metrics.frequency` | number ≥ 0 or null | Runs per measurement period; null = not tracked (M2) |
-| `metrics.measurementPeriod` | `per-run \| daily \| weekly \| monthly` | Period the frequency refers to (M2) |
-| `flow` | string[] → Activity.id | "Connects To" outgoing links; order is insertion order |
-| `roles` | `ActivityRoleAssignment[]` | RACI assignments, see below |
-| `subtasks` | `Subtask[]` | Embedded, ordered |
+| Field                       | Type                                    | Notes                                                                                                        |
+| --------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `id`                        | string                                  |                                                                                                              |
+| `name`                      | string                                  | Required in editor form; sanitize fallback "Untitled Activity"                                               |
+| `typeId`                    | string → ChainType.id                   | Exactly one lane; sanitize reassigns to first lane if dangling                                               |
+| `description`               | string                                  | Purpose / description: why the activity exists (M2 label; field name kept for migration)                     |
+| `trigger`                   | string                                  | What starts the activity (M2; pre-v3 data migrates to `""`)                                                  |
+| `inputs` / `outputs`        | string                                  | Consumed / produced items, free text one per line (M2)                                                       |
+| `expectedOutcome`           | string                                  | Result that means the activity succeeded (M2)                                                                |
+| `executionSteps`            | string                                  | Execution summary; detailed steps are subtasks (M2)                                                          |
+| `warning`                   | `"green" \| "yellow" \| "red"`          | Manual risk status: Healthy / At Risk / Critical (user-set, separate from detected bottlenecks)              |
+| `wastes`                    | `WasteKey[]`                            | Subset of the 7 Lean wastes (transport, inventory, motion, waiting, overproduction, overprocessing, defects) |
+| `metrics.time`              | number ≥ 0                              | Actual execution time, hours per single run; default 1 (`METRIC_LIMITS`)                                     |
+| `metrics.expectedTime`      | number ≥ 0 or null                      | Planned/target hours per run; null = no target (M2)                                                          |
+| `metrics.cost`              | number ≥ 0                              | Cost per run in the workspace currency (`settings.currency`, EGP default); default 0                         |
+| `metrics.efficiency`        | number 0–100                            | Self-assessed percent; default 80                                                                            |
+| `metrics.frequency`         | number ≥ 0 or null                      | Runs per measurement period; null = not tracked (M2)                                                         |
+| `metrics.measurementPeriod` | `per-run \| daily \| weekly \| monthly` | Period the frequency refers to (M2)                                                                          |
+| `flow`                      | string[] → Activity.id                  | "Connects To" outgoing links; order is insertion order                                                       |
+| `roles`                     | `ActivityRoleAssignment[]`              | RACI assignments, see below                                                                                  |
+| `subtasks`                  | `Subtask[]`                             | Embedded, ordered                                                                                            |
 
 ### ActivityRoleAssignment (`types.ts:14-17`)
 
@@ -79,14 +79,14 @@ duplicate role assignments are dropped by integrity repair (M1).
 
 ### Subtask (`types.ts:19-25`) — embedded in Activity
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `id` | string | Unique within the activity in practice; referenced globally by 5S tasks, so it must be workspace-unique |
-| `title` | string | Required since M2: blank titles block saving in the editor (B-09); sanitize fallback "Untitled Subtask" for imported/legacy data |
-| `ownerRoleId` | string → Role.id, or null | Owner role |
-| `status` | `"planned" \| "active" \| "done"` | |
-| `expectedOutput` | string | What the step produces when done (M2) |
-| `notes` | string | Notes / instructions (SOP hints) |
+| Field            | Type                              | Notes                                                                                                                            |
+| ---------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | string                            | Unique within the activity in practice; referenced globally by 5S tasks, so it must be workspace-unique                          |
+| `title`          | string                            | Required since M2: blank titles block saving in the editor (B-09); sanitize fallback "Untitled Subtask" for imported/legacy data |
+| `ownerRoleId`    | string → Role.id, or null         | Owner role                                                                                                                       |
+| `status`         | `"planned" \| "active" \| "done"` |                                                                                                                                  |
+| `expectedOutput` | string                            | What the step produces when done (M2)                                                                                            |
+| `notes`          | string                            | Notes / instructions (SOP hints)                                                                                                 |
 
 Activity completion is `subtaskCompletion()` in `domain.ts`
 (done/total/percent, percent null with no subtasks), shown on the
@@ -100,17 +100,17 @@ badges. No IDs; duplicates are not prevented on import.
 
 ### FiveSTask (`five-s-types.ts:19-32`)
 
-| Field | Type | Notes |
-| --- | --- | --- |
-| `id` | string | |
-| `title` | string | Non-blank; sanitize drops blank-titled tasks |
-| `completed` | boolean | |
-| `createdAt` / `updatedAt` | ISO timestamp strings | |
-| `ownerRoleId` | string → Role.id, or null | Planner role |
-| `dueDate` | `YYYY-MM-DD` or null | Real calendar dates only (`sanitizeDueDate`) |
-| `priority` | `"low" \| "medium" \| "high"` | Default medium |
-| `sourceActivityId` | string → Activity.id, optional | Set when created from a planner activity |
-| `sourceSubtaskId` | string → Subtask.id, optional | Only meaningful with `sourceActivityId` |
+| Field                     | Type                           | Notes                                        |
+| ------------------------- | ------------------------------ | -------------------------------------------- |
+| `id`                      | string                         |                                              |
+| `title`                   | string                         | Non-blank; sanitize drops blank-titled tasks |
+| `completed`               | boolean                        |                                              |
+| `createdAt` / `updatedAt` | ISO timestamp strings          |                                              |
+| `ownerRoleId`             | string → Role.id, or null      | Planner role                                 |
+| `dueDate`                 | `YYYY-MM-DD` or null           | Real calendar dates only (`sanitizeDueDate`) |
+| `priority`                | `"low" \| "medium" \| "high"`  | Default medium                               |
+| `sourceActivityId`        | string → Activity.id, optional | Set when created from a planner activity     |
+| `sourceSubtaskId`         | string → Subtask.id, optional  | Only meaningful with `sourceActivityId`      |
 
 ### FiveSState (`five-s-types.ts:34-40`)
 
@@ -150,37 +150,42 @@ Activity  1 ─── * FiveSTask         (FiveSTask.sourceActivityId, optional)
 Subtask   1 ─── * FiveSTask         (FiveSTask.sourceSubtaskId, optional)
 ```
 
-Flow links are directed and may point to a later lane, an earlier lane
-(rework/returns), or within the same lane; cycles are allowed by the model.
+Flow links are directed and may point to a later lane (downstream), an
+earlier lane (back-link: rework/returns), or within the same lane;
+branching (several outgoing) and cycles are allowed by the model. The
+flow map and its analysis (independent / starting / end activities,
+complex handoffs, circular dependencies, critical operational path)
+are documented in `docs/FLOW_MAP.md`; independent activities are
+informational, never flagged as problems.
 Self-links and duplicate links are stripped by `sanitizeState` on
 load/import and prevented in the editor, but dangling targets (deleted
 activity IDs) survive sanitize (B-04).
 
 ## Invariants: intended vs enforced
 
-| Invariant | Enforced? | Where |
-| --- | --- | --- |
-| IDs unique per entity kind | Yes since M1: duplicates detected and re-IDed on load/import (first keeps the ID) | `integrity.ts` |
-| Activity → existing lane | Yes since M1: dangling `typeId` moves to first lane; with no lanes a "Recovered lane" is created | `integrity.ts` |
-| Activity → existing roles | Yes since M1: unknown/duplicate assignments dropped on load/import | `integrity.ts` |
-| Flow → existing activities, no self/duplicate | Yes since M1: self/duplicate/dangling links dropped | `integrity.ts`, `storage.ts` |
-| Subtask owner → existing role | Yes since M1: unknown owners cleared | `integrity.ts` |
-| 5S owner/source → existing role/activity/subtask | Yes since M1: cross-repair on load/import/restore; unknown owners cleared, dangling sources unlinked | `integrity.ts` |
-| Metric ranges, enum values, non-blank names | Yes, via sanitize + form validation | `validation.ts`, `storage.ts`, `5sService.ts` |
-| Exactly one Accountable per activity | Warned since M2 (editor + Setup unassigned view; not a save blocker) | `domain.ts` `raciIssues` |
-| Subtask title non-blank | Yes since M2 in the editor; sanitize fallback for imports | `validation.ts` |
-| Metric totals never mix periods | Yes since M2: grouped by measurement period; period load only from frequency-tracked activities | `domain.ts` `metricTotalsByPeriod` |
+| Invariant                                        | Enforced?                                                                                            | Where                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| IDs unique per entity kind                       | Yes since M1: duplicates detected and re-IDed on load/import (first keeps the ID)                    | `integrity.ts`                                |
+| Activity → existing lane                         | Yes since M1: dangling `typeId` moves to first lane; with no lanes a "Recovered lane" is created     | `integrity.ts`                                |
+| Activity → existing roles                        | Yes since M1: unknown/duplicate assignments dropped on load/import                                   | `integrity.ts`                                |
+| Flow → existing activities, no self/duplicate    | Yes since M1: self/duplicate/dangling links dropped                                                  | `integrity.ts`, `storage.ts`                  |
+| Subtask owner → existing role                    | Yes since M1: unknown owners cleared                                                                 | `integrity.ts`                                |
+| 5S owner/source → existing role/activity/subtask | Yes since M1: cross-repair on load/import/restore; unknown owners cleared, dangling sources unlinked | `integrity.ts`                                |
+| Metric ranges, enum values, non-blank names      | Yes, via sanitize + form validation                                                                  | `validation.ts`, `storage.ts`, `5sService.ts` |
+| Exactly one Accountable per activity             | Warned since M2 (editor + Setup unassigned view; not a save blocker)                                 | `domain.ts` `raciIssues`                      |
+| Subtask title non-blank                          | Yes since M2 in the editor; sanitize fallback for imports                                            | `validation.ts`                               |
+| Metric totals never mix periods                  | Yes since M2: grouped by measurement period; period load only from frequency-tracked activities      | `domain.ts` `metricTotalsByPeriod`            |
 
 ## Deletion semantics (centralized in M1, `deletions.ts`)
 
-| Delete | Confirm dialog | Relations cleaned |
-| --- | --- | --- |
-| Lane | Yes, with impact counts | Activities in the lane removed; flow links from survivors cleaned; sourced 5S tasks kept but unlinked |
-| Activity | Yes, with impact counts | Incoming flow links cleaned; sourced 5S tasks unlinked |
-| Role | Yes, with impact counts | Activity assignments removed; subtask owners and 5S owners cleared |
-| Subtask | Yes if titled, with 5S impact | Sourced 5S tasks unlinked (also when removed via editor draft + save) |
-| 5S task | Yes | — (leaf) |
-| Reset all | Yes | Planner + legacy + 5S keys and backups removed; theme kept (intentional) |
+| Delete    | Confirm dialog                | Relations cleaned                                                                                     |
+| --------- | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Lane      | Yes, with impact counts       | Activities in the lane removed; flow links from survivors cleaned; sourced 5S tasks kept but unlinked |
+| Activity  | Yes, with impact counts       | Incoming flow links cleaned; sourced 5S tasks unlinked                                                |
+| Role      | Yes, with impact counts       | Activity assignments removed; subtask owners and 5S owners cleared                                    |
+| Subtask   | Yes if titled, with 5S impact | Sourced 5S tasks unlinked (also when removed via editor draft + save)                                 |
+| 5S task   | Yes                           | — (leaf)                                                                                              |
+| Reset all | Yes                           | Planner + legacy + 5S keys and backups removed; theme kept (intentional)                              |
 
 While the 5S board is in recovery, planner deletions skip 5S cleanup with
 an explicit warning so the preserved 5S payload is never overwritten.

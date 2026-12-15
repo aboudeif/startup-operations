@@ -187,3 +187,20 @@ export const BOARD_LAYOUT = {
 
 /** Color for lanes created without an explicit color (sanitize/repair). */
 export const DEFAULT_LANE_COLOR = "#6366f1";
+
+/**
+ * Flow-map viewport behaviour (M4). Scale 1 = natural size; fit-to-screen
+ * never zooms past `maxScale`, and button/wheel/pinch zoom is clamped to
+ * [minScale, maxScale]. `fitPaddingPx` is breathing room around the map
+ * when fitting; `edgeLaneSpacingPx` separates parallel/reciprocal edges
+ * so connections do not draw on top of each other.
+ */
+export const FLOW_MAP = {
+  minScale: 0.25,
+  maxScale: 2.5,
+  zoomStepFactor: 1.25,
+  fitPaddingPx: 16,
+  edgeLaneSpacingPx: 14,
+  /** Viewport height (px) of the map canvas before fit is applied. */
+  viewportHeightPx: 520,
+} as const;
