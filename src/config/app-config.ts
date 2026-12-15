@@ -48,12 +48,15 @@ export const STORAGE_KEYS = {
  * output, extended metrics, and workspace settings (currency). Older
  * payloads migrate losslessly through the sanitizers, which fill the new
  * fields with defaults. Version 4 (M3) adds user-defined bottleneck
- * thresholds to workspace settings. Bump `current` only together with a
- * migration in the storage layer (docs/STORAGE_SCHEMA.md).
+ * thresholds to workspace settings. Version 5 (M5) adds
+ * `completedAt` to 5S tasks (completion history for trend reporting);
+ * legacy completed tasks migrate with their `updatedAt` as the
+ * completion estimate. Bump `current` only together with a migration
+ * in the storage layer (docs/STORAGE_SCHEMA.md).
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 4,
+  current: 5,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -203,4 +206,16 @@ export const FLOW_MAP = {
   edgeLaneSpacingPx: 14,
   /** Viewport height (px) of the map canvas before fit is applied. */
   viewportHeightPx: 520,
+} as const;
+
+/**
+ * 5S reporting (M5, docs/FIVE_S.md). The completion trend buckets
+ * `completedAt` timestamps into the last `trendWeeks` calendar weeks
+ * (Monday-start, local dates); overdue is judged against the local
+ * calendar day, never UTC, so a task due today is not overdue tonight.
+ */
+export const FIVE_S_REPORT = {
+  trendWeeks: 8,
+  /** Overdue tasks listed by name in summaries before "+N more". */
+  overdueListLimit: 5,
 } as const;

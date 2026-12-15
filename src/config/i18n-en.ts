@@ -305,6 +305,63 @@ export const STRINGS = {
       standardize: "Standardize",
       sustain: "Sustain",
     },
+    moveTo: "Move to",
+    moveTaskTo: (title: string) => `Move "${title}" to another 5S section`,
+    dragTask: (title: string) => `Drag "${title}" to another section, or use Move to`,
+    overdue: (days: number) => `Overdue by ${days} day${days === 1 ? "" : "s"}`,
+    dueToday: "Due today",
+    completedOn: (date: string) => `Completed ${date}`,
+    priorityBadge: (priority: string) => `${priority} priority`,
+    sourceActivity: (name: string) => `From activity: ${name}`,
+    sourceSubtask: (name: string) => `From subtask: ${name}`,
+    relationshipTitle: "How 5S tasks relate to planner activities",
+    relationship:
+      "A 5S task is its own improvement action. Creating one from an activity copies the name and keeps a link for reference — after that they are independent: renaming or completing one does not change the other, and completing a 5S task does not complete the activity or its subtasks (or the reverse). If the source activity is deleted, the task is kept and simply unlinked.",
+    chooseActivity: "Choose a planner activity (copies its name)",
+    addActivityTask: (section: string) => `Add planner activity as a task in ${section}`,
+    sectionProgress: "Section progress",
+    moveHintTitle: "Move tasks between steps",
+    moveHint:
+      "Drag a task here, or use its Move to menu — the menu works with touch and keyboard too.",
+    emptySection: (section: string) => `No ${section.toLowerCase()} tasks yet`,
+    emptySectionDescription:
+      "Add your own task, pick an activity from Planner, or move items in from other 5S steps.",
+    editTask: (title: string) => `Edit "${title}"`,
+    deleteTask: (title: string) => `Delete "${title}"`,
+    saveTask: "Save task",
+    cancelEditing: "Cancel editing",
+    taskTitle: "Task title",
+    markCompleted: (title: string) => `Mark "${title}" as completed`,
+    activeItem: "Active improvement item.",
+    completedItem: "Completed and ready to sustain.",
+    validation: {
+      "title-required": "Task title is required.",
+      "due-date-invalid": "Due date must be a real calendar date, or empty.",
+      "owner-unknown": "That owner role no longer exists. Choose another or leave unassigned.",
+      "priority-invalid": "Priority must be low, medium, or high.",
+    },
+    report: {
+      overdueTitle: "Overdue tasks",
+      overdueNone: "No overdue tasks.",
+      overdueSummary: (count: number) =>
+        `${count} open task${count === 1 ? " is" : "s are"} past due`,
+      dueTodaySummary: (count: number) => `${count} due today`,
+      moreOverdue: (count: number) => `+${count} more overdue`,
+      overdueRow: (title: string, section: string, days: number) =>
+        `${title} (${section}, ${days} day${days === 1 ? "" : "s"} overdue)`,
+      priorityTitle: "Priority distribution",
+      priorityRow: (priority: string, open: number, completed: number, total: number) =>
+        `${priority}: ${total} (${open} open · ${completed} completed)`,
+      trendTitle: "Completion trend",
+      trendDescription: (weeks: number) =>
+        `Tasks completed per week over the last ${weeks} weeks (by completion date).`,
+      trendWeek: (weekStart: string, completed: number, cumulative: number) =>
+        `Week of ${weekStart}: ${completed} completed (${cumulative} total)`,
+      trendEmpty: "Complete a task to start the trend.",
+      sectionProgressTitle: "Section progress",
+      overallProgress: (completed: number, total: number, percent: number) =>
+        `${completed} of ${total} tasks complete (${percent}%)`,
+    },
   },
   reports: {
     fiveSCompletion: "5S Completion",

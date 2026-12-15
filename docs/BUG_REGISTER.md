@@ -83,3 +83,17 @@ remains.
   activities, branching, complex handoffs (cross-lane owner change,
   lane skip, back-link), circular dependencies, and the critical
   operational path by total execution time.
+
+- B-17 was fixed in M5: every 5S task has a Move-to menu (touch +
+  keyboard alternative to drag & drop, which is kept), edit/delete
+  actions are always visible, and moves are duplicate-proof
+  (`moveFiveSTask` removes every copy of the id before appending
+  once). M5 also adds edit validation with in-place messages,
+  overdue/due-today badges, priority/owner/source badges, the
+  documented 5S↔activity sync rules (`docs/FIVE_S.md`, shown in the
+  tab), schema v5 `completedAt` history with legacy migration, and
+  reporting: overdue summary, priority distribution, 8-week
+  completion trend, section progress, and an export report that stays
+  restorable as a board. Role/source deletion cleanup from M1 was
+  verified (existing `deletions.test.ts` coverage) and is documented
+  in the sync rules.

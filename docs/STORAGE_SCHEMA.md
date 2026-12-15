@@ -8,22 +8,28 @@ versions are centralized in `src/config/app-config.ts`.
 
 ## Documents and keys
 
-| Document | Main key | Legacy keys | Backup key |
-| --- | --- | --- | --- |
-| Planner (`AppState`) | `startup-planner-v2` | `value-chain-studio-v1` | `startup-planner-v2-backup` |
-| 5S board (`FiveSState`) | `startup-planner-5s-v1` | — | `startup-planner-5s-v1-backup` |
-| Theme | `startup-planner-theme` | — | — (best-effort) |
+| Document                | Main key                | Legacy keys             | Backup key                     |
+| ----------------------- | ----------------------- | ----------------------- | ------------------------------ |
+| Planner (`AppState`)    | `startup-planner-v2`    | `value-chain-studio-v1` | `startup-planner-v2-backup`    |
+| 5S board (`FiveSState`) | `startup-planner-5s-v1` | —                       | `startup-planner-5s-v1-backup` |
+| Theme                   | `startup-planner-theme` | —                       | — (best-effort)                |
 
-## Envelope (schema version 4, current)
+## Envelope (schema version 5, current)
 
 Every stored and exported document is wrapped:
 
 ```json
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "appVersion": "1.0.0",
   "exportedAt": "2026-12-16T00:00:00.000Z",
-  "data": { "types": [], "roles": [], "pillars": [], "activities": [], "settings": { "currency": "EGP" } }
+  "data": {
+    "types": [],
+    "roles": [],
+    "pillars": [],
+    "activities": [],
+    "settings": { "currency": "EGP" }
+  }
 }
 ```
 
@@ -52,16 +58,22 @@ Every stored and exported document is wrapped:
   envelope, and v3 payloads all load. The 5S document shape is unchanged;
   it simply also writes the current envelope version. An older app
   opening v3 data classifies it `unsupported` and preserves it.
-- **Version 4 (current, M3):** workspace `settings` gains user-defined
+- **Version 4 (M3):** workspace `settings` gains user-defined
   bottleneck thresholds (`settings.bottleneck`: low-efficiency percent,
   high-time factor, optional absolute time ceiling; see
   `docs/BOTTLENECK_RULES.md`). Additive migration: older data gets the
   defaults from `DEFAULT_BOTTLENECK_SETTINGS`; values are clamped on
   load/import.
+- **Version 5 (current, M5):** 5S tasks gain `completedAt` (completion
+  history for trend reporting; see `docs/FIVE_S.md`). Additive
+  migration: legacy completed tasks get their `updatedAt` as the
+  completion estimate, open tasks get `null`. The planner document
+  shape is unchanged; it simply also writes the current envelope
+  version.
 - **Newer than current:** classified `unsupported`. The payload is
   preserved untouched and the recovery flow explains that a newer app
   wrote it. It is never downgraded or overwritten silently.
-- Import accepts v1 raw and v1–v4 envelope planner files.
+- Import accepts v1 raw and v1–v5 envelope planner files.
   Wrong-shape JSON (parseable but not planner data) is rejected with an
   error and changes nothing. Before an import replaces current data, the
   replaced planner is written to the backup slot so it stays restorable.
@@ -70,12 +82,12 @@ Every stored and exported document is wrapped:
 
 Each document load returns exactly one of:
 
-| State | Meaning | App behavior |
-| --- | --- | --- |
-| `none` | No payload stored | Start from defaults/empty; autosave on |
-| `valid` | Payload parsed, sanitized, integrity-repaired | Use it; toast if migrated or repaired; autosave on (writes current envelope) |
-| `corrupt` | Unparseable or wrong-shape payload | **Autosave off for that document**; original copied to backup slot; recovery panel shown |
-| `unsupported` | `schemaVersion` newer than this app | Same as corrupt, with an update-the-app message |
+| State         | Meaning                                       | App behavior                                                                             |
+| ------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `none`        | No payload stored                             | Start from defaults/empty; autosave on                                                   |
+| `valid`       | Payload parsed, sanitized, integrity-repaired | Use it; toast if migrated or repaired; autosave on (writes current envelope)             |
+| `corrupt`     | Unparseable or wrong-shape payload            | **Autosave off for that document**; original copied to backup slot; recovery panel shown |
+| `unsupported` | `schemaVersion` newer than this app           | Same as corrupt, with an update-the-app message                                          |
 
 The first present key wins (current before legacy): a corrupt current
 payload goes to recovery instead of silently falling back to older legacy

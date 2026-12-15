@@ -115,8 +115,15 @@ badges. No IDs; duplicates are not prevented on import.
 ### FiveSState (`five-s-types.ts:34-40`)
 
 Fixed sections `sort`, `setInOrder`, `shine`, `standardize`, `sustain`, each
-an ordered `FiveSTask[]`. A task lives in exactly one section; moving is
-remove + append (`moveFiveSTask`).
+an ordered `FiveSTask[]`. A task lives in exactly one section; moving
+(`moveFiveSTask`, drag & drop or Move-to menu) removes every copy of the
+task id before appending once, so it can never duplicate. The 5S task /
+activity subtask relationship and sync rules (provenance only; no title,
+status, or owner sync; source deletion keeps and unlinks the task) are
+documented in `docs/FIVE_S.md` and shown in the 5S tab. Reporting
+(overdue, priority distribution, completion trend from `completedAt`,
+section progress, export report) lives in `fiveSReport` in
+`5sService.ts`.
 
 ### WorkspaceSettings (`types.ts`, M2)
 
