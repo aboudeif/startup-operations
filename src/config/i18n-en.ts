@@ -55,6 +55,94 @@ export const STRINGS = {
     laneNameRequired: "Lane name is required.",
     roleNameRequired: "Role name is required.",
     fiveSTitleRequired: "Task title is required.",
+    subtaskTitleRequired: "Subtask title is required.",
+    expectedTimeInvalid: "Expected time must be empty or a number of 0 or more.",
+    frequencyInvalid: "Frequency must be empty or a number of 0 or more.",
+  },
+  activity: {
+    purpose: "Purpose / description",
+    purposePlaceholder: "Why does this activity exist? What does it protect or produce?",
+    trigger: "Trigger",
+    triggerPlaceholder:
+      "What starts it? e.g. New order received, every Monday, stock below threshold",
+    inputs: "Inputs",
+    inputsPlaceholder: "What it consumes, one per line (documents, materials, approvals)",
+    outputs: "Outputs",
+    outputsPlaceholder: "What it produces, one per line",
+    expectedOutcome: "Expected outcome",
+    expectedOutcomePlaceholder: "The result that means this activity succeeded",
+    executionSteps: "Execution steps",
+    executionStepsPlaceholder: "Summary of how it is executed; detailed steps go in subtasks below",
+    riskStatus: "Risk status (manual)",
+    dependencies: "Dependencies (Connects To)",
+  },
+  raci: {
+    title: "Roles & Responsibility (RACI)",
+    subtitle: "Assign one Accountable owner and the Responsible executors.",
+    accountableVsResponsible:
+      "Accountable owns the outcome and the final decision — exactly one role per activity. Responsible does the work — there can be several. Consulted advises, Informed stays in the loop.",
+    missingAccountable:
+      "No Accountable role: nobody owns the outcome of this activity. Assign exactly one.",
+    noAccountableShort: "No accountable owner",
+    multipleAccountable: (count: number) =>
+      `${count} Accountable roles: ownership is ambiguous. Keep exactly one Accountable and move the rest to Responsible or Consulted.`,
+    missingResponsible: "No Responsible role: nobody is assigned to execute this activity.",
+    unassignedTitle: "Activities without an accountable owner",
+    unassignedEmpty: "Every activity has exactly one accountable owner.",
+    distributionTitle: "Role distribution",
+    distributionDescription: "How responsibilities are spread across roles.",
+    distributionEmpty: "No roles yet. Add roles above to see the distribution.",
+    counts: (accountable: number, responsible: number, consulted: number, informed: number) =>
+      `${accountable} accountable · ${responsible} responsible · ${consulted} consulted · ${informed} informed`,
+    subtasksOwned: (count: number) => `${count} subtask${count === 1 ? "" : "s"} owned`,
+    noAssignments: "No activity assignments",
+  },
+  subtasks: {
+    title: "Subtasks & SOP hints",
+    subtitle: "Break the work into steps another teammate can follow.",
+    expectedOutput: "Expected output",
+    expectedOutputPlaceholder: "What this step produces when done",
+    notes: "Notes / instructions",
+    notesPlaceholder: "Checklist detail, tool used, or escalation note",
+    ownerRole: "Owner role",
+    noOwnerRole: "No owner role",
+    status: "Status",
+    completion: (done: number, total: number, percent: number) =>
+      `${done} of ${total} subtasks done (${percent}%)`,
+    completionNone: "No subtasks yet",
+  },
+  metrics: {
+    title: "Operational metrics",
+    definitions:
+      "Time and cost are per single execution. Expected time is the planned target for one run. Efficiency is a self-assessment (0-100%). Frequency is how many times the activity runs per measurement period; leave it empty if you do not track it. Reports only total activities that share a measurement period — unlike units are never added together.",
+    time: "Actual time (hrs / run)",
+    expectedTime: "Expected time (hrs / run)",
+    expectedTimePlaceholder: "No target",
+    cost: (currency: string) => `Cost (${currency} / run)`,
+    efficiency: "Efficiency %",
+    frequency: "Frequency (runs / period)",
+    frequencyPlaceholder: "Not tracked",
+    measurementPeriod: "Measurement period",
+    periods: {
+      "per-run": "Per run (no period)",
+      daily: "Daily",
+      weekly: "Weekly",
+      monthly: "Monthly",
+    },
+    periodShort: {
+      "per-run": "per run",
+      daily: "daily",
+      weekly: "weekly",
+      monthly: "monthly",
+    },
+  },
+  settings: {
+    title: "Workspace settings",
+    description: "Settings saved with this workspace on this device.",
+    currency: "Currency",
+    currencyHelp:
+      "Labels every cost in the planner and reports. Changing it relabels amounts; it does not convert them.",
+    currencyChanged: (currency: string) => `Currency set to ${currency}`,
   },
   fiveS: {
     freeTextPlaceholder: "Add your own task…",
@@ -85,6 +173,19 @@ export const STRINGS = {
     fiveSOf: (done: number, total: number) => `${done} of ${total} tasks complete`,
     fiveSUnavailable:
       "5S data could not be loaded, so 5S completion is unavailable. Open the 5S tab to recover it.",
+    metricTotalsTitle: "Time & cost by measurement period",
+    metricTotalsDescription:
+      "Totals only combine activities that share a measurement period. Period load multiplies per-run time/cost by frequency and only includes activities whose frequency is tracked.",
+    metricTotalsRow: (period: string, count: number, timePerRun: number, costPerRun: string) =>
+      `${period}: ${count} activit${count === 1 ? "y" : "ies"} · ${timePerRun}h per run combined · ${costPerRun} per run combined`,
+    metricPeriodLoad: (time: number, cost: string, tracked: number, total: number) =>
+      `Period load (frequency tracked for ${tracked} of ${total}): ${time}h · ${cost}`,
+    mixedPeriods: "Mixed periods",
+    timePerRunLabel: (period: string) => `Time per run (${period})`,
+    costPerRunLabel: (period: string) => `Cost per run (${period})`,
+    totalTimeLabel: "Total Time",
+    totalCostLabel: "Total Cost",
+    mixedPeriodsHelp: "See the per-period breakdown below; unlike units are not summed.",
   },
   storage: {
     saveFailedQuota:

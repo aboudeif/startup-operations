@@ -1,4 +1,10 @@
-import { DEFAULT_LANE_COLOR, STORAGE_KEYS } from "../../config/app-config";
+import {
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  DEFAULT_LANE_COLOR,
+  STORAGE_KEYS,
+  type CurrencyCode,
+} from "../../config/app-config";
 import { DEFAULT_STATE, LEGACY_STORAGE_KEYS, STORAGE_KEY, WASTE_LABELS } from "./constants";
 import {
   defaultStorage,
@@ -17,6 +23,7 @@ import { sanitizeMetrics, sanitizeName } from "./validation";
 import type {
   Activity,
   AppState,
+  WorkspaceSettings,
   ResponsibilityLevel,
   SubtaskStatus,
   WarningLevel,
@@ -34,6 +41,19 @@ const SUBTASK_STATUSES: SubtaskStatus[] = ["planned", "active", "done"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object";
+}
+
+/** Workspace settings from untrusted data; unknown currency -> EGP default. */
+export function sanitizeSettings(settings: unknown): WorkspaceSettings {
+  const raw = (isRecord(settings) ? settings : {}) as Partial<WorkspaceSettings>;
+  const currency = CURRENCIES.some((entry) => entry.code === raw.currency)
+    ? (raw.currency as CurrencyCode)
+    : DEFAULT_CURRENCY;
+  return { currency };
+}
+
+function sanitizeText(value: unknown): string {
+  return typeof value === "string" ? value : "";
 }
 
 /**
@@ -79,7 +99,13 @@ export function sanitizeState(data: unknown): AppState {
             typeof activity.typeId === "string" && types.some((type) => type.id === activity.typeId)
               ? activity.typeId
               : (types[0]?.id ?? ""),
-          description: typeof activity.description === "string" ? activity.description : "",
+          description: sanitizeText(activity.description),
+          // Schema v3 documentation fields; pre-v3 data migrates to "".
+          trigger: sanitizeText(activity.trigger),
+          inputs: sanitizeText(activity.inputs),
+          outputs: sanitizeText(activity.outputs),
+          expectedOutcome: sanitizeText(activity.expectedOutcome),
+          executionSteps: sanitizeText(activity.executionSteps),
           warning: WARNING_LEVELS.includes(activity.warning as WarningLevel)
             ? (activity.warning as WarningLevel)
             : "green",
@@ -124,14 +150,15 @@ export function sanitizeState(data: unknown): AppState {
                 status: SUBTASK_STATUSES.includes(subtask.status as SubtaskStatus)
                   ? (subtask.status as SubtaskStatus)
                   : "planned",
-                notes: typeof subtask.notes === "string" ? subtask.notes : "",
+                expectedOutput: sanitizeText(subtask.expectedOutput),
+                notes: sanitizeText(subtask.notes),
               }))
             : [],
         } satisfies Activity;
       })
     : [];
 
-  return { types, roles, pillars, activities };
+  return { types, roles, pillars, activities, settings: sanitizeSettings(raw.settings) };
 }
 
 /**

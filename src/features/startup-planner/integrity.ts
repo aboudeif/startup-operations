@@ -244,6 +244,7 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     roles,
     pillars: [...new Set(planner.pillars)],
     activities,
+    settings: planner.settings,
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };

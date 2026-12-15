@@ -1,8 +1,9 @@
 # Domain Model — Startup Operations
 
 Entities and relations as implemented at v1.0.0 (M0 baseline; see
-`docs/TECHNICAL_BASELINE.md`), with M1 integrity enforcement noted where it
-landed. Types live in `src/features/startup-planner/types.ts` and
+`docs/TECHNICAL_BASELINE.md`), with M1 integrity enforcement and the M2
+domain model (schema v3) noted where they landed. Core rules live in the
+React-free `src/features/startup-planner/domain.ts`. Types live in `src/features/startup-planner/types.ts` and
 `five-s-types.ts`; storage/recovery rules are in
 `docs/STORAGE_SCHEMA.md`.
 
@@ -10,7 +11,8 @@ landed. Types live in `src/features/startup-planner/types.ts` and
 
 The user's data is two documents stored under separate localStorage keys:
 
-- **Planner** (`AppState`): lanes, roles, pillars, activities.
+- **Planner** (`AppState`): lanes, roles, pillars, activities, and
+  workspace `settings` (currency; M2).
 - **5S board** (`FiveSState`): five fixed sections of tasks.
 
 There is no workspace entity, account, or backend. Cross-document references
@@ -45,12 +47,19 @@ Marketing & Sales, Service (`constants.ts:115-121`).
 | `id` | string | |
 | `name` | string | Required in editor form; sanitize fallback "Untitled Activity" |
 | `typeId` | string → ChainType.id | Exactly one lane; sanitize reassigns to first lane if dangling |
-| `description` | string | Operating note (outcome/trigger/inputs, free text) |
-| `warning` | `"green" \| "yellow" \| "red"` | Manual risk status: Healthy / At Risk / Critical |
+| `description` | string | Purpose / description: why the activity exists (M2 label; field name kept for migration) |
+| `trigger` | string | What starts the activity (M2; pre-v3 data migrates to `""`) |
+| `inputs` / `outputs` | string | Consumed / produced items, free text one per line (M2) |
+| `expectedOutcome` | string | Result that means the activity succeeded (M2) |
+| `executionSteps` | string | Execution summary; detailed steps are subtasks (M2) |
+| `warning` | `"green" \| "yellow" \| "red"` | Manual risk status: Healthy / At Risk / Critical (user-set, separate from detected bottlenecks) |
 | `wastes` | `WasteKey[]` | Subset of the 7 Lean wastes (transport, inventory, motion, waiting, overproduction, overprocessing, defects) |
-| `metrics.time` | number ≥ 0 | Hours; default 1 (`METRIC_LIMITS`) |
-| `metrics.cost` | number ≥ 0 | EGP (`CURRENCY_LABEL`); default 0 |
-| `metrics.efficiency` | number 0–100 | Percent; default 80 |
+| `metrics.time` | number ≥ 0 | Actual execution time, hours per single run; default 1 (`METRIC_LIMITS`) |
+| `metrics.expectedTime` | number ≥ 0 or null | Planned/target hours per run; null = no target (M2) |
+| `metrics.cost` | number ≥ 0 | Cost per run in the workspace currency (`settings.currency`, EGP default); default 0 |
+| `metrics.efficiency` | number 0–100 | Self-assessed percent; default 80 |
+| `metrics.frequency` | number ≥ 0 or null | Runs per measurement period; null = not tracked (M2) |
+| `metrics.measurementPeriod` | `per-run \| daily \| weekly \| monthly` | Period the frequency refers to (M2) |
 | `flow` | string[] → Activity.id | "Connects To" outgoing links; order is insertion order |
 | `roles` | `ActivityRoleAssignment[]` | RACI assignments, see below |
 | `subtasks` | `Subtask[]` | Embedded, ordered |
@@ -58,22 +67,30 @@ Marketing & Sales, Service (`constants.ts:115-121`).
 ### ActivityRoleAssignment (`types.ts:14-17`)
 
 `{ roleId → Role.id, responsibility }` where responsibility is RACI:
-`accountable` (owns outcome/final decision), `responsible` (executes),
-`consulted` (advises), `informed` (visibility). Intended invariant: at most
-one assignment per role per activity and ideally exactly one Accountable —
-**neither is enforced at baseline** (bug register B-10). The editor UI
-prevents duplicate role rows, but import/sanitize does not dedupe, and
-multiple Accountables are allowed silently.
+`accountable` (owns outcome/final decision — exactly one per activity),
+`responsible` (executes — can be several), `consulted` (advises),
+`informed` (visibility). Since M2 the invariant is checked by
+`raciIssues()` in `domain.ts`: zero Accountable, multiple Accountable, and
+zero Responsible each produce a visible warning in the activity editor;
+Setup lists activities without an accountable owner and shows the role
+distribution (counts per RACI level + subtasks owned). Warnings do not
+block saving — a half-modelled activity is still the user's data — and
+duplicate role assignments are dropped by integrity repair (M1).
 
 ### Subtask (`types.ts:19-25`) — embedded in Activity
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | string | Unique within the activity in practice; referenced globally by 5S tasks, so it must be workspace-unique |
-| `title` | string | Editor allows saving blank titles (B-09); sanitize fallback "Untitled Subtask" |
-| `ownerRoleId` | string → Role.id, or null | |
+| `title` | string | Required since M2: blank titles block saving in the editor (B-09); sanitize fallback "Untitled Subtask" for imported/legacy data |
+| `ownerRoleId` | string → Role.id, or null | Owner role |
 | `status` | `"planned" \| "active" \| "done"` | |
-| `notes` | string | SOP hints / instructions |
+| `expectedOutput` | string | What the step produces when done (M2) |
+| `notes` | string | Notes / instructions (SOP hints) |
+
+Activity completion is `subtaskCompletion()` in `domain.ts`
+(done/total/percent, percent null with no subtasks), shown on the
+activity card and in the editor.
 
 ### Pillars (`AppState.pillars: string[]`)
 
@@ -100,6 +117,23 @@ badges. No IDs; duplicates are not prevented on import.
 Fixed sections `sort`, `setInOrder`, `shine`, `standardize`, `sustain`, each
 an ordered `FiveSTask[]`. A task lives in exactly one section; moving is
 remove + append (`moveFiveSTask`).
+
+### WorkspaceSettings (`types.ts`, M2)
+
+`{ currency }` persisted inside the planner document. Currency is one of
+the selectable codes in `CURRENCIES` (`src/config/app-config.ts`), EGP by
+default so existing data keeps its meaning. Changing it relabels amounts;
+it never converts them. Unknown codes sanitize back to EGP.
+
+## Metric definitions (M2)
+
+Time and cost are **per single execution**. Expected time is the planned
+target for one run. Efficiency is a self-assessment, not a measured ratio.
+Frequency is runs per measurement period; period load
+(time × frequency, cost × frequency) is computed only for activities whose
+frequency is tracked, with the tracked count shown. Totals are grouped by
+measurement period and never summed across periods. The same definitions
+are shown in the activity editor (`STRINGS.metrics.definitions`).
 
 ## Relations
 
@@ -131,7 +165,9 @@ activity IDs) survive sanitize (B-04).
 | Subtask owner → existing role | Yes since M1: unknown owners cleared | `integrity.ts` |
 | 5S owner/source → existing role/activity/subtask | Yes since M1: cross-repair on load/import/restore; unknown owners cleared, dangling sources unlinked | `integrity.ts` |
 | Metric ranges, enum values, non-blank names | Yes, via sanitize + form validation | `validation.ts`, `storage.ts`, `5sService.ts` |
-| Exactly one Accountable per activity | No (Reports flags zero Accountable as a gap) | B-10, M2 |
+| Exactly one Accountable per activity | Warned since M2 (editor + Setup unassigned view; not a save blocker) | `domain.ts` `raciIssues` |
+| Subtask title non-blank | Yes since M2 in the editor; sanitize fallback for imports | `validation.ts` |
+| Metric totals never mix periods | Yes since M2: grouped by measurement period; period load only from frequency-tracked activities | `domain.ts` `metricTotalsByPeriod` |
 
 ## Deletion semantics (centralized in M1, `deletions.ts`)
 

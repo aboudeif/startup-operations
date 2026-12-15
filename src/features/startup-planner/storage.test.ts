@@ -33,7 +33,19 @@ describe("sanitizeState", () => {
     expect(activity.name).toBe("Ship orders");
     expect(activity.warning).toBe("green");
     expect(activity.wastes).toEqual(["waiting"]);
-    expect(activity.metrics).toEqual({ time: 0, cost: 0, efficiency: 100 });
+    expect(activity.metrics).toEqual({
+      time: 0,
+      expectedTime: null,
+      cost: 0,
+      efficiency: 100,
+      frequency: null,
+      measurementPeriod: "per-run",
+    });
+    // Schema v3 fields migrate to empty/defaults; currency defaults to EGP.
+    expect(activity.trigger).toBe("");
+    expect(activity.expectedOutcome).toBe("");
+    expect(activity.subtasks[0].expectedOutput).toBe("");
+    expect(state.settings).toEqual({ currency: "EGP" });
     expect(activity.flow).toEqual(["a2"]);
     expect(activity.roles).toEqual([{ roleId: "r1", responsibility: "accountable" }]);
     expect(activity.subtasks[0].title).toBe("Pack");
@@ -66,7 +78,24 @@ describe("validateActivity", () => {
   it("accepts a valid draft", () => {
     const errors = validateActivity({
       name: "Ship orders",
-      metrics: { time: 0, cost: 0, efficiency: 100 },
+      metrics: {
+        time: 0,
+        expectedTime: null,
+        cost: 0,
+        efficiency: 100,
+        frequency: null,
+        measurementPeriod: "per-run",
+      },
+      subtasks: [
+        {
+          id: "s1",
+          title: "Pack",
+          ownerRoleId: null,
+          status: "planned",
+          expectedOutput: "",
+          notes: "",
+        },
+      ],
     });
     expect(hasValidationErrors(errors)).toBe(false);
   });
@@ -74,12 +103,101 @@ describe("validateActivity", () => {
   it("rejects blank names and out-of-range metrics", () => {
     const errors = validateActivity({
       name: "  ",
-      metrics: { time: -1, cost: Number.NaN, efficiency: 101 },
+      metrics: {
+        time: -1,
+        expectedTime: -2,
+        cost: Number.NaN,
+        efficiency: 101,
+        frequency: -1,
+        measurementPeriod: "weekly",
+      },
+      subtasks: [
+        {
+          id: "s1",
+          title: "  ",
+          ownerRoleId: null,
+          status: "planned",
+          expectedOutput: "",
+          notes: "",
+        },
+      ],
     });
     expect(errors.name).toBeTruthy();
     expect(errors.time).toBeTruthy();
+    expect(errors.expectedTime).toBeTruthy();
     expect(errors.cost).toBeTruthy();
     expect(errors.efficiency).toBeTruthy();
+    expect(errors.frequency).toBeTruthy();
+    expect(errors.subtasks?.s1).toBeTruthy();
     expect(hasValidationErrors(errors)).toBe(true);
+  });
+});
+
+describe("schema v3 migration (M2)", () => {
+  it("loads pre-v3 data with documentation defaults and EGP currency", () => {
+    const state = sanitizeState({
+      types: [{ id: "t1", name: "Ops", color: "#000" }],
+      roles: [],
+      pillars: [],
+      activities: [
+        {
+          id: "a1",
+          name: "Old activity",
+          typeId: "t1",
+          description: "Purpose",
+          warning: "green",
+          wastes: [],
+          metrics: { time: 2, cost: 100, efficiency: 70 },
+          flow: [],
+          roles: [],
+          subtasks: [{ id: "s1", title: "Step", ownerRoleId: null, status: "planned", notes: "n" }],
+        },
+      ],
+    });
+    const activity = state.activities[0];
+    expect(activity.trigger).toBe("");
+    expect(activity.inputs).toBe("");
+    expect(activity.outputs).toBe("");
+    expect(activity.executionSteps).toBe("");
+    expect(activity.metrics.expectedTime).toBeNull();
+    expect(activity.metrics.frequency).toBeNull();
+    expect(activity.metrics.measurementPeriod).toBe("per-run");
+    expect(activity.subtasks[0].expectedOutput).toBe("");
+    expect(state.settings.currency).toBe("EGP");
+  });
+
+  it("keeps a valid currency and rejects unknown ones", () => {
+    expect(sanitizeState({ activities: [], settings: { currency: "USD" } }).settings.currency).toBe(
+      "USD",
+    );
+    expect(sanitizeState({ activities: [], settings: { currency: "XXX" } }).settings.currency).toBe(
+      "EGP",
+    );
+    expect(sanitizeState({ activities: [], settings: "junk" }).settings.currency).toBe("EGP");
+  });
+
+  it("sanitizes extended metrics", () => {
+    const state = sanitizeState({
+      activities: [
+        {
+          name: "A",
+          metrics: {
+            time: 1,
+            expectedTime: "3",
+            cost: 5,
+            efficiency: 50,
+            frequency: -4,
+            measurementPeriod: "yearly",
+          },
+        },
+        { name: "B", metrics: { expectedTime: "junk", frequency: 2, measurementPeriod: "weekly" } },
+      ],
+    });
+    expect(state.activities[0].metrics.expectedTime).toBe(3);
+    expect(state.activities[0].metrics.frequency).toBe(0);
+    expect(state.activities[0].metrics.measurementPeriod).toBe("per-run");
+    expect(state.activities[1].metrics.expectedTime).toBeNull();
+    expect(state.activities[1].metrics.frequency).toBe(2);
+    expect(state.activities[1].metrics.measurementPeriod).toBe("weekly");
   });
 });

@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Activity as ActivityIcon, Layers, Plus, Users2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { BOARD_LAYOUT, DEFAULT_ACTIVITY_METRICS } from "../../../config/app-config";
+import { BOARD_LAYOUT } from "../../../config/app-config";
 import { STRINGS } from "../../../config/i18n-en";
+import { createActivity } from "../domain";
 import { uid } from "../helpers";
 import type { Activity, AppState } from "../types";
 import { ActivityCard } from "./activity-card";
@@ -24,18 +25,12 @@ export function ChainTab({
   const addActivity = (typeId: string) => {
     if (!name.trim()) return;
     const founderRole = state.roles[0]?.id ?? null;
-    const activity: Activity = {
+    const activity: Activity = createActivity({
       id: uid(),
       name: name.trim(),
       typeId,
-      description: "",
-      warning: "green",
-      wastes: [],
-      metrics: { ...DEFAULT_ACTIVITY_METRICS },
-      flow: [],
       roles: founderRole ? [{ roleId: founderRole, responsibility: "accountable" }] : [],
-      subtasks: [],
-    };
+    });
     update({ activities: [...state.activities, activity] }, STRINGS.feedback.activityAdded);
     setName("");
     setAdding(null);
@@ -136,6 +131,7 @@ export function ChainTab({
                       key={activity.id}
                       activity={activity}
                       roles={state.roles}
+                      currency={state.settings.currency}
                       onClick={() => onEdit(activity)}
                     />
                   ))}

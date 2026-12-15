@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Domain model & core operations (M2, schema v3): activities gain purpose,
+  trigger, inputs, outputs, expected outcome, and execution-steps fields;
+  subtasks gain expected output, required-title validation, and completion
+  percentage on the card/editor; RACI warnings for missing/multiple
+  Accountable and missing Responsible (Accountable vs Responsible explained
+  in the editor), an activities-without-accountable-owner view, and role
+  distribution in Setup; metric definitions (actual/expected time, cost,
+  efficiency, frequency, measurement period) shown in the editor, with
+  totals grouped by measurement period so unlike units are never summed;
+  selectable workspace currency (EGP default, persisted in settings,
+  relabels without converting). Pre-v3 data migrates losslessly with
+  defaults. See `docs/DOMAIN_MODEL.md`.
+
 - M0 baseline audit documentation (`docs/TECHNICAL_BASELINE.md`,
   `docs/DOMAIN_MODEL.md`, `docs/DATA_FLOW.md`, `docs/BUG_REGISTER.md`,
   `docs/STABILIZATION_PLAN.md`) and a realistic sample-workspace fixture

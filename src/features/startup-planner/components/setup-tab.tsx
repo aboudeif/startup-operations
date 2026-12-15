@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { CURRENCIES, type CurrencyCode } from "../../../config/app-config";
 import { STRINGS } from "../../../config/i18n-en";
+import { activitiesWithoutAccountable, roleDistribution } from "../domain";
 import { ALL_PILLARS, PALETTE } from "../constants";
 import { ConfirmDialog } from "./confirm-dialog";
 import { deleteLane, deleteRole, type DeletionImpact } from "../deletions";
@@ -33,6 +35,8 @@ export function SetupTab({
   const [color, setColor] = useState(PALETTE[0]);
   const [roleName, setRoleName] = useState("");
   const [roleSummary, setRoleSummary] = useState("");
+  const [laneNameAttempted, setLaneNameAttempted] = useState(false);
+  const [roleNameAttempted, setRoleNameAttempted] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{
     kind: "lane" | "role";
     id: string;
@@ -40,7 +44,11 @@ export function SetupTab({
   } | null>(null);
 
   const addType = () => {
-    if (!stageName.trim()) return;
+    if (!stageName.trim()) {
+      setLaneNameAttempted(true);
+      return;
+    }
+    setLaneNameAttempted(false);
     update(
       { types: [...state.types, { id: uid(), name: stageName.trim(), color }] },
       STRINGS.feedback.laneAdded,
@@ -49,7 +57,11 @@ export function SetupTab({
   };
 
   const addRole = () => {
-    if (!roleName.trim()) return;
+    if (!roleName.trim()) {
+      setRoleNameAttempted(true);
+      return;
+    }
+    setRoleNameAttempted(false);
     update(
       {
         roles: [
@@ -115,7 +127,11 @@ export function SetupTab({
                 onChange={(e) => setStageName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addType()}
                 placeholder="e.g. Finance & Operations"
+                aria-invalid={laneNameAttempted && !stageName.trim()}
               />
+              {laneNameAttempted && !stageName.trim() && (
+                <p className="text-xs text-destructive">{STRINGS.validation.laneNameRequired}</p>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex flex-1 flex-wrap items-center gap-1 rounded-md border border-border p-1">
                   {PALETTE.map((tone) => (
@@ -185,7 +201,11 @@ export function SetupTab({
                 onChange={(e) => setRoleName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addRole()}
                 placeholder="e.g. Customer Success Lead"
+                aria-invalid={roleNameAttempted && !roleName.trim()}
               />
+              {roleNameAttempted && !roleName.trim() && (
+                <p className="text-xs text-destructive">{STRINGS.validation.roleNameRequired}</p>
+              )}
               <Textarea
                 value={roleSummary}
                 onChange={(e) => setRoleSummary(e.target.value)}
@@ -290,6 +310,93 @@ export function SetupTab({
               Selected: <span className="font-medium text-foreground">{state.pillars.length}</span>{" "}
               of {ALL_PILLARS.length}
             </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{STRINGS.settings.title}</CardTitle>
+            <CardDescription>{STRINGS.settings.description}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <label className="text-xs font-medium" htmlFor="workspace-currency">
+              {STRINGS.settings.currency}
+            </label>
+            <select
+              id="workspace-currency"
+              value={state.settings.currency}
+              onChange={(e) =>
+                update(
+                  { settings: { ...state.settings, currency: e.target.value as CurrencyCode } },
+                  STRINGS.settings.currencyChanged(e.target.value),
+                )
+              }
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {CURRENCIES.map((entry) => (
+                <option key={entry.code} value={entry.code}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">{STRINGS.settings.currencyHelp}</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{STRINGS.raci.unassignedTitle}</CardTitle>
+            <CardDescription>{STRINGS.raci.accountableVsResponsible}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {activitiesWithoutAccountable(state).length === 0 ? (
+              <p className="text-sm text-muted-foreground">{STRINGS.raci.unassignedEmpty}</p>
+            ) : (
+              activitiesWithoutAccountable(state).map((activity) => (
+                <div
+                  key={activity.id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border p-3"
+                >
+                  <span className="min-w-0 flex-1 truncate text-sm">{activity.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {state.types.find((type) => type.id === activity.typeId)?.name}
+                  </span>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{STRINGS.raci.distributionTitle}</CardTitle>
+            <CardDescription>{STRINGS.raci.distributionDescription}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {state.roles.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{STRINGS.raci.distributionEmpty}</p>
+            ) : (
+              roleDistribution(state).map((entry) => (
+                <div key={entry.role.id} className="rounded-lg border border-border p-3">
+                  <p className="text-sm font-medium">{entry.role.name}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {entry.activities === 0
+                      ? STRINGS.raci.noAssignments
+                      : STRINGS.raci.counts(
+                          entry.byLevel.accountable,
+                          entry.byLevel.responsible,
+                          entry.byLevel.consulted,
+                          entry.byLevel.informed,
+                        )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {STRINGS.raci.subtasksOwned(entry.subtasksOwned)}
+                  </p>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
       </div>
