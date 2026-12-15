@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 5S reliability & UX (M5, schema v5): tasks carry a `completedAt`
+  completion timestamp (legacy completed tasks migrate with their
+  last-update time as the estimate), enabling an 8-week completion
+  trend. Every task has a Move-to menu as the touch/keyboard
+  alternative to drag & drop (kept), moves can never duplicate a
+  task, edit/delete actions are always visible, and editing validates
+  title/due date/owner/priority with in-place messages. Overdue and
+  due-today tasks are badged with days overdue; priority, owner
+  (including Unassigned), source activity/subtask, and completion
+  date are shown. The 5S task ↔ activity subtask relationship is
+  clarified in the tab and `docs/FIVE_S.md` (provenance only — no
+  title/status/owner sync; deleting the source keeps and unlinks the
+  task; deleting the owner role unassigns it). Reporting adds an
+  overdue summary, priority distribution, completion trend, and
+  section/overall progress in the 5S tab and Reports, and the JSON
+  export now includes a report block while staying restorable as a
+  board.
+
 - Flow Map improvements (M4): nodes are distributed by neighbour
   barycenter with short columns centered, long names wrap to two
   lines, reciprocal/parallel connections are offset instead of

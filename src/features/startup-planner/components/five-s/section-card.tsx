@@ -20,6 +20,7 @@ import {
   DEFAULT_FIVE_S_PRIORITY,
   FIVE_S_PRIORITIES,
   type FiveSPriority,
+  type FiveSSectionKey,
   type FiveSSectionMeta,
   type FiveSTask,
 } from "../../five-s-types";
@@ -32,6 +33,7 @@ interface SectionCardProps {
   tasks: FiveSTask[];
   roles: Role[];
   activityOptions: Array<{ id: string; name: string }>;
+  sourceLabels?: Map<string, string>;
   onAdd: (activityId: string, defaults: FiveSTaskDraft) => void;
   onAddFreeText: (title: string, defaults: FiveSTaskDraft) => void;
   onToggle: (taskId: string, completed: boolean) => void;
@@ -39,6 +41,7 @@ interface SectionCardProps {
   onDelete: (taskId: string) => void;
   onDropTask: () => void;
   onDragStart: (taskId: string) => void;
+  onMove: (taskId: string, to: FiveSSectionKey) => void;
 }
 
 export function SectionCard({
@@ -46,6 +49,7 @@ export function SectionCard({
   tasks,
   roles,
   activityOptions,
+  sourceLabels,
   onAdd,
   onAddFreeText,
   onToggle,
@@ -53,6 +57,7 @@ export function SectionCard({
   onDelete,
   onDropTask,
   onDragStart,
+  onMove,
 }: SectionCardProps) {
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [freeTextTitle, setFreeTextTitle] = useState("");
@@ -109,7 +114,7 @@ export function SectionCard({
 
         <div className="space-y-2 pt-3">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Section progress</span>
+            <span>{STRINGS.fiveS.sectionProgress}</span>
             <span>{Math.round(progress)}%</span>
           </div>
           <Progress value={progress} className="h-2" />
@@ -140,7 +145,7 @@ export function SectionCard({
           <div className="flex items-center gap-2">
             <Select value={selectedActivityId} onValueChange={setSelectedActivityId}>
               <SelectTrigger className="bg-background/80">
-                <SelectValue placeholder="Choose a planner activity" />
+                <SelectValue placeholder={STRINGS.fiveS.chooseActivity} />
               </SelectTrigger>
               <SelectContent>
                 {activityOptions.map((activity) => (
@@ -158,7 +163,7 @@ export function SectionCard({
                 onAdd(selectedActivityId, taskDefaults);
                 setSelectedActivityId("");
               }}
-              aria-label={`Add planner activity to ${section.title}`}
+              aria-label={STRINGS.fiveS.addActivityTask(section.title)}
               disabled={!selectedActivityId || activityOptions.length === 0}
             >
               <Plus className="h-4 w-4" />
@@ -213,23 +218,26 @@ export function SectionCard({
         <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
           <div className="flex items-center gap-2 font-medium text-foreground">
             <ArrowRightLeft className="h-3.5 w-3.5" />
-            Move tasks between steps
+            {STRINGS.fiveS.moveHintTitle}
           </div>
           <div className="mt-1 flex items-center gap-1">
             <ArrowDownToLine className="h-3.5 w-3.5" />
-            Drag a task here to reclassify it in the 5S flow.
+            {STRINGS.fiveS.moveHint}
           </div>
         </div>
 
         <TaskList
           tasks={tasks}
+          section={section.key}
           roles={roles}
-          emptyTitle={`No ${section.title.toLowerCase()} tasks yet`}
-          emptyDescription="Add your own task, pick an activity from Planner, or drag items in from other 5S steps."
+          sourceLabels={sourceLabels}
+          emptyTitle={STRINGS.fiveS.emptySection(section.title)}
+          emptyDescription={STRINGS.fiveS.emptySectionDescription}
           onToggle={onToggle}
           onUpdate={onUpdate}
           onDelete={onDelete}
           onDragStart={onDragStart}
+          onMove={onMove}
         />
       </CardContent>
     </Card>

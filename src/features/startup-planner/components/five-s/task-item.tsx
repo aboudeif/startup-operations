@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from "react";
 import {
+  AlertTriangle,
   CalendarDays,
   CheckCircle2,
   GripVertical,
@@ -15,7 +16,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { STRINGS } from "../../../../config/i18n-en";
-import { FIVE_S_PRIORITIES, type FiveSPriority, type FiveSTask } from "../../five-s-types";
+import {
+  fiveSDaysOverdue,
+  fiveSDueStatus,
+  localTodayISO,
+  validateFiveSTaskInput,
+} from "../../5sService";
+import {
+  FIVE_S_PRIORITIES,
+  FIVE_S_SECTION_KEYS,
+  type FiveSPriority,
+  type FiveSSectionKey,
+  type FiveSTask,
+} from "../../five-s-types";
 import type { Role } from "../../types";
 import { ConfirmDialog } from "../confirm-dialog";
 
@@ -29,20 +42,28 @@ const selectClassName = "h-8 w-full rounded-md border border-input bg-background
 
 interface TaskItemProps {
   task: FiveSTask;
+  section: FiveSSectionKey;
   roles: Role[];
+  /** Provenance label when created from a planner activity/subtask. */
+  sourceLabel?: string | null;
   onToggle: (taskId: string, completed: boolean) => void;
   onUpdate: (taskId: string, patch: Partial<FiveSTask>) => void;
   onDelete: (taskId: string) => void;
   onDragStart: (taskId: string) => void;
+  /** Move-To menu alternative to drag & drop (touch/keyboard path). */
+  onMove: (taskId: string, to: FiveSSectionKey) => void;
 }
 
 export function TaskItem({
   task,
+  section,
   roles,
+  sourceLabel,
   onToggle,
   onUpdate,
   onDelete,
   onDragStart,
+  onMove,
 }: TaskItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -50,6 +71,9 @@ export function TaskItem({
   const [draftOwner, setDraftOwner] = useState(task.ownerRoleId ?? "");
   const [draftPriority, setDraftPriority] = useState<FiveSPriority>(task.priority);
   const [draftDueDate, setDraftDueDate] = useState(task.dueDate ?? "");
+  const [editError, setEditError] = useState<string | null>(null);
+  const today = localTodayISO();
+  const dueStatus = fiveSDueStatus(task, today);
 
   const ownerName = roles.find((role) => role.id === task.ownerRoleId)?.name;
 
@@ -58,18 +82,31 @@ export function TaskItem({
     setDraftOwner(task.ownerRoleId ?? "");
     setDraftPriority(task.priority);
     setDraftDueDate(task.dueDate ?? "");
+    setEditError(null);
     setIsEditing(true);
   };
 
   const submit = () => {
-    const title = draft.trim();
-    if (!title) return;
+    const errors = validateFiveSTaskInput(
+      {
+        title: draft,
+        dueDate: draftDueDate || null,
+        ownerRoleId: draftOwner || null,
+        priority: draftPriority,
+      },
+      new Set(roles.map((role) => role.id)),
+    );
+    if (errors.length > 0) {
+      setEditError(STRINGS.fiveS.validation[errors[0]]);
+      return;
+    }
     onUpdate(task.id, {
-      title,
+      title: draft.trim(),
       ownerRoleId: draftOwner || null,
       priority: draftPriority,
       dueDate: draftDueDate || null,
     });
+    setEditError(null);
     setIsEditing(false);
   };
 
@@ -90,7 +127,7 @@ export function TaskItem({
         <button
           type="button"
           className="mt-0.5 cursor-grab text-muted-foreground transition hover:text-foreground"
-          aria-label="Drag task"
+          aria-label={STRINGS.fiveS.dragTask(task.title)}
         >
           <GripVertical className="h-4 w-4" />
         </button>
@@ -98,7 +135,7 @@ export function TaskItem({
         <Checkbox
           checked={task.completed}
           onCheckedChange={(checked) => onToggle(task.id, Boolean(checked))}
-          aria-label={`Mark ${task.title} as completed`}
+          aria-label={STRINGS.fiveS.markCompleted(task.title)}
           className={cn(task.completed && "border-[--success] data-[state=checked]:bg-[--success]")}
         />
 
@@ -114,7 +151,7 @@ export function TaskItem({
                     if (event.key === "Escape") setIsEditing(false);
                   }}
                   autoFocus
-                  aria-label="Task title"
+                  aria-label={STRINGS.fiveS.taskTitle}
                   className="h-8 text-xs"
                 />
                 <Button
@@ -122,8 +159,7 @@ export function TaskItem({
                   variant="secondary"
                   className="h-8 w-8 shrink-0"
                   onClick={submit}
-                  disabled={!draft.trim()}
-                  aria-label="Save task"
+                  aria-label={STRINGS.fiveS.saveTask}
                 >
                   <CheckCircle2 className="h-4 w-4" />
                 </Button>
@@ -132,7 +168,7 @@ export function TaskItem({
                   variant="ghost"
                   className="h-8 w-8 shrink-0"
                   onClick={() => setIsEditing(false)}
-                  aria-label="Cancel editing"
+                  aria-label={STRINGS.fiveS.cancelEditing}
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -180,6 +216,11 @@ export function TaskItem({
                   />
                 </div>
               </div>
+              {editError && (
+                <p role="alert" className="text-[11px] font-medium text-destructive">
+                  {editError}
+                </p>
+              )}
             </div>
           ) : (
             <>
@@ -192,40 +233,82 @@ export function TaskItem({
                 {task.title}
               </p>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                {task.completed ? "Completed and ready to sustain." : "Active improvement item."}
+                {task.completed ? STRINGS.fiveS.completedItem : STRINGS.fiveS.activeItem}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Badge
                   variant="secondary"
                   className={cn("border-0 text-[10px]", PRIORITY_TONES[task.priority])}
                 >
-                  {STRINGS.fiveS.priorities[task.priority]}
+                  {STRINGS.fiveS.priorityBadge(STRINGS.fiveS.priorities[task.priority])}
                 </Badge>
-                {ownerName && (
-                  <Badge variant="secondary" className="border-0 bg-secondary text-[10px]">
-                    <UserRound className="mr-1 h-3 w-3" />
-                    {ownerName}
+                <Badge variant="secondary" className="border-0 bg-secondary text-[10px]">
+                  <UserRound className="mr-1 h-3 w-3" />
+                  {ownerName ?? STRINGS.fiveS.unassigned}
+                </Badge>
+                {dueStatus === "overdue" && (
+                  <Badge
+                    variant="secondary"
+                    className="border-0 bg-destructive/10 text-[10px] text-destructive"
+                  >
+                    <AlertTriangle className="mr-1 h-3 w-3" />
+                    {STRINGS.fiveS.overdue(fiveSDaysOverdue(task, today))}
                   </Badge>
                 )}
-                {task.dueDate && (
+                {dueStatus === "due-today" && (
+                  <Badge variant="secondary" className="border-0 bg-[--warning]/15 text-[10px]">
+                    <CalendarDays className="mr-1 h-3 w-3" />
+                    {STRINGS.fiveS.dueToday}
+                  </Badge>
+                )}
+                {task.dueDate && dueStatus !== "overdue" && dueStatus !== "due-today" && (
                   <Badge variant="secondary" className="border-0 bg-secondary text-[10px]">
                     <CalendarDays className="mr-1 h-3 w-3" />
                     {STRINGS.fiveS.due(task.dueDate)}
                   </Badge>
                 )}
+                {task.completed && task.completedAt && (
+                  <Badge variant="secondary" className="border-0 bg-[--success]/12 text-[10px]">
+                    <CheckCircle2 className="mr-1 h-3 w-3" />
+                    {STRINGS.fiveS.completedOn(task.completedAt.slice(0, 10))}
+                  </Badge>
+                )}
+                {sourceLabel && (
+                  <Badge variant="outline" className="text-[10px]">
+                    {sourceLabel}
+                  </Badge>
+                )}
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <Label className="text-[10px] text-muted-foreground">{STRINGS.fiveS.moveTo}</Label>
+                <select
+                  value={section}
+                  onChange={(event) => {
+                    const to = event.target.value as FiveSSectionKey;
+                    if (to !== section) onMove(task.id, to);
+                  }}
+                  className="h-8 min-h-8 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                  aria-label={STRINGS.fiveS.moveTaskTo(task.title)}
+                >
+                  {FIVE_S_SECTION_KEYS.map((key) => (
+                    <option key={key} value={key}>
+                      {STRINGS.fiveS.sections[key]}
+                    </option>
+                  ))}
+                </select>
               </div>
             </>
           )}
         </div>
 
         {!isEditing && (
-          <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
+          <div className="flex items-center gap-1">
             <Button
               size="icon"
               variant="ghost"
               className="h-8 w-8"
               onClick={startEditing}
-              aria-label={`Edit ${task.title}`}
+              aria-label={STRINGS.fiveS.editTask(task.title)}
             >
               <Pencil className="h-4 w-4" />
             </Button>
@@ -234,7 +317,7 @@ export function TaskItem({
               variant="ghost"
               className="h-8 w-8 text-muted-foreground hover:text-destructive"
               onClick={() => setConfirmingDelete(true)}
-              aria-label={`Delete ${task.title}`}
+              aria-label={STRINGS.fiveS.deleteTask(task.title)}
             >
               <Trash2 className="h-4 w-4" />
             </Button>

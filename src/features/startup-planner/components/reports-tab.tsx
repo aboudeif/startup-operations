@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { HANDOFF_WEIGHTS } from "../../../config/app-config";
 import { STRINGS } from "../../../config/i18n-en";
-import { summarizeFiveS } from "../5sService";
+import { fiveSReport, summarizeFiveS } from "../5sService";
 import {
   actualVsExpected,
   handoffSummary,
@@ -43,6 +43,8 @@ function FiveSCompletionCard({
   fiveSUnavailable?: boolean;
 }) {
   const summary = summarizeFiveS(fiveSState);
+  const report = fiveSReport(fiveSState);
+  const trendTotal = report.completionTrend.reduce((sum, week) => sum + week.completed, 0);
   return (
     <Card>
       <CardHeader>
@@ -59,6 +61,37 @@ function FiveSCompletionCard({
         )}
       </CardHeader>
       <CardContent className="space-y-3">
+        <div className="space-y-1 text-xs">
+          <p className={report.overdue.length > 0 ? "font-medium text-destructive" : undefined}>
+            {STRINGS.fiveS.report.overdueTitle}:{" "}
+            {report.overdue.length === 0
+              ? STRINGS.fiveS.report.overdueNone
+              : STRINGS.fiveS.report.overdueSummary(report.overdue.length)}
+            {report.dueTodayCount > 0 &&
+              ` · ${STRINGS.fiveS.report.dueTodaySummary(report.dueTodayCount)}`}
+          </p>
+          <p>
+            {STRINGS.fiveS.report.priorityTitle}:{" "}
+            {report.priorityDistribution
+              .map((entry) =>
+                STRINGS.fiveS.report.priorityRow(
+                  STRINGS.fiveS.priorities[entry.priority],
+                  entry.open,
+                  entry.completed,
+                  entry.total,
+                ),
+              )
+              .join(" · ")}
+          </p>
+          <p>
+            {STRINGS.fiveS.report.trendTitle}:{" "}
+            {trendTotal === 0
+              ? STRINGS.fiveS.report.trendEmpty
+              : report.completionTrend
+                  .map((week) => `${week.weekStart}: ${week.completed}`)
+                  .join(" · ")}
+          </p>
+        </div>
         {summary.sections.map((section) => (
           <div key={section.key} className="space-y-1">
             <div className="flex items-center justify-between text-xs">

@@ -17,17 +17,20 @@ import { toast } from "sonner";
 import {
   createFiveSTask,
   exportFiveSReport,
+  fiveSReport,
   moveFiveSTask,
   summarizeFiveS,
   updateFiveSTask,
   type FiveSTaskDraft,
 } from "../../5sService";
+import { FIVE_S_REPORT } from "../../../../config/app-config";
 import { STRINGS } from "../../../../config/i18n-en";
 import type { FiveSSectionKey, FiveSSectionMeta, FiveSState, FiveSTask } from "../../five-s-types";
 import type { AppState } from "../../types";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { SectionCard } from "./section-card";
 import { KpiCard, SummaryPill } from "../shared";
 
@@ -165,7 +168,33 @@ export function FiveSTab({
     setDragging(null);
   };
 
+  const moveTask = (from: FiveSSectionKey, taskId: string, to: FiveSSectionKey) => {
+    if (from === to) return;
+    onChange(
+      moveFiveSTask(state, from, to, taskId),
+      STRINGS.feedback.taskMoved(sectionTitle(to) ?? ""),
+    );
+  };
+
   const summary = summarizeFiveS(state);
+  const report = fiveSReport(state);
+  const maxTrend = Math.max(1, ...report.completionTrend.map((week) => week.completed));
+  // Provenance labels: a linked task shows where it came from; the link
+  // is reference only (sync rules in docs/FIVE_S.md).
+  const sourceLabels = new Map<string, string>();
+  for (const tasks of Object.values(state)) {
+    for (const task of tasks) {
+      const activity = plannerState.activities.find((item) => item.id === task.sourceActivityId);
+      if (!activity) continue;
+      const subtask = activity.subtasks.find((item) => item.id === task.sourceSubtaskId);
+      sourceLabels.set(
+        task.id,
+        subtask
+          ? STRINGS.fiveS.sourceSubtask(subtask.title)
+          : STRINGS.fiveS.sourceActivity(activity.name),
+      );
+    }
+  }
   const allTasks = Object.values(state).flat();
   const completedTasks = summary.completed;
   const completionPercentage = summary.percentage;
@@ -334,6 +363,114 @@ export function FiveSTab({
         </Card>
       </div>
 
+      <div className="rounded-2xl border border-border bg-muted/20 p-4">
+        <p className="text-sm font-semibold">{STRINGS.fiveS.relationshipTitle}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{STRINGS.fiveS.relationship}</p>
+        <div className="mt-3 space-y-1">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{STRINGS.fiveS.report.sectionProgressTitle}</span>
+            <span>
+              {STRINGS.fiveS.report.overallProgress(
+                summary.completed,
+                summary.total,
+                summary.percentage,
+              )}
+            </span>
+          </div>
+          <Progress value={summary.percentage} className="h-2" />
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{STRINGS.fiveS.report.overdueTitle}</CardTitle>
+            <CardDescription>
+              {report.overdue.length === 0
+                ? STRINGS.fiveS.report.overdueNone
+                : STRINGS.fiveS.report.overdueSummary(report.overdue.length)}
+              {report.dueTodayCount > 0 &&
+                ` · ${STRINGS.fiveS.report.dueTodaySummary(report.dueTodayCount)}`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1.5 text-xs">
+            {report.overdue.slice(0, FIVE_S_REPORT.overdueListLimit).map((entry) => (
+              <p key={entry.taskId} className="font-medium text-destructive">
+                {STRINGS.fiveS.report.overdueRow(
+                  entry.title,
+                  STRINGS.fiveS.sections[entry.section],
+                  entry.daysOverdue,
+                )}
+              </p>
+            ))}
+            {report.overdue.length > FIVE_S_REPORT.overdueListLimit && (
+              <p className="text-muted-foreground">
+                {STRINGS.fiveS.report.moreOverdue(
+                  report.overdue.length - FIVE_S_REPORT.overdueListLimit,
+                )}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{STRINGS.fiveS.report.priorityTitle}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-xs">
+            {report.priorityDistribution.map((entry) => (
+              <div key={entry.priority} className="space-y-1">
+                <p>
+                  {STRINGS.fiveS.report.priorityRow(
+                    STRINGS.fiveS.priorities[entry.priority],
+                    entry.open,
+                    entry.completed,
+                    entry.total,
+                  )}
+                </p>
+                <Progress
+                  value={summary.total ? (entry.total / summary.total) * 100 : 0}
+                  className="h-1.5"
+                />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{STRINGS.fiveS.report.trendTitle}</CardTitle>
+            <CardDescription>
+              {STRINGS.fiveS.report.trendDescription(FIVE_S_REPORT.trendWeeks)}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1.5 text-xs">
+            {report.completionTrend.every((week) => week.completed === 0) ? (
+              <p className="text-muted-foreground">{STRINGS.fiveS.report.trendEmpty}</p>
+            ) : (
+              report.completionTrend.map((week) => (
+                <div key={week.weekStart} className="flex items-center gap-2">
+                  <span className="w-20 shrink-0 text-muted-foreground">{week.weekStart}</span>
+                  <div
+                    className="h-2 rounded bg-[--success]"
+                    style={{
+                      width: `${(week.completed / maxTrend) * 100}%`,
+                      minWidth: week.completed ? 4 : 0,
+                    }}
+                    title={STRINGS.fiveS.report.trendWeek(
+                      week.weekStart,
+                      week.completed,
+                      week.cumulative,
+                    )}
+                  />
+                  <span>{week.completed}</span>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
       <div className="grid gap-4 xl:grid-cols-5">
         {SECTION_META.map((section) => (
           <SectionCard
@@ -342,6 +479,7 @@ export function FiveSTab({
             tasks={state[section.key]}
             roles={plannerState.roles}
             activityOptions={activityOptions}
+            sourceLabels={sourceLabels}
             onAdd={(activityId, defaults) => addTask(section.key, activityId, defaults)}
             onAddFreeText={(title, defaults) => addFreeTextTask(section.key, title, defaults)}
             onToggle={(taskId, completed) => toggleTask(section.key, taskId, completed)}
@@ -349,6 +487,7 @@ export function FiveSTab({
             onDelete={(taskId) => deleteTask(section.key, taskId)}
             onDragStart={(taskId) => setDragging({ taskId, section: section.key })}
             onDropTask={() => handleDrop(section.key)}
+            onMove={(taskId, to) => moveTask(section.key, taskId, to)}
           />
         ))}
       </div>

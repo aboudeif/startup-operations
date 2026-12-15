@@ -20,6 +20,13 @@ export interface FiveSTask {
   id: string;
   title: string;
   completed: boolean;
+  /**
+   * ISO timestamp of the latest completion, or null while open (M5,
+   * schema v5). Set when the task is completed, cleared when reopened;
+   * legacy completed tasks migrate with `updatedAt` as the estimate.
+   * This is the completion history behind the trend report.
+   */
+  completedAt: string | null;
   createdAt: string;
   updatedAt: string;
   /** Planner role responsible for the task, or null when unassigned. */
