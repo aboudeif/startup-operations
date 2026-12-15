@@ -1,4 +1,16 @@
 import { EXPORT_FILENAMES, STORAGE_KEYS } from "../../config/app-config";
+import {
+  defaultStorage,
+  loadBackupDocument,
+  loadStoredDocument,
+  parsePayload,
+  serializeEnvelope,
+  writeEnvelope,
+  type PayloadParseResult,
+  type SaveResult,
+  type StorageLike,
+  type StoredDocumentResult,
+} from "./envelope";
 import { uid } from "./helpers";
 import {
   DEFAULT_FIVE_S_PRIORITY,
@@ -84,20 +96,100 @@ export function sanitizeFiveSState(data: unknown): FiveSState {
   }, createEmptyFiveSState());
 }
 
-export function loadFiveSState(): FiveSState {
-  if (typeof window === "undefined") return createEmptyFiveSState();
-
-  try {
-    const stored = localStorage.getItem(FIVE_S_STORAGE_KEY);
-    return stored ? sanitizeFiveSState(JSON.parse(stored)) : createEmptyFiveSState();
-  } catch {
-    return createEmptyFiveSState();
-  }
+/**
+ * A payload "looks like" a 5S board when it is an object carrying at
+ * least one section array. Anything else is corrupt/wrong-shape.
+ */
+export function isFiveSShape(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return FIVE_S_SECTION_KEYS.some((key) => Array.isArray(record[key]));
 }
 
-export function saveFiveSState(state: FiveSState) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(FIVE_S_STORAGE_KEY, JSON.stringify(state));
+/** Classify a raw 5S payload (stored or exported file contents). */
+export function parseFiveSPayload(raw: string): PayloadParseResult {
+  return parsePayload(raw, isFiveSShape);
+}
+
+/**
+ * Sanitize untrusted 5S data. Cross-references into the planner
+ * (owner/source) are repaired by the workspace integrity layer when
+ * the planner is known; duplicate task IDs are fixed here so the
+ * board is always internally consistent.
+ */
+export function toFiveSState(data: unknown): { state: FiveSState; issueCount: number } {
+  const sanitized = sanitizeFiveSState(data);
+  const seen = new Set<string>();
+  let issueCount = 0;
+  const state = FIVE_S_SECTION_KEYS.reduce<FiveSState>((accumulator, key) => {
+    accumulator[key] = sanitized[key].map((task) => {
+      if (!seen.has(task.id)) {
+        seen.add(task.id);
+        return task;
+      }
+      issueCount += 1;
+      const replacement = { ...task, id: uid() };
+      seen.add(replacement.id);
+      return replacement;
+    });
+    return accumulator;
+  }, createEmptyFiveSState());
+  return { state, issueCount };
+}
+
+export type FiveSLoadResult = StoredDocumentResult<FiveSState>;
+
+/**
+ * Load the 5S board, distinguishing none / valid / corrupt /
+ * unsupported. Corrupt or unsupported data is preserved in the backup
+ * slot and reported — never silently replaced with an empty board.
+ * Legacy v1.0.0 raw data migrates losslessly (`migrated: true`).
+ */
+export function loadFiveS(storage: StorageLike | null = defaultStorage()): FiveSLoadResult {
+  return loadStoredDocument({
+    storage,
+    key: FIVE_S_STORAGE_KEY,
+    backupKey: STORAGE_KEYS.fiveSBackup,
+    parse: parseFiveSPayload,
+    toState: toFiveSState,
+  });
+}
+
+/** Persist the 5S board in the current envelope. Failures are reported. */
+export function saveFiveSState(
+  state: FiveSState,
+  storage: StorageLike | null = defaultStorage(),
+): SaveResult {
+  return writeEnvelope(storage, FIVE_S_STORAGE_KEY, state);
+}
+
+/** Classify the 5S backup slot (null when no backup exists). */
+export function loadFiveSBackup(
+  storage: StorageLike | null = defaultStorage(),
+): FiveSLoadResult | null {
+  return loadBackupDocument({
+    storage,
+    backupKey: STORAGE_KEYS.fiveSBackup,
+    parse: parseFiveSPayload,
+    toState: toFiveSState,
+  });
+}
+
+/**
+ * Remove the 5S key. `includeBackup` is for the explicit full reset;
+ * recovery "start fresh" keeps the backup.
+ */
+export function clearFiveSStorage(
+  storage: StorageLike | null = defaultStorage(),
+  options: { includeBackup?: boolean } = {},
+): void {
+  if (!storage) return;
+  try {
+    storage.removeItem(FIVE_S_STORAGE_KEY);
+    if (options.includeBackup) storage.removeItem(STORAGE_KEYS.fiveSBackup);
+  } catch {
+    // Removal is best-effort; the next save overwrites the main key.
+  }
 }
 
 export type FiveSTaskDraft = Partial<
@@ -187,8 +279,9 @@ export function summarizeFiveS(state: FiveSState): FiveSSummary {
 
 export function exportFiveSReport(state: FiveSState) {
   // Sanitize first so the export always carries owner/due-date/priority,
-  // even for tasks created before those fields existed.
-  const blob = new Blob([JSON.stringify(sanitizeFiveSState(state), null, 2)], {
+  // even for tasks created before those fields existed. The file uses
+  // the storage envelope (schemaVersion/appVersion/exportedAt/data).
+  const blob = new Blob([serializeEnvelope(sanitizeFiveSState(state))], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);

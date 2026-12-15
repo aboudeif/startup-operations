@@ -1,5 +1,18 @@
+import { DEFAULT_LANE_COLOR, STORAGE_KEYS } from "../../config/app-config";
 import { DEFAULT_STATE, LEGACY_STORAGE_KEYS, STORAGE_KEY, WASTE_LABELS } from "./constants";
+import {
+  defaultStorage,
+  loadBackupDocument,
+  loadStoredDocument,
+  parsePayload,
+  writeEnvelope,
+  type PayloadParseResult,
+  type SaveResult,
+  type StorageLike,
+  type StoredDocumentResult,
+} from "./envelope";
 import { uid } from "./helpers";
+import { repairWorkspace } from "./integrity";
 import { sanitizeMetrics, sanitizeName } from "./validation";
 import type {
   Activity,
@@ -18,7 +31,6 @@ const RESPONSIBILITY_LEVELS: ResponsibilityLevel[] = [
   "informed",
 ];
 const SUBTASK_STATUSES: SubtaskStatus[] = ["planned", "active", "done"];
-const DEFAULT_LANE_COLOR = "#6366f1";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object";
@@ -60,10 +72,13 @@ export function sanitizeState(data: unknown): AppState {
         return {
           id,
           name: sanitizeName(activity.name, "Untitled Activity"),
+          // Dangling lane references fall back to the first lane; with no
+          // lanes at all the empty ID is left for integrity repair, which
+          // creates a recovered lane instead of pointing at a phantom one.
           typeId:
             typeof activity.typeId === "string" && types.some((type) => type.id === activity.typeId)
               ? activity.typeId
-              : (types[0]?.id ?? DEFAULT_STATE.types[0].id),
+              : (types[0]?.id ?? ""),
           description: typeof activity.description === "string" ? activity.description : "",
           warning: WARNING_LEVELS.includes(activity.warning as WarningLevel)
             ? (activity.warning as WarningLevel)
@@ -119,18 +134,84 @@ export function sanitizeState(data: unknown): AppState {
   return { types, roles, pillars, activities };
 }
 
-export function loadState(): AppState {
-  if (typeof window === "undefined") return structuredClone(DEFAULT_STATE);
-  try {
-    const current = localStorage.getItem(STORAGE_KEY);
-    if (current) return sanitizeState(JSON.parse(current));
+/**
+ * A payload "looks like" planner data when it is an object carrying at
+ * least one of the document's arrays. Anything else (a bare number, an
+ * unrelated JSON file, `{}`) is corrupt/wrong-shape, never empty data.
+ */
+export function isPlannerShape(value: unknown): boolean {
+  if (!isRecord(value) || Array.isArray(value)) return false;
+  return ["types", "roles", "pillars", "activities"].some((key) =>
+    Array.isArray((value as Record<string, unknown>)[key]),
+  );
+}
 
-    for (const legacyKey of LEGACY_STORAGE_KEYS) {
-      const legacy = localStorage.getItem(legacyKey);
-      if (legacy) return sanitizeState(JSON.parse(legacy));
-    }
+/** Classify a raw planner payload (stored or imported file contents). */
+export function parsePlannerPayload(raw: string): PayloadParseResult {
+  return parsePayload(raw, isPlannerShape);
+}
+
+/** Sanitize + integrity-repair untrusted planner data. */
+export function toPlannerState(data: unknown): { state: AppState; issueCount: number } {
+  const repaired = repairWorkspace(sanitizeState(data));
+  return { state: repaired.planner, issueCount: repaired.issues.length };
+}
+
+export type PlannerLoadResult = StoredDocumentResult<AppState>;
+
+/**
+ * Load the planner document, distinguishing none / valid / corrupt /
+ * unsupported. Corrupt or unsupported data is preserved in the backup
+ * slot and reported — it is never replaced with defaults here, and
+ * callers must not autosave over it (recovery flow, M1).
+ * Legacy v1.0.0 raw data migrates losslessly (`migrated: true`).
+ */
+export function loadPlanner(storage: StorageLike | null = defaultStorage()): PlannerLoadResult {
+  return loadStoredDocument({
+    storage,
+    key: STORAGE_KEY,
+    legacyKeys: LEGACY_STORAGE_KEYS,
+    backupKey: STORAGE_KEYS.plannerBackup,
+    parse: parsePlannerPayload,
+    toState: toPlannerState,
+  });
+}
+
+/** Persist the planner in the current envelope. Failures are reported. */
+export function savePlanner(
+  state: AppState,
+  storage: StorageLike | null = defaultStorage(),
+): SaveResult {
+  return writeEnvelope(storage, STORAGE_KEY, state);
+}
+
+/** Classify the planner backup slot (null when no backup exists). */
+export function loadPlannerBackup(
+  storage: StorageLike | null = defaultStorage(),
+): PlannerLoadResult | null {
+  return loadBackupDocument({
+    storage,
+    backupKey: STORAGE_KEYS.plannerBackup,
+    parse: parsePlannerPayload,
+    toState: toPlannerState,
+  });
+}
+
+/**
+ * Remove planner keys. `includeBackup` is for the explicit full reset;
+ * recovery "start fresh" keeps the backup so the original stays
+ * recoverable.
+ */
+export function clearPlannerStorage(
+  storage: StorageLike | null = defaultStorage(),
+  options: { includeBackup?: boolean } = {},
+): void {
+  if (!storage) return;
+  try {
+    storage.removeItem(STORAGE_KEY);
+    for (const legacyKey of LEGACY_STORAGE_KEYS) storage.removeItem(legacyKey);
+    if (options.includeBackup) storage.removeItem(STORAGE_KEYS.plannerBackup);
   } catch {
-    return structuredClone(DEFAULT_STATE);
+    // Removal is best-effort; the next save overwrites the main key.
   }
-  return structuredClone(DEFAULT_STATE);
 }

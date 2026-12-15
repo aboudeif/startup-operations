@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useMemo } from "react";
 import {
   Activity as ActivityIcon,
   AlertTriangle,
@@ -16,7 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { BOTTLENECK_THRESHOLDS } from "../../../config/app-config";
 import { STRINGS } from "../../../config/i18n-en";
-import { createEmptyFiveSState, loadFiveSState, summarizeFiveS } from "../5sService";
+import { summarizeFiveS } from "../5sService";
 import { WASTE_LABELS } from "../constants";
 import type { FiveSState } from "../five-s-types";
 import { formatEgp } from "../helpers";
@@ -24,7 +24,13 @@ import type { AppState, WasteKey } from "../types";
 import { FlowMap } from "./flow-map";
 import { EmptyState, KpiCard } from "./shared";
 
-function FiveSCompletionCard({ fiveSState }: { fiveSState: FiveSState }) {
+function FiveSCompletionCard({
+  fiveSState,
+  fiveSUnavailable = false,
+}: {
+  fiveSState: FiveSState;
+  fiveSUnavailable?: boolean;
+}) {
   const summary = summarizeFiveS(fiveSState);
   return (
     <Card>
@@ -37,6 +43,9 @@ function FiveSCompletionCard({ fiveSState }: { fiveSState: FiveSState }) {
           {STRINGS.reports.fiveSCardDescription}{" "}
           {STRINGS.reports.fiveSOf(summary.completed, summary.total)} ({summary.percentage}%).
         </CardDescription>
+        {fiveSUnavailable && (
+          <p className="text-xs text-destructive">{STRINGS.reports.fiveSUnavailable}</p>
+        )}
       </CardHeader>
       <CardContent className="space-y-3">
         {summary.sections.map((section) => (
@@ -55,13 +64,15 @@ function FiveSCompletionCard({ fiveSState }: { fiveSState: FiveSState }) {
   );
 }
 
-export function ReportsTab({ state, resetToken = 0 }: { state: AppState; resetToken?: number }) {
-  const [fiveSState, setFiveSState] = useState<FiveSState>(createEmptyFiveSState);
-
-  useEffect(() => {
-    setFiveSState(loadFiveSState());
-  }, [resetToken]);
-
+export function ReportsTab({
+  state,
+  fiveSState,
+  fiveSUnavailable = false,
+}: {
+  state: AppState;
+  fiveSState: FiveSState;
+  fiveSUnavailable?: boolean;
+}) {
   const fiveSSummary = summarizeFiveS(fiveSState);
   const avgTime = useMemo(() => {
     const values = state.activities.map((activity) => activity.metrics.time);
@@ -133,7 +144,7 @@ export function ReportsTab({ state, resetToken = 0 }: { state: AppState; resetTo
             icon={<FolderKanban className="h-4 w-4" />}
           />
         </div>
-        <FiveSCompletionCard fiveSState={fiveSState} />
+        <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
         <EmptyState
           icon={<BarChart3 className="h-8 w-8" />}
           title="No planner activities yet"
@@ -356,7 +367,7 @@ export function ReportsTab({ state, resetToken = 0 }: { state: AppState; resetTo
           </CardContent>
         </Card>
 
-        <FiveSCompletionCard fiveSState={fiveSState} />
+        <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
 
         <Card className="xl:col-span-2">
           <CardHeader>

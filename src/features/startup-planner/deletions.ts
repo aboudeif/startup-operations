@@ -1,0 +1,224 @@
+import { FIVE_S_SECTION_KEYS, type FiveSState } from "./five-s-types";
+import type { Workspace } from "./integrity";
+
+/**
+ * Centralized deletion operations for the workspace (planner + 5S).
+ *
+ * Every delete goes through here so all relations are cleaned in one
+ * place — flow links, RACI assignments, subtask owners, and 5S
+ * owner/source references — instead of each component remembering a
+ * subset. Operations are pure: they return the next workspace plus an
+ * impact report the UI uses to warn the user *before* confirming
+ * (run the same function to preview, then apply its result).
+ *
+ * 5S tasks linked to deleted planner entities are kept and unlinked,
+ * never deleted: removing a lane/activity/role must not destroy the
+ * user's improvement tasks.
+ */
+
+export interface DeletionImpact {
+  found: boolean;
+  activitiesRemoved: number;
+  subtasksRemoved: number;
+  flowLinksRemoved: number;
+  roleAssignmentsRemoved: number;
+  subtaskOwnersCleared: number;
+  /** 5S tasks whose source activity/subtask link was cleared. */
+  fiveSTasksUnlinked: number;
+  /** 5S tasks whose owner role was cleared to unassigned. */
+  fiveSOwnersCleared: number;
+}
+
+export interface DeletionResult {
+  workspace: Workspace;
+  impact: DeletionImpact;
+}
+
+const emptyImpact = (): DeletionImpact => ({
+  found: false,
+  activitiesRemoved: 0,
+  subtasksRemoved: 0,
+  flowLinksRemoved: 0,
+  roleAssignmentsRemoved: 0,
+  subtaskOwnersCleared: 0,
+  fiveSTasksUnlinked: 0,
+  fiveSOwnersCleared: 0,
+});
+
+function mapFiveSTasks(
+  fiveS: FiveSState,
+  map: (task: FiveSState["sort"][number]) => FiveSState["sort"][number],
+): FiveSState {
+  return FIVE_S_SECTION_KEYS.reduce<FiveSState>((accumulator, key) => {
+    accumulator[key] = fiveS[key].map(map);
+    return accumulator;
+  }, {} as FiveSState);
+}
+
+/** Unlink 5S tasks sourced from any of the removed activities/subtasks. */
+function unlinkFiveSSources(
+  fiveS: FiveSState,
+  removedActivityIds: Set<string>,
+  removedSubtaskIds: Set<string>,
+  impact: DeletionImpact,
+): FiveSState {
+  if (removedActivityIds.size === 0 && removedSubtaskIds.size === 0) return fiveS;
+  return mapFiveSTasks(fiveS, (task) => {
+    const activityGone =
+      task.sourceActivityId !== undefined && removedActivityIds.has(task.sourceActivityId);
+    const subtaskGone =
+      task.sourceSubtaskId !== undefined && removedSubtaskIds.has(task.sourceSubtaskId);
+    if (!activityGone && !subtaskGone) return task;
+    impact.fiveSTasksUnlinked += 1;
+    return {
+      ...task,
+      sourceActivityId: activityGone ? undefined : task.sourceActivityId,
+      sourceSubtaskId: activityGone || subtaskGone ? undefined : task.sourceSubtaskId,
+    };
+  });
+}
+
+/**
+ * Remove activities by ID, cleaning flow links from survivors and
+ * unlinking 5S tasks sourced from them or their subtasks.
+ */
+function removeActivities(workspace: Workspace, removedIds: Set<string>): DeletionResult {
+  const impact = emptyImpact();
+  const removed = workspace.planner.activities.filter((activity) => removedIds.has(activity.id));
+  impact.found = removed.length > 0;
+  if (!impact.found) return { workspace, impact };
+
+  impact.activitiesRemoved = removed.length;
+  const removedSubtaskIds = new Set(
+    removed.flatMap((activity) => activity.subtasks.map((subtask) => subtask.id)),
+  );
+  impact.subtasksRemoved = removedSubtaskIds.size;
+
+  const activities = workspace.planner.activities
+    .filter((activity) => !removedIds.has(activity.id))
+    .map((activity) => {
+      const flow = activity.flow.filter((targetId) => !removedIds.has(targetId));
+      impact.flowLinksRemoved += activity.flow.length - flow.length;
+      return flow.length === activity.flow.length ? activity : { ...activity, flow };
+    });
+
+  return {
+    workspace: {
+      planner: { ...workspace.planner, activities },
+      fiveS: unlinkFiveSSources(workspace.fiveS, removedIds, removedSubtaskIds, impact),
+    },
+    impact,
+  };
+}
+
+/** Delete a lane and every activity in it, cleaning all relations. */
+export function deleteLane(workspace: Workspace, laneId: string): DeletionResult {
+  if (!workspace.planner.types.some((type) => type.id === laneId)) {
+    return { workspace, impact: emptyImpact() };
+  }
+  const removedIds = new Set(
+    workspace.planner.activities
+      .filter((activity) => activity.typeId === laneId)
+      .map((activity) => activity.id),
+  );
+  const result = removeActivities(workspace, removedIds);
+  return {
+    workspace: {
+      ...result.workspace,
+      planner: {
+        ...result.workspace.planner,
+        types: workspace.planner.types.filter((type) => type.id !== laneId),
+      },
+    },
+    impact: { ...result.impact, found: true },
+  };
+}
+
+/** Delete one activity, cleaning flow links and 5S source references. */
+export function deleteActivity(workspace: Workspace, activityId: string): DeletionResult {
+  return removeActivities(workspace, new Set([activityId]));
+}
+
+/**
+ * Delete a role: unassign it from activities and subtasks, and clear
+ * it as owner of 5S tasks (tasks become unassigned, not deleted).
+ */
+export function deleteRole(workspace: Workspace, roleId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.roles.some((role) => role.id === roleId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+
+  const activities = workspace.planner.activities.map((activity) => {
+    const roles = activity.roles.filter((assignment) => assignment.roleId !== roleId);
+    impact.roleAssignmentsRemoved += activity.roles.length - roles.length;
+    const subtasks = activity.subtasks.map((subtask) => {
+      if (subtask.ownerRoleId !== roleId) return subtask;
+      impact.subtaskOwnersCleared += 1;
+      return { ...subtask, ownerRoleId: null };
+    });
+    return { ...activity, roles, subtasks };
+  });
+
+  const fiveS = mapFiveSTasks(workspace.fiveS, (task) => {
+    if (task.ownerRoleId !== roleId) return task;
+    impact.fiveSOwnersCleared += 1;
+    return { ...task, ownerRoleId: null };
+  });
+
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        roles: workspace.planner.roles.filter((role) => role.id !== roleId),
+        activities,
+      },
+      fiveS,
+    },
+    impact,
+  };
+}
+
+/** Delete a subtask from its activity, unlinking 5S tasks sourced from it. */
+export function deleteSubtask(
+  workspace: Workspace,
+  activityId: string,
+  subtaskId: string,
+): DeletionResult {
+  const impact = emptyImpact();
+  const activity = workspace.planner.activities.find((item) => item.id === activityId);
+  if (!activity?.subtasks.some((subtask) => subtask.id === subtaskId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  impact.subtasksRemoved = 1;
+
+  const activities = workspace.planner.activities.map((item) =>
+    item.id === activityId
+      ? { ...item, subtasks: item.subtasks.filter((subtask) => subtask.id !== subtaskId) }
+      : item,
+  );
+
+  return {
+    workspace: {
+      planner: { ...workspace.planner, activities },
+      fiveS: unlinkFiveSSources(workspace.fiveS, new Set(), new Set([subtaskId]), impact),
+    },
+    impact,
+  };
+}
+
+/**
+ * Unlink 5S tasks sourced from subtasks that no longer exist (e.g.
+ * removed inside the activity editor draft, then saved). Returns the
+ * next 5S state and how many tasks were unlinked.
+ */
+export function unlinkFiveSForRemovedSubtasks(
+  fiveS: FiveSState,
+  removedSubtaskIds: Set<string>,
+): { fiveS: FiveSState; unlinked: number } {
+  const impact = emptyImpact();
+  const next = unlinkFiveSSources(fiveS, new Set(), removedSubtaskIds, impact);
+  return { fiveS: next, unlinked: impact.fiveSTasksUnlinked };
+}

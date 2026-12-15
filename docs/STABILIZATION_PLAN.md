@@ -403,3 +403,11 @@ Startup Operations Intelligence Studio — المشروع المستقبلي: ي
 شروط إنشاء الـ Fork: اكتمال الوظائف الأساسية للمنتج الحالي؛ استقرار Storage وMigration؛ نجاح اختبارات Web وDesktop؛ توثيق Domain Model؛ توثيق Storage Schema؛ عدم وجود P0/P1 Bugs؛ إصدار Stable Release موثق.
 
 القرار النهائي: نصلح ونثبت Startup Operations كمنتج مستقل أولًا، وبعدها نستخدمه كأساس للـ Fork الجديد، من غير ما نحول الريبو الأصلي إلى منتج مختلف أو نحمّله بميزات خارج نطاقه.
+
+---
+
+## Execution Amendment (Abdullah, 2026-12-16 01:19 EET)
+
+"التنفيذ هيتم ب check list واحدة، وكتابة الكود لحد آخره بال technical requirements بتاعتنا، والتدقيق على كتابة الكود بعد كل مرحلة والاختبارات في الآخر"
+
+Execution via ONE checklist; write all code to completion under our Technical Requirements (§6); code-writing audit after EACH phase/milestone; tests at the END (single final verification). Milestone branches/PRs kept, but milestones are not gated on full test suites — per-phase §6 code audit instead, then one comprehensive test/verification pass at the end (unit/integration/E2E/CI/release criteria) before stable release.

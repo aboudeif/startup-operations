@@ -1,10 +1,10 @@
 # Domain Model — Startup Operations
 
 Entities and relations as implemented at v1.0.0 (M0 baseline; see
-`docs/TECHNICAL_BASELINE.md`). Types live in
-`src/features/startup-planner/types.ts` and `five-s-types.ts`. This document
-describes the current model honestly, including where invariants are **not**
-yet enforced — M1 (`docs/STABILIZATION_PLAN.md` Phase 1) adds enforcement.
+`docs/TECHNICAL_BASELINE.md`), with M1 integrity enforcement noted where it
+landed. Types live in `src/features/startup-planner/types.ts` and
+`five-s-types.ts`; storage/recovery rules are in
+`docs/STORAGE_SCHEMA.md`.
 
 ## Workspace
 
@@ -120,29 +120,29 @@ Self-links and duplicate links are stripped by `sanitizeState` on
 load/import and prevented in the editor, but dangling targets (deleted
 activity IDs) survive sanitize (B-04).
 
-## Invariants: intended vs enforced at baseline
+## Invariants: intended vs enforced
 
-| Invariant | Enforced at baseline? | Where |
+| Invariant | Enforced? | Where |
 | --- | --- | --- |
-| IDs unique per entity kind | No (no checks anywhere) | B-04 |
-| Activity → existing lane | Partially: sanitize reassigns dangling `typeId` to first lane; if there are **no** lanes it points at a non-existent default lane ID | `storage.ts:63-66` |
-| Activity → existing roles | No: assignments with unknown `roleId` survive sanitize | `storage.ts:86-100` |
-| Flow → existing activities, no self/duplicate | Self/duplicate stripped; dangling targets kept | `storage.ts:77-85` |
-| Subtask owner → existing role | No | `storage.ts:105-108` |
-| 5S owner/source → existing role/activity/subtask | No (5S sanitize has no planner context) | `5sService.ts:44-75` |
+| IDs unique per entity kind | Yes since M1: duplicates detected and re-IDed on load/import (first keeps the ID) | `integrity.ts` |
+| Activity → existing lane | Yes since M1: dangling `typeId` moves to first lane; with no lanes a "Recovered lane" is created | `integrity.ts` |
+| Activity → existing roles | Yes since M1: unknown/duplicate assignments dropped on load/import | `integrity.ts` |
+| Flow → existing activities, no self/duplicate | Yes since M1: self/duplicate/dangling links dropped | `integrity.ts`, `storage.ts` |
+| Subtask owner → existing role | Yes since M1: unknown owners cleared | `integrity.ts` |
+| 5S owner/source → existing role/activity/subtask | Yes since M1: cross-repair on load/import/restore; unknown owners cleared, dangling sources unlinked | `integrity.ts` |
 | Metric ranges, enum values, non-blank names | Yes, via sanitize + form validation | `validation.ts`, `storage.ts`, `5sService.ts` |
-| Exactly one Accountable per activity | No (Reports flags zero Accountable as a gap) | B-10 |
+| Exactly one Accountable per activity | No (Reports flags zero Accountable as a gap) | B-10, M2 |
 
-## Deletion semantics at baseline
+## Deletion semantics (centralized in M1, `deletions.ts`)
 
-| Delete | Confirm dialog | Relations cleaned | Relations **not** cleaned |
-| --- | --- | --- | --- |
-| Lane | Yes | Activities in the lane removed | Flow links from surviving activities to removed ones; 5S tasks sourced from removed activities/subtasks (B-05) |
-| Activity | Yes | Flow links pointing to it | 5S tasks sourced from it or its subtasks (B-06) |
-| Role | Yes | Activity assignments, subtask owners | 5S task owners (B-07) |
-| Subtask | Yes if titled | — | 5S tasks sourced from it (B-08) |
-| 5S task | Yes | — (leaf) | — |
-| Reset all | Yes | Planner + legacy + 5S keys removed | Theme kept (intentional) |
+| Delete | Confirm dialog | Relations cleaned |
+| --- | --- | --- |
+| Lane | Yes, with impact counts | Activities in the lane removed; flow links from survivors cleaned; sourced 5S tasks kept but unlinked |
+| Activity | Yes, with impact counts | Incoming flow links cleaned; sourced 5S tasks unlinked |
+| Role | Yes, with impact counts | Activity assignments removed; subtask owners and 5S owners cleared |
+| Subtask | Yes if titled, with 5S impact | Sourced 5S tasks unlinked (also when removed via editor draft + save) |
+| 5S task | Yes | — (leaf) |
+| Reset all | Yes | Planner + legacy + 5S keys and backups removed; theme kept (intentional) |
 
-M1 centralizes these operations so every relation above is cleaned and the
-confirmations state what else will be affected.
+While the 5S board is in recovery, planner deletions skip 5S cleanup with
+an explicit warning so the preserved 5S payload is never overwritten.

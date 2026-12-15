@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Activity as ActivityIcon, Layers, Plus, Users2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
 import { BOARD_LAYOUT, DEFAULT_ACTIVITY_METRICS } from "../../../config/app-config";
+import { STRINGS } from "../../../config/i18n-en";
 import { uid } from "../helpers";
 import type { Activity, AppState } from "../types";
 import { ActivityCard } from "./activity-card";
@@ -15,7 +15,7 @@ export function ChainTab({
   onEdit,
 }: {
   state: AppState;
-  update: (p: Partial<AppState>) => void;
+  update: (p: Partial<AppState>, successMessage?: string) => boolean;
   onEdit: (a: Activity) => void;
 }) {
   const [adding, setAdding] = useState<string | null>(null);
@@ -36,10 +36,9 @@ export function ChainTab({
       roles: founderRole ? [{ roleId: founderRole, responsibility: "accountable" }] : [],
       subtasks: [],
     };
-    update({ activities: [...state.activities, activity] });
+    update({ activities: [...state.activities, activity] }, STRINGS.feedback.activityAdded);
     setName("");
     setAdding(null);
-    toast.success("Activity added");
   };
 
   const counts = {

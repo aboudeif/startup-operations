@@ -1,0 +1,131 @@
+# Storage Schema, Migration, and Recovery — Startup Operations
+
+Implemented in M1 (stabilization Phase 1). Code:
+`src/features/startup-planner/envelope.ts` (envelope + classification),
+`storage.ts` (planner), `5sService.ts` (5S), `integrity.ts`
+(validation/repair), `deletions.ts` (centralized deletes). Keys and schema
+versions are centralized in `src/config/app-config.ts`.
+
+## Documents and keys
+
+| Document | Main key | Legacy keys | Backup key |
+| --- | --- | --- | --- |
+| Planner (`AppState`) | `startup-planner-v2` | `value-chain-studio-v1` | `startup-planner-v2-backup` |
+| 5S board (`FiveSState`) | `startup-planner-5s-v1` | — | `startup-planner-5s-v1-backup` |
+| Theme | `startup-planner-theme` | — | — (best-effort) |
+
+## Envelope (schema version 2, current)
+
+Every stored and exported document is wrapped:
+
+```json
+{
+  "schemaVersion": 2,
+  "appVersion": "1.0.0",
+  "exportedAt": "2026-12-16T00:00:00.000Z",
+  "data": { "types": [], "roles": [], "pillars": [], "activities": [] }
+}
+```
+
+- `schemaVersion` — storage format version (`STORAGE_SCHEMA.current`).
+  Bump only together with a migration in the storage layer.
+- `appVersion` — `APP_CONFIG.version` of the writing app (informational).
+- `exportedAt` — ISO timestamp of the write/export.
+- `data` — the document itself (`AppState` or `FiveSState`).
+
+## Schema versions and migration
+
+- **Version 1 (legacy, implicit):** raw document JSON with no envelope,
+  written by v1.0.0 and earlier (planner key, legacy key, 5S key, and old
+  export files). Also accepted as an explicit v1 envelope.
+- **Version 2 (current):** the envelope above. The document shape inside
+  `data` is unchanged from v1, so migration is lossless: load → sanitize →
+  integrity-repair → autosave writes the envelope. The original raw
+  payload is copied to the backup key before the upgrade write.
+- **Newer than current:** classified `unsupported`. The payload is
+  preserved untouched and the recovery flow explains that a newer app
+  wrote it. It is never downgraded or overwritten silently.
+- Import accepts v1 raw, v1 envelope, and v2 envelope planner files.
+  Wrong-shape JSON (parseable but not planner data) is rejected with an
+  error and changes nothing. Before an import replaces current data, the
+  replaced planner is written to the backup slot so it stays restorable.
+
+## Load states — never overwrite on read failure
+
+Each document load returns exactly one of:
+
+| State | Meaning | App behavior |
+| --- | --- | --- |
+| `none` | No payload stored | Start from defaults/empty; autosave on |
+| `valid` | Payload parsed, sanitized, integrity-repaired | Use it; toast if migrated or repaired; autosave on (writes current envelope) |
+| `corrupt` | Unparseable or wrong-shape payload | **Autosave off for that document**; original copied to backup slot; recovery panel shown |
+| `unsupported` | `schemaVersion` newer than this app | Same as corrupt, with an update-the-app message |
+
+The first present key wins (current before legacy): a corrupt current
+payload goes to recovery instead of silently falling back to older legacy
+data. Planner recovery replaces the tabs; 5S recovery replaces the 5S tab
+content (Reports shows 5S as unavailable). While the planner is in
+recovery, 5S cross-references are not repaired against defaults — they may
+be valid against the preserved planner data.
+
+## Recovery flow
+
+For a corrupt/unsupported document the user can:
+
+1. **Restore backup** — parse the backup slot (any schema version this app
+   understands), integrity-repair it (including 5S cross-references), save
+   it as the main document.
+2. **Export damaged data** — download the original raw payload exactly as
+   stored (`startup-planner-corrupt-backup.json` /
+   `5s-corrupt-backup.json`) for safekeeping or support.
+3. **Start fresh** — explicit confirmation; clears the main (and legacy)
+   keys and starts from defaults/empty. The original payload **stays in
+   the backup slot**. Starting the planner fresh keeps 5S tasks but
+   unlinks them from the old planner.
+
+The backup slot is written before migration, integrity repair, import
+replacement, and when corruption is detected — never by routine autosave.
+The explicit full Reset clears main keys, legacy keys, and backups.
+
+## Save failures and quota
+
+Saves return a result instead of throwing. Quota errors
+(`QuotaExceededError` and equivalents) are distinguished from other
+failures. The UI shows an error toast once per failure episode ("storage
+is full — export a backup") and never shows a success toast for a change
+whose save failed: mutations persist first, then report success.
+
+## Referential integrity
+
+`validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:
+duplicate lane/role/activity/subtask/5S-task IDs and pillars (first keeps
+the ID, later duplicates get fresh IDs — entities are never dropped);
+activities in missing lanes (moved to the first lane, or a "Recovered
+lane" is created when no lanes exist); role assignments to missing roles
+or duplicated per activity (dropped); self/duplicate/dangling flow links
+(dropped); subtask owners pointing at missing roles (cleared); 5S owners
+pointing at missing roles (cleared) and 5S source activity/subtask
+references that dangle or mismatch (unlinked, task kept; a source subtask
+without a source activity is re-linked to its activity). Applied on load
+(planner, 5S, and cross-repair when both load), on import, and on backup
+restore. Repairs are counted and surfaced to the user; the pre-repair
+original is preserved in the backup slot.
+
+## Centralized deletion rules
+
+All deletes go through `deletions.ts` and return an impact report used to
+warn before confirming:
+
+- **Delete lane** — removes the lane and its activities; flow links from
+  surviving activities are cleaned; 5S tasks sourced from removed
+  activities/subtasks are kept but unlinked.
+- **Delete activity** — cleans incoming flow links; unlinks sourced 5S
+  tasks.
+- **Delete role** — unassigns the role from activities, clears subtask
+  owners, clears 5S task owners (unassigned).
+- **Delete subtask** — unlinks 5S tasks sourced from it (including
+  subtasks removed in the editor draft and then saved).
+
+While the 5S board is in recovery, planner deletions proceed but 5S
+cleanup is skipped with an explicit warning, so the preserved 5S payload
+is never overwritten.

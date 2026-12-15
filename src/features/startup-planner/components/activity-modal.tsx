@@ -32,6 +32,8 @@ import {
 } from "../constants";
 import { METRIC_LIMITS } from "../../../config/app-config";
 import { STRINGS } from "../../../config/i18n-en";
+import { deleteActivity, deleteSubtask } from "../deletions";
+import type { FiveSState } from "../five-s-types";
 import { uid } from "../helpers";
 import { hasValidationErrors, validateActivity } from "../validation";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -48,12 +50,16 @@ import type {
 export function ActivityModal({
   activity,
   state,
+  fiveSState,
+  fiveSUnavailable,
   onClose,
   onSave,
   onDelete,
 }: {
   activity: Activity;
   state: AppState;
+  fiveSState: FiveSState;
+  fiveSUnavailable: boolean;
   onClose: () => void;
   onSave: (a: Activity) => void;
   onDelete: (id: string) => void;
@@ -64,6 +70,12 @@ export function ActivityModal({
   const errors = validateActivity(a);
   const saveBlocked = hasValidationErrors(errors);
   const pendingSubtask = a.subtasks.find((subtask) => subtask.id === pendingSubtaskId);
+  // Preview centralized deletions so the warnings state the full impact,
+  // including linked 5S tasks that will be kept but unlinked.
+  const activityImpact = deleteActivity({ planner: state, fiveS: fiveSState }, a.id).impact;
+  const subtaskImpact = pendingSubtaskId
+    ? deleteSubtask({ planner: state, fiveS: fiveSState }, a.id, pendingSubtaskId).impact
+    : null;
 
   const toggleWaste = (waste: WasteKey) =>
     setA((current) => ({
@@ -535,7 +547,18 @@ export function ActivityModal({
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
         title={STRINGS.deleteActivity.title}
-        description={STRINGS.deleteActivity.description(a.name.trim() || "This activity")}
+        description={[
+          STRINGS.deleteActivity.description(a.name.trim() || "This activity"),
+          activityImpact.subtasksRemoved > 0 &&
+            STRINGS.deletionImpact.subtasksRemoved(activityImpact.subtasksRemoved),
+          activityImpact.flowLinksRemoved > 0 &&
+            STRINGS.deletionImpact.flowLinksRemoved(activityImpact.flowLinksRemoved),
+          activityImpact.fiveSTasksUnlinked > 0 &&
+            STRINGS.deletionImpact.fiveSTasksUnlinked(activityImpact.fiveSTasksUnlinked),
+          fiveSUnavailable && STRINGS.deletionImpact.fiveSUnavailable,
+        ]
+          .filter((line): line is string => Boolean(line))
+          .join(" ")}
         confirmLabel={STRINGS.deleteActivity.confirm}
         cancelLabel={STRINGS.deleteActivity.cancel}
         onConfirm={() => onDelete(a.id)}
@@ -544,7 +567,15 @@ export function ActivityModal({
         open={pendingSubtaskId !== null}
         onOpenChange={(open) => !open && setPendingSubtaskId(null)}
         title={STRINGS.deleteSubtask.title}
-        description={STRINGS.deleteSubtask.description(pendingSubtask?.title.trim() ?? "")}
+        description={[
+          STRINGS.deleteSubtask.description(pendingSubtask?.title.trim() ?? ""),
+          subtaskImpact && subtaskImpact.fiveSTasksUnlinked > 0
+            ? STRINGS.deletionImpact.fiveSTasksUnlinked(subtaskImpact.fiveSTasksUnlinked)
+            : null,
+          fiveSUnavailable ? STRINGS.deletionImpact.fiveSUnavailable : null,
+        ]
+          .filter((line): line is string => Boolean(line))
+          .join(" ")}
         confirmLabel={STRINGS.deleteSubtask.confirm}
         cancelLabel={STRINGS.deleteSubtask.cancel}
         onConfirm={() => {
