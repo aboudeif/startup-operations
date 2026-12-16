@@ -6,6 +6,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-16
+
+Release F of `docs/MASTER_ROADMAP.md` (M18–M19). Minor bump: two new
+modules (live roadmap, unified calendar) with additive storage
+schemas v12–v13; existing data migrates automatically.
+
+### Added
+
+- M18 Live Roadmap & Business Alignment (storage schema v12):
+  initiatives, milestones, and expected outcomes linking strategic
+  objectives, product pillars, products, activities, tasks
+  (`task.roadmapItemId`), and improvement actions. Progress and
+  status are derived live from the linked records by the
+  user-chosen measurement rule (weighted/tasks/activities/
+  improvements/outcomes/manual-explicit); timeline, dependencies,
+  planned-vs-actual variance, objective rollups, and M17 audit
+  history per item. Links only — no copied state.
+  See `docs/ROADMAP_MODEL.md`.
+- M19 Unified Operational Calendar (storage schema v13): monthly/
+  weekly/daily/agenda/timeline views over every module's source
+  dates (tasks, executions/handoffs, activity execution/review,
+  improvements, 5S, routines, contacts, roadmap, SOP reviews,
+  startup) plus standalone events (meetings, handoffs, launches,
+  performance reviews, startup events) with multi-links. Create
+  event/task from the calendar, drag-drop rescheduling edits the
+  source record, open original, overdue/upcoming, recurrence,
+  local reminders, IANA time zones, module/role/contact filters,
+  and `.ics` export as external-calendar readiness (no Google/
+  Outlook dependency). See `docs/CALENDAR_MODEL.md`.
+
 ## [1.5.0] - 2026-12-16
 
 Release E of `docs/MASTER_ROADMAP.md` (M16–M17). Minor bump: two new
