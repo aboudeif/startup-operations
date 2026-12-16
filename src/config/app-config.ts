@@ -13,7 +13,7 @@ export const APP_CONFIG = {
   name: "Startup Planner",
   /** Repository / desktop product name. */
   productName: "Startup Operations",
-  version: "1.1.0",
+  version: "1.1.1",
   author: "Abdallah Aboudeif",
   description:
     "Startup Planner helps solo founders design operations, assign roles, manage responsibilities, and transfer how the business runs.",
@@ -43,6 +43,35 @@ export const STORAGE_KEYS = {
    */
   plannerBackup: "startup-planner-v2-backup",
   fiveSBackup: "startup-planner-5s-v1-backup",
+  /**
+   * Workspace-restore transaction keys (B-28, docs/BACKUP_RESTORE.md).
+   * A restore stages the incoming documents, snapshots the exact prior
+   * raw payloads for rollback, and records a manifest before it touches
+   * a main key, so a failure or crash mid-restore can roll back (or be
+   * recovered on next load) instead of leaving a half-restored
+   * workspace. All of these are removed when the restore commits or
+   * rolls back; their presence at load means a restore was interrupted.
+   */
+  restoreManifest: "startup-planner-restore-manifest",
+  restoreStagingPlanner: "startup-planner-restore-staging-planner",
+  restoreStagingFiveS: "startup-planner-restore-staging-5s",
+  restoreRollbackPlanner: "startup-planner-restore-rollback-planner",
+  restoreRollbackFiveS: "startup-planner-restore-rollback-5s",
+  restoreRollbackPlannerBackup: "startup-planner-restore-rollback-planner-backup",
+  restoreRollbackFiveSBackup: "startup-planner-restore-rollback-5s-backup",
+} as const;
+
+/**
+ * The documents that must both be persisted before the UI may claim
+ * "Saved" (B-29). Theme is a best-effort preference, not a document.
+ */
+export const REQUIRED_DOCUMENTS = ["planner", "fiveS"] as const;
+export type RequiredDocument = (typeof REQUIRED_DOCUMENTS)[number];
+
+/** Restore-transaction manifest format (B-28). */
+export const WORKSPACE_RESTORE = {
+  kind: "startup-operations-restore-transaction",
+  manifestVersion: 1,
 } as const;
 
 /**
@@ -218,20 +247,48 @@ export const BOARD_LAYOUT = {
 export const DEFAULT_LANE_COLOR = "#6366f1";
 
 /**
- * Flow-map viewport behaviour (M4). Scale 1 = natural size; fit-to-screen
- * never zooms past `maxScale`, and button/wheel/pinch zoom is clamped to
- * [minScale, maxScale]. `fitPaddingPx` is breathing room around the map
- * when fitting; `edgeLaneSpacingPx` separates parallel/reciprocal edges
- * so connections do not draw on top of each other.
+ * Flow-map viewport behaviour (M4, M10-A). Scale 1 = natural size.
+ * Reset View returns to `defaultScale` anchored at the start of the
+ * graph; Fit to Screen instead scales (never past `maxScale`, and
+ * below `minScale` when a narrow screen needs it) so the whole graph
+ * is visible, centered. Button/wheel/pinch zoom is clamped to
+ * [minScale, maxScale] and never snaps back up from a smaller fit.
+ * Plain wheel scrolls the page; only Ctrl/Cmd + wheel (which is also
+ * how browsers report trackpad pinch) zooms the map.
+ * `fitPaddingPx` is breathing room around the map when fitting/reset;
+ * `edgeLaneSpacingPx` separates parallel/reciprocal edges so
+ * connections do not draw on top of each other.
  */
 export const FLOW_MAP = {
   minScale: 0.25,
   maxScale: 2.5,
+  /** Scale Reset View returns to (100% = natural size). */
+  defaultScale: 1,
   zoomStepFactor: 1.25,
+  /**
+   * Ctrl/Cmd + wheel sensitivity: zoom factor is
+   * exp(-deltaY * sensitivity), clamped to one zoom step per event,
+   * so a mouse notch and a trackpad pinch both feel gradual.
+   */
+  wheelZoomSensitivity: 0.0015,
   fitPaddingPx: 16,
   edgeLaneSpacingPx: 14,
   /** Viewport height (px) of the map canvas before fit is applied. */
   viewportHeightPx: 520,
+  /** The map never takes more than this share of the viewport height. */
+  viewportMaxHeightVh: 70,
+  /** Pointer travel (px) before a press counts as a pan, not a click. */
+  dragThresholdPx: 4,
+  /** Arrow-key pan distance (px) when the map itself has focus. */
+  keyboardPanStepPx: 48,
+  /** Panning keeps at least this much of the graph inside the map. */
+  minVisiblePx: 80,
+  /** Selected-node details panel inside the map. */
+  detailPanelMaxWidthPx: 320,
+  detailPanelInsetPx: 12,
+  /** Opacity of nodes/edges unrelated to the active node. */
+  dimmedNodeOpacity: 0.35,
+  dimmedEdgeOpacity: 0.12,
 } as const;
 
 /**
@@ -244,4 +301,29 @@ export const FIVE_S_REPORT = {
   trendWeeks: 8,
   /** Overdue tasks listed by name in summaries before "+N more". */
   overdueListLimit: 5,
+} as const;
+
+/**
+ * 5S board layout (M10-B). A section's task list scrolls internally
+ * past this height instead of stretching its column (and, through the
+ * board grid, every other column) to the longest list. The cap keeps
+ * roughly a screenful of compact task cards visible per section.
+ */
+export const FIVE_S_LAYOUT = {
+  taskListMaxHeightPx: 512,
+} as const;
+
+/**
+ * External links (LinkedIn, feedback form, any future outbound anchor).
+ * On the web they are ordinary `target="_blank"` anchors; inside the
+ * Tauri desktop shell the click is intercepted and handed to
+ * tauri-plugin-opener so the URL opens in the default browser
+ * (src/lib/external-links.ts). Only these protocols may leave the app —
+ * this mirrors the `opener:allow-default-urls` capability scope in
+ * src-tauri/capabilities/default.json; keep the two in sync.
+ */
+export const EXTERNAL_LINKS = {
+  protocols: ["https:", "http:", "mailto:", "tel:"],
+  /** tauri-plugin-opener command invoked through the Tauri IPC bridge. */
+  openerCommand: "plugin:opener|open_url",
 } as const;

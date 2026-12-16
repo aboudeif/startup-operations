@@ -234,13 +234,42 @@ export function loadPlannerBackup(
 export function clearPlannerStorage(
   storage: StorageLike | null = defaultStorage(),
   options: { includeBackup?: boolean } = {},
-): void {
-  if (!storage) return;
-  try {
-    storage.removeItem(STORAGE_KEY);
-    for (const legacyKey of LEGACY_STORAGE_KEYS) storage.removeItem(legacyKey);
-    if (options.includeBackup) storage.removeItem(STORAGE_KEYS.plannerBackup);
-  } catch {
-    // Removal is best-effort; the next save overwrites the main key.
+): boolean {
+  if (!storage) return false;
+  let cleared = true;
+  const keys = [
+    STORAGE_KEY,
+    ...LEGACY_STORAGE_KEYS,
+    ...(options.includeBackup ? [STORAGE_KEYS.plannerBackup] : []),
+  ];
+  for (const key of keys) {
+    try {
+      storage.removeItem(key);
+      if (storage.getItem(key) !== null) cleared = false;
+    } catch {
+      // Report, never claim a reset removed data it could not remove.
+      cleared = false;
+    }
   }
+  return cleared;
+}
+
+/**
+ * Remove only the legacy planner keys, after a replacement document
+ * has been saved to the main key (recovery "start fresh", B-27: the
+ * original is overwritten by the verified save, never cleared first
+ * into a gap where a failed save would lose it).
+ */
+export function clearLegacyPlannerStorage(storage: StorageLike | null = defaultStorage()): boolean {
+  if (!storage) return false;
+  let cleared = true;
+  for (const key of LEGACY_STORAGE_KEYS) {
+    try {
+      storage.removeItem(key);
+      if (storage.getItem(key) !== null) cleared = false;
+    } catch {
+      cleared = false;
+    }
+  }
+  return cleared;
 }

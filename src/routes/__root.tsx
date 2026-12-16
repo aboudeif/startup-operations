@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
 import { APP_CONFIG } from "../config/app-config";
 import { STRINGS } from "../config/i18n-en";
+import { installExternalLinkHandler } from "../lib/external-links";
 import appCss from "../styles.css?url";
 
 const appDescription = APP_CONFIG.description;
@@ -70,5 +72,8 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  // Desktop only: route external anchors (LinkedIn, feedback form) to
+  // the default browser via tauri-plugin-opener. No-op on the web.
+  useEffect(() => installExternalLinkHandler(), []);
   return <Outlet />;
 }

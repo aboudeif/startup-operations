@@ -6,6 +6,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-16
+
+M10 Stabilization & Regression Recovery (Release A of
+`docs/MASTER_ROADMAP.md`).
+
+### Fixed
+
+- Flow Map: plain wheel scrolls the page (Ctrl/⌘+wheel zooms), Reset
+  View separated from Fit to Screen, selected-node details inside the
+  map, empty-space click deselects, map moved to the top of the
+  operations page under the global indicators.
+- 5S UI regression vs the 2026-04-27 reference: board restored under
+  the summary, columns no longer stretch to the longest list, task
+  lists scroll internally, creation options collapsed, compact task
+  cards, drag & drop state cleanup and drop-target highlight.
+- Desktop: external links (LinkedIn/feedback) open in the default
+  browser via tauri-plugin-opener; Windows ICO regenerated with
+  classic DIB entries and explicit NSIS installer/uninstaller icons.
+- B-26 React hydration mismatch #418 root-cause fixed (full prerender
+  instead of masked SPA shell). B-27 backup preservation failures can
+  no longer overwrite the original. B-28 workspace restore is
+  transaction-like (staging + manifest + rollback). B-29 save status
+  is per-document and never claims Saved after a failed document save.
+
 ## [1.1.0] - 2026-12-16
 
 Stable release completing the Master Stabilization & Development Plan

@@ -365,6 +365,33 @@ export function FiveSTab({
         </Card>
       </div>
 
+      {/* Board directly under flow/summary, as in the reference layout;
+          relationship + report cards follow it. Columns size to their
+          own content (items-start) and long lists scroll internally,
+          so one long section cannot stretch the whole row. */}
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-5">
+        {SECTION_META.map((section) => (
+          <SectionCard
+            key={section.key}
+            section={section}
+            tasks={state[section.key]}
+            roles={plannerState.roles}
+            activityOptions={activityOptions}
+            sourceLabels={sourceLabels}
+            onAdd={(activityId, defaults) => addTask(section.key, activityId, defaults)}
+            onAddFreeText={(title, defaults) => addFreeTextTask(section.key, title, defaults)}
+            onToggle={(taskId, completed) => toggleTask(section.key, taskId, completed)}
+            onUpdate={(taskId, patch) => updateTask(section.key, taskId, patch)}
+            onDelete={(taskId) => deleteTask(section.key, taskId)}
+            onDragStart={(taskId) => setDragging({ taskId, section: section.key })}
+            onDragEnd={() => setDragging(null)}
+            isDropTargetEnabled={dragging !== null && dragging.section !== section.key}
+            onDropTask={() => handleDrop(section.key)}
+            onMove={(taskId, to) => moveTask(section.key, taskId, to)}
+          />
+        ))}
+      </div>
+
       <div className="rounded-2xl border border-border bg-muted/20 p-4">
         <p className="text-sm font-semibold">{STRINGS.fiveS.relationshipTitle}</p>
         <p className="mt-1 text-xs text-muted-foreground">{STRINGS.fiveS.relationship}</p>
@@ -482,27 +509,6 @@ export function FiveSTab({
             )}
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {SECTION_META.map((section) => (
-          <SectionCard
-            key={section.key}
-            section={section}
-            tasks={state[section.key]}
-            roles={plannerState.roles}
-            activityOptions={activityOptions}
-            sourceLabels={sourceLabels}
-            onAdd={(activityId, defaults) => addTask(section.key, activityId, defaults)}
-            onAddFreeText={(title, defaults) => addFreeTextTask(section.key, title, defaults)}
-            onToggle={(taskId, completed) => toggleTask(section.key, taskId, completed)}
-            onUpdate={(taskId, patch) => updateTask(section.key, taskId, patch)}
-            onDelete={(taskId) => deleteTask(section.key, taskId)}
-            onDragStart={(taskId) => setDragging({ taskId, section: section.key })}
-            onDropTask={() => handleDrop(section.key)}
-            onMove={(taskId, to) => moveTask(section.key, taskId, to)}
-          />
-        ))}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
+  "description": "Capability for the main window. The only Tauri API the frontend uses is tauri-plugin-opener's open_url, so external links (LinkedIn, feedback form) open in the default browser instead of dying in the webview; state lives in webview localStorage and import/export uses browser file APIs. allow-default-urls scopes open_url to http(s)://, mailto: and tel: URLs only (mirrors EXTERNAL_LINKS.protocols in src/config/app-config.ts); open-path and reveal-item-in-dir are deliberately not granted.",
   "identifier": "default",
-  "description": "Capability for the main window. The frontend uses no Tauri APIs (no @tauri-apps/api dependency): state lives in webview localStorage and import/export uses browser file APIs, so no permissions are granted.",
-  "windows": ["main"],
-  "permissions": []
+  "permissions": ["opener:allow-open-url", "opener:allow-default-urls"],
+  "windows": ["main"]
 }

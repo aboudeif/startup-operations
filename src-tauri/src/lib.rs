@@ -5,6 +5,11 @@
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Opens external links (LinkedIn, feedback form) in the user's
+        // default browser; the frontend intercepts external anchors and
+        // invokes `plugin:opener|open_url` (src/lib/external-links.ts),
+        // scoped by src-tauri/capabilities/default.json.
+        .plugin(tauri_plugin_opener::init())
         .run(tauri::generate_context!())
         .expect("error while running Startup Operations");
 }

@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { STORAGE_KEYS, addActivity, envelope, goToTab, gotoApp, seedStorage } from "./helpers";
+import {
+  STORAGE_KEYS,
+  addActivity,
+  envelope,
+  goToTab,
+  gotoApp,
+  seedStorage,
+  activityCard,
+} from "./helpers";
 
 /**
  * M8 E2E scenario 10 + corrupted-storage recovery UI (plan Phase 8):
@@ -31,7 +39,7 @@ test("10. exports a workspace backup and restores it after a reset", async ({ pa
   await goToTab(page, "Planner");
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await page.getByRole("button", { name: "Reset everything" }).click();
-  await expect(page.getByRole("button", { name: /^Fulfil order/ })).toBeHidden();
+  await expect(activityCard(page, "Fulfil order")).toBeHidden();
 
   // Restore from the downloaded file: summary first, then confirm.
   await goToTab(page, "Setup");
@@ -42,7 +50,7 @@ test("10. exports a workspace backup and restores it after a reset", async ({ pa
   await expect(page.getByText(/1 activities/)).toBeVisible();
   await page.getByRole("button", { name: "Restore backup", exact: true }).click();
 
-  await expect(page.getByRole("button", { name: /^Fulfil order/ })).toBeVisible();
+  await expect(activityCard(page, "Fulfil order")).toBeVisible();
   await goToTab(page, "5S Management");
   await expect(page.getByText("Clear the bench")).toBeVisible();
 });
@@ -99,9 +107,9 @@ test("corrupted storage shows the recovery panel and restores the good backup", 
   await expect(restore).toBeEnabled();
   await restore.click();
 
-  await expect(page.getByRole("button", { name: /^Kept activity/ })).toBeVisible();
+  await expect(activityCard(page, "Kept activity")).toBeVisible();
   // The damaged payload was not silently replaced before the choice,
   // and the restored workspace now persists across reload.
   await page.reload();
-  await expect(page.getByRole("button", { name: /^Kept activity/ })).toBeVisible();
+  await expect(activityCard(page, "Kept activity")).toBeVisible();
 });

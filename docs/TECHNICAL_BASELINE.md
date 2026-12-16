@@ -22,7 +22,7 @@ finding was resolved.
   `scripts/prepare-desktop.mjs`). CSP is `null` in `tauri.conf.json`
   (see bug register B-14).
 - Web deployment config (do not break): `vercel.json` rewrites everything to
-  `dist/client/_shell.html`; `wrangler.jsonc` exists for the Cloudflare
+  `dist/client/index.html` (single route prerendered in full, B-26); `wrangler.jsonc` exists for the Cloudflare
   toolchain. Live site: https://startup.opensaashub.com/.
 - Central config per Technical Requirements §6: `src/config/app-config.ts`
   (app metadata, storage keys, export filenames, metric limits, bottleneck
@@ -86,7 +86,7 @@ state wholesale (`:121-133`). 5S export downloads the sanitized board
 
 - `.github/workflows/ci.yml` — on push to `main` and on pull requests,
   `contents: read`, Node 22, `npm ci`, then typecheck, lint, unit tests,
-  web build (+ asserts `dist/client/_shell.html` exists), desktop bundle
+  web build (+ asserts `dist/client/index.html` exists), desktop bundle
   build (+ asserts `dist/client/index.html` references `/assets/`).
   Gaps: no E2E, no accessibility checks, no dependency audit, no Tauri
   native compile (frontend bundle only), lint warnings do not fail.
@@ -103,7 +103,7 @@ state wholesale (`:121-133`). 5S export downloads the sanitized board
 | Unit tests | `npm test` | **16 passed** at baseline (3 files: `storage.test.ts` 5, `5sService.test.ts` 7, `flow-geometry.test.ts` 4); 20 passed after adding the fixture test in M0 |
 | Typecheck | `npm run typecheck` | Pass, no errors |
 | Lint | `npm run lint` | Pass with 7 warnings (0 errors), all `react-refresh/only-export-components` in shadcn UI files and `src/router.tsx` |
-| Web build | `npm run build` | Pass; `dist/client/_shell.html` emitted (3.0 kB shell); chunk-size/unused-import warnings from TanStack server code only |
+| Web build | `npm run build` | Pass; `dist/client/index.html` emitted (route prerendered in full, B-26); chunk-size/unused-import warnings from TanStack server code only |
 | Desktop bundle build | `npm run build:desktop` | Pass; `dist/client/index.html` emitted and references bundled `/assets/` |
 | Tauri native build | `npm run desktop:build` | **Not run** — this VM is Linux without the WebKitGTK/Tauri system toolchain; native installers are verified by `release.yml` on tag builds and by Abdullah's real-device test |
 | Manual desktop/mobile test | — | **Not done in M0** (no browser/device in this environment); remains a human check before release (plan Phase 0/10) |
