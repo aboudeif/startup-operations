@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- E2E & quality engineering (M8, the single final verification pass):
+  unit coverage filled per area (storage, migration v1–v5, validation,
+  domain/RACI, flow relationships, bottleneck engine, handoff
+  readiness, 5S, reports calculations), seven cross-module integration
+  scenarios, and a Playwright E2E suite against the desktop SPA bundle
+  covering workspace creation, lanes, activities, RACI, subtasks,
+  linking, reports, 5S creation/moves, backup export + restore,
+  corrupted-storage recovery, and a mobile-viewport smoke test.
+  Accessibility is checked with axe-core (zero critical/serious
+  violations on every tab and the activity editor). CI gains E2E +
+  accessibility and dependency-audit jobs (`npm audit`, failing on
+  high/critical); integration and migration tests are named steps.
+  See `docs/TESTING.md`.
+
 - Storage & desktop reliability (M7): all persistence now goes through
   a storage service abstraction (load/save/import/export/backup/
   restore/migrate) — components no longer touch localStorage directly.
@@ -103,6 +117,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with integrity tests.
 
 ### Fixed
+
+- Recovery: a corrupt stored payload no longer overwrites an existing
+  restorable backup, so "Restore backup" in the recovery panel works
+  when a backup exists (B-20); restoring a workspace backup during
+  recovery now preserves the damaged payload instead of the in-memory
+  defaults (B-21). Accessibility defects found by axe-core — toast/badge/
+  destructive text contrast below WCAG AA and activity-card
+  label-in-name — are fixed (B-22). See `docs/BUG_REGISTER.md`.
 
 - Data integrity and recovery (M1): stored/exported data now uses a
   versioned envelope (`schemaVersion`/`appVersion`/`exportedAt`/`data`)

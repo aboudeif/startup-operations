@@ -123,7 +123,7 @@ export function TaskItem({
         task.completed && "border-[--success]/30 bg-[--success]/8",
       )}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <button
           type="button"
           className="mt-0.5 flex min-h-10 min-w-8 cursor-grab items-start justify-center text-muted-foreground transition hover:text-foreground"
@@ -139,7 +139,7 @@ export function TaskItem({
           className={cn(task.completed && "border-[--success] data-[state=checked]:bg-[--success]")}
         />
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-28">
           {isEditing ? (
             <div className="space-y-2">
               <div className="flex items-center gap-2">

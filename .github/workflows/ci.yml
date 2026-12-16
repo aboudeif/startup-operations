@@ -21,7 +21,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      # Unit suite: domain, storage, migration (v1-v5), validation,
+      # RACI, flow, bottleneck, handoff, 5S, reports (docs/TESTING.md).
+      - name: Unit tests (incl. migration tests)
+        run: npm test
+      # The seven cross-module integration scenarios + migration
+      # tests, named separately so a failure is attributable.
+      - name: Integration + migration tests
+        run: npm run test:integration
       - name: Web build (static SPA shell)
         run: npm run build
       - name: Web entry must exist
@@ -32,3 +39,48 @@ jobs:
         run: |
           test -f dist/client/index.html
           grep -q '/assets/' dist/client/index.html
+
+  e2e:
+    name: E2E + accessibility (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      # Builds the desktop SPA bundle and serves it headlessly
+      # (playwright.config.ts webServer). Includes the axe-core
+      # accessibility scans and the mobile-viewport smoke test.
+      - name: Playwright E2E + axe accessibility
+        run: npm run test:e2e
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Full report for the record (never hidden)…
+      - name: npm audit report
+        run: npm audit || true
+      # …but high/critical findings fail the build so they are fixed
+      # or explicitly triaged, not silently shipped.
+      - name: Fail on high/critical vulnerabilities
+        run: npm audit --audit-level=high

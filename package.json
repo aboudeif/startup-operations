@@ -26,7 +26,9 @@
     "build:desktop": "cross-env DESKTOP_BUILD=1 vite build && node scripts/prepare-desktop.mjs",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:integration": "vitest run src/features/startup-planner/integration.test.ts src/features/startup-planner/migration.test.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",
@@ -84,8 +86,10 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "^1.4.0",
+    "@playwright/test": "1.65.1",
     "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.0",

@@ -326,7 +326,6 @@ export function SetupTab({
                     key={pillar.label}
                     type="button"
                     aria-pressed={on}
-                    aria-label={STRINGS.setup.pillarToggle(pillar.label)}
                     onClick={() => togglePillar(pillar.label)}
                     className={cn(
                       "group relative min-h-11 overflow-hidden rounded-xl border p-3 text-left transition-all",

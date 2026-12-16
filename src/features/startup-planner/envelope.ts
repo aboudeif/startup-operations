@@ -231,12 +231,28 @@ export function loadStoredDocument<TState>(options: {
 
     const parsed = parse(raw);
     if (parsed.status !== "valid") {
+      // Preserve the damaged payload in the backup slot ONLY when the
+      // slot is empty (or already holds it). Overwriting an existing
+      // backup would destroy the very copy the recovery flow offers to
+      // restore, making "Restore backup" unreachable (B-20, M8). The
+      // damaged payload itself stays in the main key — autosave is
+      // disabled during recovery — and can be exported from there.
+      let existingBackup: string | null = null;
+      try {
+        existingBackup = storage.getItem(backupKey);
+      } catch {
+        existingBackup = null;
+      }
+      const backupPreserved =
+        existingBackup === null || existingBackup === raw
+          ? preserveRawBackup(storage, backupKey, raw)
+          : false;
       return {
         status: parsed.status,
         raw,
         sourceKey,
         schemaVersion: parsed.status === "unsupported" ? parsed.schemaVersion : undefined,
-        backupPreserved: preserveRawBackup(storage, backupKey, raw),
+        backupPreserved,
       };
     }
 

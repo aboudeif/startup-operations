@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Maximize, Minus, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FLOW_MAP } from "../../../config/app-config";
@@ -30,7 +30,7 @@ const clampScale = (scale: number) =>
 function edgeClass(link: FlowLink, activeId: string | null): string {
   if (activeId && link.toId === activeId) return "text-[--success]";
   if (activeId && link.fromId === activeId) return "text-primary";
-  if (link.kind === "back-link") return "text-amber-600 dark:text-amber-400";
+  if (link.kind === "back-link") return "text-amber-700 dark:text-amber-400";
   if (link.kind === "same-lane") return "text-violet-600 dark:text-violet-400";
   return "text-primary";
 }
@@ -59,6 +59,7 @@ export function FlowMap({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [viewport, setViewport] = useState<Viewport>({ scale: 1, x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
+  const descIdPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const nodeRefs = useRef(new Map<string, SVGGElement>());
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const dragMoved = useRef(false);
@@ -290,7 +291,7 @@ export function FlowMap({
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
         <span>— {STRINGS.flow.legendDownstream}</span>
-        <span className="text-amber-600 dark:text-amber-400">
+        <span className="text-amber-700 dark:text-amber-400">
           - - {STRINGS.flow.legendBackLink}
         </span>
         <span className="text-violet-600 dark:text-violet-400">
@@ -454,12 +455,9 @@ export function FlowMap({
                   tabIndex={0}
                   role="button"
                   aria-pressed={selectedId === activity.id}
-                  aria-label={STRINGS.flow.nodeLabel(
-                    activity.name,
-                    type?.name ?? STRINGS.flow.unassignedLane,
-                    incomingCount,
-                    outgoingCount,
-                  )}
+                  // Accessible name = visible node text (label-in-name);
+                  // lane/counts/instructions go in the description.
+                  aria-describedby={`${descIdPrefix}-${activity.id}`}
                   onMouseEnter={() => setHoveredId(activity.id)}
                   onMouseLeave={() =>
                     setHoveredId((current) => (current === activity.id ? null : current))
@@ -475,6 +473,13 @@ export function FlowMap({
                   onKeyDown={(event) => onNodeKeyDown(event, activity)}
                 >
                   <title>{activity.name}</title>
+                  <desc id={`${descIdPrefix}-${activity.id}`}>
+                    {STRINGS.flow.nodeLabel(
+                      type?.name ?? STRINGS.flow.unassignedLane,
+                      incomingCount,
+                      outgoingCount,
+                    )}
+                  </desc>
                   <rect
                     width={FLOW_LAYOUT.nodeWidth}
                     height={FLOW_LAYOUT.nodeHeight}

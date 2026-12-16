@@ -149,7 +149,10 @@ export function SectionCard({
 
           <div className="flex items-center gap-2">
             <Select value={selectedActivityId} onValueChange={setSelectedActivityId}>
-              <SelectTrigger className="min-h-11 bg-background/80">
+              <SelectTrigger
+                className="min-h-11 bg-background/80"
+                aria-label={STRINGS.fiveS.chooseActivityIn(section.title)}
+              >
                 <SelectValue placeholder={STRINGS.fiveS.chooseActivity} />
               </SelectTrigger>
               <SelectContent>

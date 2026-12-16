@@ -27,7 +27,9 @@ export function ActivityCard({
     <button
       type="button"
       onClick={onClick}
-      aria-label={STRINGS.planner.openActivity(activity.name, w.label)}
+      // No aria-label: the accessible name is the card's visible text
+      // (name, owner, status, metrics), satisfying label-in-name for
+      // voice control (axe label-content-name-mismatch, M8).
       className={cn(
         "group flex min-h-11 flex-col gap-2 rounded-2xl border border-border/80 bg-card p-3 text-left transition-all",
         "hover:-translate-y-0.5 hover:border-primary/25 hover:bg-accent/30 hover:shadow-[var(--shadow-soft)]",
@@ -68,7 +70,7 @@ export function ActivityCard({
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        <Badge variant="secondary" className="border-0 bg-primary/12 text-[10px] text-primary">
+        <Badge variant="secondary" className="border-0 bg-primary/12 text-[10px] text-foreground">
           {STRINGS.planner.rolesCount(activity.roles.length)}
         </Badge>
         <Badge
