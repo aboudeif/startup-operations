@@ -10,6 +10,13 @@ import { addActivity, goToTab, gotoApp, openActivity } from "./helpers";
  */
 
 async function expectNoSeriousViolations(page: Page, surface: string): Promise<void> {
+  // Toasts fade in/out; axe would measure the translucent mid-fade
+  // colours, not the settled ones a user reads. Wait them out.
+  await page
+    .waitForFunction(() => document.querySelectorAll("[data-sonner-toast]").length === 0, null, {
+      timeout: 10_000,
+    })
+    .catch(() => undefined);
   // @axe-core/playwright bundles its own playwright-core types, which
   // are nominally incompatible with @playwright/test's Page; the
   // runtime API is identical.
