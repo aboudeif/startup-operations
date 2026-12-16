@@ -1,6 +1,6 @@
 {
   "name": "startup-operations",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Startup Operations (Startup Planner) — a value chain management tool for startup planning: analyze activities linked to roles, find bottlenecks, map the operations flow, and run 5S management. Data stays on your device.",
   "license": "Apache-2.0",
   "author": "Abdallah Aboudeif",

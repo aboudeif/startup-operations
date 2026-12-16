@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-16
+
+Release D of `docs/MASTER_ROADMAP.md` (M14–M15). Minor bump: two new
+modules (tasks/execution, contacts) with additive storage schemas
+v8–v9; existing data migrates automatically.
+
 ### Added
 
 - M14 Operational Tasks & Execution (storage schema v8): general task
