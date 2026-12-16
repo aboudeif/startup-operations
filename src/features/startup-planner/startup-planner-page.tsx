@@ -11,6 +11,7 @@ import {
   ContactRound,
   FolderKanban,
   History,
+  Map,
   Layers,
   Linkedin,
   Menu,
@@ -60,6 +61,9 @@ import {
   deleteActivity,
   deleteContact,
   deleteExecution,
+  deleteExpectedOutcome,
+  deleteInitiative,
+  deleteMilestone,
   deleteLane,
   deleteRole,
   deleteRoutine,
@@ -136,6 +140,9 @@ const ContactsTab = lazy(() =>
 );
 const HistoryTab = lazy(() =>
   import("./components/history-tab").then((module) => ({ default: module.HistoryTab })),
+);
+const RoadmapTab = lazy(() =>
+  import("./components/roadmap-tab").then((module) => ({ default: module.RoadmapTab })),
 );
 
 const meetUsProfile = {
@@ -1536,7 +1543,7 @@ export function StartupPlannerPage() {
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList
               aria-label={STRINGS.common.primaryNavigation}
-              className="grid h-auto w-full max-w-6xl grid-cols-6 gap-1 rounded-3xl sm:grid-cols-11"
+              className="grid h-auto w-full max-w-6xl grid-cols-6 gap-1 rounded-3xl sm:grid-cols-12"
             >
               <TabsTrigger
                 value="profile"
@@ -1579,6 +1586,12 @@ export function StartupPlannerPage() {
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
                 <History aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.history}
+              </TabsTrigger>
+              <TabsTrigger
+                value="roadmap"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <Map aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.roadmap}
               </TabsTrigger>
               <TabsTrigger
                 value="reports"
@@ -1717,6 +1730,23 @@ export function StartupPlannerPage() {
                 <HistoryTab
                   state={state}
                   commitState={(next, message) => commitPlanner(next, message)}
+                />
+              </Suspense>
+            </TabsContent>
+            <TabsContent value="roadmap" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.roadmap} />}>
+                <RoadmapTab
+                  state={state}
+                  update={update}
+                  onDeleteInitiative={(id) =>
+                    applyDeletion(deleteInitiative(workspace, id), STRINGS.roadmap.removed)
+                  }
+                  onDeleteMilestone={(id) =>
+                    applyDeletion(deleteMilestone(workspace, id), STRINGS.roadmap.removed)
+                  }
+                  onDeleteOutcome={(id) =>
+                    applyDeletion(deleteExpectedOutcome(workspace, id), STRINGS.roadmap.removed)
+                  }
                 />
               </Suspense>
             </TabsContent>

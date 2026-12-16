@@ -112,6 +112,10 @@ chain planner with operational discipline tools in one local-first app:
   activity documentation/flow/roles, SOPs, roles, and the operating
   model that you can view and restore. Recorded names are data, not
   accounts. See [docs/HISTORY_MODEL.md](docs/HISTORY_MODEL.md).
+- **Live roadmap** — initiatives and milestones linked to objectives,
+  pillars, products, activities, tasks, improvements, and expected
+  outcomes, with progress/status derived live from the real work,
+  timeline, and planned-vs-actual tracking.
 - **Product pillars** — pick the value dimensions that matter to your
   customers (Functionality, Usability, Reliability, Performance, and
   more) and keep them visible in the header.

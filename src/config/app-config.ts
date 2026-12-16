@@ -222,10 +222,13 @@ export const WORKSPACE_RESTORE = {
  * waste/performance issue, independent of the 5S board document.
  * Version 11 (M17) adds the operational history: audit events and
  * immutable historical snapshots in the planner document.
+ * Version 12 (M18) adds the Live Roadmap: initiatives, milestones,
+ * and expected outcomes linked to objectives/pillars/products/
+ * activities/tasks/improvements (progress derived, never copied).
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 11,
+  current: 12,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -742,6 +745,16 @@ export const AUDIT_EVENT_KINDS = [
   "product-deleted",
   "startup-profile-changed",
   "roadmap-milestone",
+  "roadmap-initiative-created",
+  "roadmap-initiative-changed",
+  "roadmap-initiative-deleted",
+  "roadmap-milestone-created",
+  "roadmap-milestone-changed",
+  "roadmap-milestone-deleted",
+  "roadmap-milestone-completed",
+  "expected-outcome-created",
+  "expected-outcome-changed",
+  "expected-outcome-deleted",
   "history-restored",
 ] as const;
 export type AuditEventKind = (typeof AUDIT_EVENT_KINDS)[number];
@@ -763,6 +776,9 @@ export const AUDIT_ENTITY_KINDS = [
   "startup",
   "operating-model",
   "roadmap",
+  "roadmap-initiative",
+  "roadmap-milestone",
+  "expected-outcome",
 ] as const;
 export type AuditEntityKind = (typeof AUDIT_ENTITY_KINDS)[number];
 
@@ -795,4 +811,53 @@ export const HISTORY_UI = {
   timelineRenderLimit: 200,
   /** Weeks in the historical-performance trend (Monday-start). */
   performanceTrendWeeks: 8,
+} as const;
+
+/**
+ * Live Roadmap (M18, docs/ROADMAP_MODEL.md). Initiatives/milestones
+ * link to existing objectives, product pillars, products, activities,
+ * tasks (via task.roadmapItemId) and improvement actions; progress
+ * and status are DERIVED from those sources by the user-chosen
+ * measurement rule — the roadmap stores no copies of their state.
+ * "manual" exists only as an explicit user choice, never the default.
+ */
+export const ROADMAP_MEASUREMENT_RULES = [
+  "weighted",
+  "tasks",
+  "activities",
+  "improvements",
+  "outcomes",
+  "manual",
+] as const;
+export type RoadmapMeasurementRule = (typeof ROADMAP_MEASUREMENT_RULES)[number];
+export const DEFAULT_ROADMAP_MEASUREMENT_RULE: RoadmapMeasurementRule = "weighted";
+
+/** Weighted-rule component weights; renormalized over non-empty parts. */
+export const ROADMAP_PROGRESS_WEIGHTS = {
+  tasks: 40,
+  activities: 25,
+  improvements: 15,
+  outcomes: 20,
+} as const;
+
+export const ROADMAP_LIMITS = {
+  manualProgress: { min: 0, max: 100, default: 0 },
+} as const;
+
+/** Derived roadmap statuses (labels in i18n-en.ts). */
+export const ROADMAP_STATUSES = [
+  "planned",
+  "in-progress",
+  "blocked",
+  "delayed",
+  "completed",
+  "cancelled",
+] as const;
+export type RoadmapStatus = (typeof ROADMAP_STATUSES)[number];
+
+export const ROADMAP_UI = {
+  /** Months spanned by the timeline view around the earliest item. */
+  timelineMonths: 12,
+  /** History entries shown per roadmap item. */
+  historyRenderLimit: 20,
 } as const;

@@ -133,6 +133,9 @@ export const DEFAULT_STATE: AppState = {
   improvements: [],
   auditEvents: [],
   snapshots: [],
+  roadmapInitiatives: [],
+  roadmapMilestones: [],
+  expectedOutcomes: [],
   settings: {
     ...DEFAULT_WORKSPACE_SETTINGS,
     bottleneck: { ...DEFAULT_WORKSPACE_SETTINGS.bottleneck },

@@ -18,7 +18,7 @@ const allTasks = (state: FiveSState) => FIVE_S_SECTION_KEYS.flatMap((key) => sta
 
 describe("completedAt history (schema v5 migration)", () => {
   it("keeps the shared schema current (v7 since M13)", () => {
-    expect(STORAGE_SCHEMA.current).toBe(11);
+    expect(STORAGE_SCHEMA.current).toBe(12);
   });
 
   it("migrates legacy completed tasks with updatedAt as the completion estimate", () => {

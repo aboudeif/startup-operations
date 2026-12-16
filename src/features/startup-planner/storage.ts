@@ -17,6 +17,8 @@ import {
   DEFAULT_IMPROVEMENT_SOURCE_KIND,
   DEFAULT_IMPROVEMENT_STATUS,
   INTERACTION_KINDS,
+  ROADMAP_LIMITS,
+  ROADMAP_MEASUREMENT_RULES,
   DEFAULT_TASK_PRIORITY,
   DEFAULT_TASK_STATUS,
   EXECUTION_LIMITS,
@@ -50,6 +52,7 @@ import {
   type ImprovementSourceKind,
   type ImprovementStatus,
   type InteractionKind,
+  type RoadmapMeasurementRule,
   type FlowStepKind,
   type IndustryId,
   type ProductKind,
@@ -95,6 +98,9 @@ import type {
   OperationalTask,
   Product,
   ProductPillar,
+  ExpectedOutcome,
+  RoadmapInitiative,
+  RoadmapMilestone,
   Role,
   Routine,
   Sop,
@@ -650,6 +656,96 @@ function sanitizeSnapshots(value: unknown): HistoricalSnapshot[] {
   return snapshots;
 }
 
+function sanitizeMeasurementRule(value: unknown): RoadmapMeasurementRule {
+  return ROADMAP_MEASUREMENT_RULES.includes(value as RoadmapMeasurementRule)
+    ? (value as RoadmapMeasurementRule)
+    : "weighted";
+}
+
+function sanitizeManualProgress(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(
+        ROADMAP_LIMITS.manualProgress.max,
+        Math.max(ROADMAP_LIMITS.manualProgress.min, value),
+      )
+    : ROADMAP_LIMITS.manualProgress.default;
+}
+
+/** Roadmap initiatives (M18); pre-v12 data migrates to none. */
+function sanitizeInitiatives(value: unknown): RoadmapInitiative[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((item) => ({
+    id: typeof item.id === "string" && item.id ? item.id : uid(),
+    title: sanitizeName(item.title, "Untitled Initiative"),
+    description: sanitizeText(item.description),
+    objectiveIds: sanitizeIdList(item.objectiveIds),
+    productPillarIds: sanitizeIdList(item.productPillarIds),
+    productIds: sanitizeIdList(item.productIds),
+    activityIds: sanitizeIdList(item.activityIds),
+    improvementIds: sanitizeIdList(item.improvementIds),
+    measurementRule: sanitizeMeasurementRule(item.measurementRule),
+    manualProgress: sanitizeManualProgress(item.manualProgress),
+    plannedStart: sanitizeIsoDate(item.plannedStart),
+    plannedEnd: sanitizeIsoDate(item.plannedEnd),
+    actualStart: sanitizeIsoDate(item.actualStart),
+    actualEnd: sanitizeIsoDate(item.actualEnd),
+    cancelled: item.cancelled === true,
+    createdAt: sanitizeTimestamp(item.createdAt),
+    updatedAt: sanitizeTimestamp(item.updatedAt),
+  }));
+}
+
+/** Roadmap milestones (M18); pre-v12 data migrates to none. */
+function sanitizeMilestones(value: unknown): RoadmapMilestone[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((item) => {
+    const id = typeof item.id === "string" && item.id ? item.id : uid();
+    return {
+      id,
+      initiativeId: sanitizeNullableId(item.initiativeId),
+      title: sanitizeName(item.title, "Untitled Milestone"),
+      description: sanitizeText(item.description),
+      activityIds: sanitizeIdList(item.activityIds),
+      improvementIds: sanitizeIdList(item.improvementIds),
+      dependencyMilestoneIds: sanitizeIdList(item.dependencyMilestoneIds).filter(
+        (dep) => dep !== id,
+      ),
+      measurementRule: sanitizeMeasurementRule(item.measurementRule),
+      manualProgress: sanitizeManualProgress(item.manualProgress),
+      plannedStart: sanitizeIsoDate(item.plannedStart),
+      plannedEnd: sanitizeIsoDate(item.plannedEnd),
+      actualStart: sanitizeIsoDate(item.actualStart),
+      actualEnd: sanitizeIsoDate(item.actualEnd),
+      cancelled: item.cancelled === true,
+      createdAt: sanitizeTimestamp(item.createdAt),
+      updatedAt: sanitizeTimestamp(item.updatedAt),
+    };
+  });
+}
+
+function sanitizeFiniteNumber(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+/** Expected outcomes (M18); pre-v12 data migrates to none. */
+function sanitizeExpectedOutcomes(value: unknown): ExpectedOutcome[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((item) => ({
+    id: typeof item.id === "string" && item.id ? item.id : uid(),
+    initiativeId: sanitizeNullableId(item.initiativeId),
+    milestoneId: sanitizeNullableId(item.milestoneId),
+    title: sanitizeName(item.title, "Untitled Expected Outcome"),
+    description: sanitizeText(item.description),
+    metricName: sanitizeText(item.metricName),
+    unit: sanitizeText(item.unit),
+    targetValue: sanitizeFiniteNumber(item.targetValue),
+    actualValue: sanitizeFiniteNumber(item.actualValue),
+    activityIds: sanitizeIdList(item.activityIds),
+    createdAt: sanitizeTimestamp(item.createdAt),
+    updatedAt: sanitizeTimestamp(item.updatedAt),
+  }));
+}
+
 /**
  * Coerce untrusted data (imported JSON, older storage) into a valid
  * AppState: names are trimmed, invalid metrics are clamped or replaced
@@ -774,6 +870,9 @@ export function sanitizeState(data: unknown): AppState {
     improvements: sanitizeImprovements(raw.improvements),
     auditEvents: sanitizeAuditEvents(raw.auditEvents),
     snapshots: sanitizeSnapshots(raw.snapshots),
+    roadmapInitiatives: sanitizeInitiatives(raw.roadmapInitiatives),
+    roadmapMilestones: sanitizeMilestones(raw.roadmapMilestones),
+    expectedOutcomes: sanitizeExpectedOutcomes(raw.expectedOutcomes),
   };
 }
 

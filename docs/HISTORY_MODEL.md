@@ -31,8 +31,9 @@ in `src/config/i18n-en.ts`.
   sources in derived views only (`startupTimeline`,
   `activityHistory`). Timeline categories: process, role, execution,
   improvement, achievement (task/improvement completion), task,
-  product, and roadmap — `roadmap-milestone` events are
-  placeholder-ready for M18; nothing produces them yet.
+  product, and roadmap — since M18, initiative/milestone/expected-
+  outcome changes produce roadmap-category events (milestone
+  completion is an achievement).
 
 Identity is recorded data: actor/executor/handoff-receiver names are
 entered by the user. This app has no accounts, so history never
