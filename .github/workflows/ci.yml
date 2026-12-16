@@ -77,10 +77,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Full report for the record (never hidden)…
-      - name: npm audit report
-        run: npm audit || true
-      # …but high/critical findings fail the build so they are fixed
-      # or explicitly triaged, not silently shipped.
-      - name: Fail on high/critical vulnerabilities
-        run: npm audit --audit-level=high
+      # Full report for the record (never hidden); findings are
+      # printed as annotations on the PR. High/critical findings
+      # fail the build so they are fixed or explicitly triaged,
+      # not silently shipped (scripts/check-audit.mjs).
+      - name: npm audit (fail on high/critical)
+        run: |
+          npm audit --json > audit.json || true
+          node scripts/check-audit.mjs audit.json
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit
+          path: audit.json
+          retention-days: 7
