@@ -20,6 +20,7 @@ export async function goToTab(
     | "Products"
     | "Planner"
     | "Roles"
+    | "Tasks"
     | "Reports"
     | "5S Management"
     | "Documents"

@@ -197,6 +197,14 @@ Pre-v7 payloads migrate losslessly through the sanitizers (empty
 documentation defaults); integrity repair covers dangling
 product/SOP/KPI/reporting/flow-step references and reporting cycles.
 
+## Schema v8 (M14)
+
+The planner gains `tasks[]`, `executions[]`, `routines[]`, and
+`settings.myRoleId`. Pre-v8 payloads migrate losslessly (empty
+collections, `myRoleId: null`). Task `contactId` (M15) and
+`roadmapItemId` (M18) are opaque IDs preserved verbatim. See
+`docs/TASK_MODEL.md`.
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:
@@ -229,6 +237,13 @@ warn before confirming:
   (unassigned).
 - **Delete SOP** — unlinks it from activities and roles (counted in the
   impact warning); linked entities are kept.
+- **Delete activity/role/product (M14)** — operational tasks, routines,
+  and execution records are unlinked and kept; executions keep their
+  activity name snapshot. Deleting a role also clears
+  `settings.myRoleId`.
+- **Delete task / execution / routine (M14)** — task deletion removes
+  dependency links and unlinks executions; execution/routine deletion
+  removes only that record.
 - **Delete subtask** — unlinks 5S tasks sourced from it (including
   subtasks removed in the editor draft and then saved).
 

@@ -126,9 +126,13 @@ export const DEFAULT_STATE: AppState = {
   productPillars: [],
   kpis: [],
   sops: [],
+  tasks: [],
+  executions: [],
+  routines: [],
   settings: {
     ...DEFAULT_WORKSPACE_SETTINGS,
     bottleneck: { ...DEFAULT_WORKSPACE_SETTINGS.bottleneck },
+    myRoleId: null,
   },
 };
 

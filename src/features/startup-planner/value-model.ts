@@ -143,6 +143,10 @@ export function deleteProduct(state: AppState, productId: string): AppState {
       productPillarIds: activity.productPillarIds.filter((id) => !pillarIds.has(id)),
       productIds: activity.productIds.filter((id) => id !== productId),
     })),
+    // M14: tasks keep existing, only the product link clears.
+    tasks: state.tasks.map((task) =>
+      task.productId === productId ? { ...task, productId: null } : task,
+    ),
   };
 }
 

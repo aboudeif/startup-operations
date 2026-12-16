@@ -1,19 +1,31 @@
 import type {
   CurrencyCode,
+  ExecutionOutcome,
   FlowStepKind,
   IndustryId,
   MeasurementPeriod,
   ProductKind,
+  RoutineCadence,
+  RoutineKind,
   StartupStage,
+  TaskPriority,
+  TaskRecurrence,
+  TaskStatus,
 } from "../../config/app-config";
 
 export type {
   CurrencyCode,
+  ExecutionOutcome,
   FlowStepKind,
   IndustryId,
   MeasurementPeriod,
   ProductKind,
+  RoutineCadence,
+  RoutineKind,
   StartupStage,
+  TaskPriority,
+  TaskRecurrence,
+  TaskStatus,
 };
 
 export type WasteKey =
@@ -185,6 +197,11 @@ export interface WorkspaceSettings {
   /** Currency label for all costs; relabels amounts, never converts. */
   currency: CurrencyCode;
   bottleneck: BottleneckSettings;
+  /**
+   * The role the local user acts as (M14): "My Tasks" filters by it.
+   * This is a view preference recorded as data, not an account.
+   */
+  myRoleId: string | null;
 }
 
 /** One strategic objective of the startup (M11; roadmap link in M18). */
@@ -289,4 +306,139 @@ export interface AppState {
   kpis: Kpi[];
   /** SOP records (M13, schema v7). */
   sops: Sop[];
+  /** Operational tasks (M14, schema v8), independent of 5S tasks. */
+  tasks: OperationalTask[];
+  /** Activity execution records (M14, schema v8). */
+  executions: ExecutionRecord[];
+  /** Daily/weekly routines (M14, schema v8). */
+  routines: Routine[];
+}
+
+/** One checklist line inside a task or routine (M14). */
+export interface ChecklistItem {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+/** A link attached to a task (M14); files themselves live in the vault. */
+export interface TaskAttachment {
+  id: string;
+  label: string;
+  /** http(s) URL, validated on save and on import. */
+  url: string;
+}
+
+/** A comment / note on a task (M14). Author is recorded data. */
+export interface TaskComment {
+  id: string;
+  authorName: string;
+  body: string;
+  /** ISO timestamp. */
+  createdAt: string;
+}
+
+/**
+ * A general operational task (M14, docs/TASK_MODEL.md) — independent
+ * of 5S improvement tasks, which keep their own board/document.
+ * Dates are local ISO calendar dates (YYYY-MM-DD) or "" when unset;
+ * `completedAt` is an ISO timestamp or null. Relations are IDs into
+ * this startup's workspace (single source of truth): activity,
+ * product, assigned role. `contactId` (M15) and `roadmapItemId`
+ * (M18) are stored as opaque IDs already so those modules link
+ * without a schema change; until then they are preserved verbatim.
+ * `assignedPersonName` records a person who is not (yet) a contact.
+ */
+export interface OperationalTask {
+  id: string;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  startDate: string;
+  dueDate: string;
+  completedAt: string | null;
+  assignedRoleId: string | null;
+  assignedPersonName: string;
+  contactId: string | null;
+  activityId: string | null;
+  productId: string | null;
+  roadmapItemId: string | null;
+  /** Tasks that must finish before this one (cycle-safe). */
+  dependencyTaskIds: string[];
+  recurrence: TaskRecurrence;
+  /** Every N days/weeks/months (TASK_RECURRENCE_LIMITS). */
+  recurrenceInterval: number;
+  /** Last date a recurring occurrence may start, or "". */
+  recurrenceEndDate: string;
+  attachments: TaskAttachment[];
+  checklist: ChecklistItem[];
+  comments: TaskComment[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One handoff recorded during an execution (M14). */
+export interface ExecutionHandoff {
+  id: string;
+  toRoleId: string | null;
+  toPersonName: string;
+  note: string;
+  /** ISO timestamp, or "" when not recorded. */
+  at: string;
+}
+
+/**
+ * One actual run of an activity (M14): planning (the Activity
+ * definition and its expected metrics) vs actual (this record) are
+ * deliberately separate. `activityNameSnapshot` keeps history
+ * readable after the activity is deleted; `activityId` then clears.
+ */
+export interface ExecutionRecord {
+  id: string;
+  activityId: string | null;
+  activityNameSnapshot: string;
+  taskId: string | null;
+  /** ISO timestamps; endedAt "" while still running / unrecorded. */
+  startedAt: string;
+  endedAt: string;
+  executorRoleId: string | null;
+  executorName: string;
+  /** Contact who executed (M15 link, opaque ID until then). */
+  executorContactId: string | null;
+  /** Actual duration in minutes; null = derive from start/end. */
+  actualDurationMinutes: number | null;
+  /** Actual cost of this run, workspace currency. */
+  actualCost: number;
+  outcome: ExecutionOutcome;
+  outcomeNotes: string;
+  blockers: string;
+  notes: string;
+  handoffs: ExecutionHandoff[];
+  createdAt: string;
+}
+
+/**
+ * A daily/weekly routine (M14): a standing operational rhythm with
+ * its own checklist and a local reminder time. Completing it stamps
+ * `lastCompletedDate`; it becomes due again on its next cadence day.
+ */
+export interface Routine {
+  id: string;
+  title: string;
+  kind: RoutineKind;
+  cadence: RoutineCadence;
+  /** Weekday for weekly routines (0 = Sunday); ignored when daily. */
+  weekday: number;
+  activityId: string | null;
+  roleId: string | null;
+  checklist: ChecklistItem[];
+  /** Local reminder time "HH:MM", or "" for none. */
+  reminderTime: string;
+  notes: string;
+  enabled: boolean;
+  /** ISO calendar date of last completion, or "". */
+  lastCompletedDate: string;
+  createdAt: string;
+  updatedAt: string;
 }

@@ -5,7 +5,7 @@
 Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10, M11, M12, M13 delivered (Release C = M13, v1.3.0)
+Status: In execution — M10, M11, M12, M13, M14 delivered (Release C = M13, v1.3.0; Release D = M14–M15 in progress)
 
 ---
 
@@ -181,7 +181,7 @@ Create/open/edit/delete (with confirmation) /switch startups, current startup cl
 
 Activity editor: description/objective/trigger/inputs/outputs/expected outcome/steps/metrics/related products/customer outcomes/roles/SOPs/tasks/flow map/dependencies/improvement actions; editor UX (sections, navigation, fixed bottom bar reaching available width, no overlap, save/cancel reachable all sizes). Central Role Documentation (name/purpose/responsibilities/skills/authority/reporting/related activities/inputs & outputs/handoffs/KPIs/SOPs); automatic role description generated from activities/responsibilities/flow maps/RACI/handoffs/outputs with source shown and manual edit. Activity Flow Map (start/end/actions/decisions/handoffs/inputs-outputs/responsible roles/dependencies) linked to activity/roles.
 
-### M14 — Operational Tasks & Execution Management
+### M14 — Operational Tasks & Execution Management — DELIVERED (schema v8; Tasks tab with List/Board/Calendar/My Tasks/Overdue/Upcoming/By Activity/By Role/By Startup views, execution records with planned-vs-actual, daily/weekly routines + local reminders; docs/TASK_MODEL.md)
 
 General Task module independent of 5S (title/description/status/priority/start/due/completion/assignee/related activity/product/roadmap/contact/dependencies/recurrence/attachments/checklist/comments); views List/Board/Calendar/My Tasks/Overdue/Upcoming/By Activity/By Role/By Startup. Activity execution records (start/end/executor/actual duration/cost/outcome/blockers/notes/handoffs), definition vs executions separated. Daily/weekly routines, recurring activities, checklists, reminders.
 

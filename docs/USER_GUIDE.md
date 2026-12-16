@@ -345,6 +345,25 @@ save that failed. Storage format and migration details:
   colour alone, reduced-motion support, WCAG AA contrast in both
   themes, and a skip link. Dark mode is the moon toggle in the header.
 
+## Tasks, executions & routines
+
+The **Tasks** tab is for general operational work — separate from 5S
+improvement tasks. Create tasks with status, priority, dates, an
+assigned role/person, related activity/product, dependencies,
+recurrence, attachment links, a checklist, and comments. Switch
+between List, Board, Calendar, My Tasks (set "I act as" to your
+role), Overdue, Upcoming, By Activity, By Role, and By Startup
+views — they all show the same tasks. Completing a recurring task
+creates its next occurrence.
+
+Below the tasks, record **activity executions**: each actual run with
+start/end, executor, actual duration/cost, outcome, blockers, and
+handoffs. Planned (activity definition) vs actual is compared for
+you; actuals never overwrite the definition. **Routines** cover
+daily tasks, weekly reviews, recurring activities, and checklists;
+reminders for overdue/upcoming work appear at the top of the tab
+(on this device only).
+
 ## FAQ
 
 - **Where is my data?** In local storage on this device/browser (web)
