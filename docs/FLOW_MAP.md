@@ -3,7 +3,10 @@
 Implemented in M4 (stabilization Phase 3). Code:
 `src/features/startup-planner/flow-analysis.ts` (React-free analysis),
 `flow-geometry.ts` (pure layout/edge geometry), and
-`components/flow-map.tsx` (rendering + interaction, in Reports).
+`components/flow-map.tsx` (rendering + interaction, at the top of
+the Reports page under the summary indicators — its original page;
+Abdullah's 2026-12-16 correction superseded the M10 move to the
+Planner page).
 Viewport constants live in `FLOW_MAP` in `src/config/app-config.ts`;
 all strings in `STRINGS.flow` in `src/config/i18n-en.ts`.
 
@@ -37,9 +40,13 @@ all strings in `STRINGS.flow` in `src/config/i18n-en.ts`.
   "Open activity" (or double-click) opens the activity editor.
 - Incoming/outgoing lists in the details panel navigate to related
   activities; analysis lists do the same.
-- Zoom in/out (buttons, mouse wheel, pinch), fit to screen (applied
-  automatically per map size), reset view, and pan by dragging
-  (mouse or touch; a short press still selects).
+- Zoom in/out (buttons, Ctrl/⌘+mouse wheel or trackpad pinch —
+  plain wheel scrolls the page), Fit to Screen (whole graph
+  visible) separated from Reset View (100% default), and pan by
+  dragging (mouse or touch; a short press still selects).
+  Clicking empty space, pressing Esc, or the panel close button
+  deselects and restores every node to full opacity; pan-dragging
+  does not deselect. Selected-node details open inside the map.
 - Keyboard: Tab to a node, Enter/Space selects, ArrowRight moves to
   the first outgoing activity, ArrowLeft to the first incoming,
   ArrowUp/Down within the lane, `+`/`-` zoom, `0` fits. Nodes expose

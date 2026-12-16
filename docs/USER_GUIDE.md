@@ -144,14 +144,16 @@ Reports is read-only analysis computed from your planner and 5S data:
   activities).
 - **5S reporting** — completion, overdue summary, priority distribution,
   8-week completion trend, and per-section progress.
-- **Flow Map** — your activities as nodes in lane columns, arrows
+- **Flow Map** (top of this Reports page, under the summary
+  indicators) — your activities as nodes in lane columns, arrows
   following the real "Connects To" direction: solid = downstream,
   dashed amber = back-link to an earlier lane, dotted = same lane,
   dashed border = independent (no links — visibility only, not a
   problem). Click/tap a node to see its details and highlight incoming
   (green) and outgoing connections; "Open activity" (or double-click)
-  opens the editor. Zoom with the buttons, mouse wheel, or pinch;
-  **Fit to screen** and reset are in the toolbar; drag to pan.
+  opens the editor. Zoom with the buttons or Ctrl/⌘+scroll (plain scroll moves the
+  page); **Fit to screen** and **Reset view** are separate toolbar
+  actions; drag to pan; click empty space to deselect.
   Keyboard: Tab to a node, Enter selects, arrow keys move to related
   activities, `+`/`−` zoom, `0` fits. **Flow analysis** below the map
   lists independent activities, starting/end points, branching and

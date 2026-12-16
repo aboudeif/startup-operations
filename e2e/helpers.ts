@@ -23,11 +23,10 @@ export async function goToTab(
 }
 
 /**
- * The activity's lane card. Since M10-A moved the Flow Map onto the
- * Planner page, the same activity also appears as a map node
- * (role=button) and as flow-analysis chips named exactly like it;
- * the card is the one whose accessible name continues with its
- * owner line.
+ * The activity's lane card. The same activity also appears as a
+ * Flow Map node (role=button) and as flow-analysis chips named
+ * exactly like it on the Reports page; the card is the one whose
+ * accessible name continues with its owner line.
  */
 export function activityCard(page: Page, name: string) {
   return page.getByRole("button", {

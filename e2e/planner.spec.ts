@@ -100,9 +100,7 @@ test("5. adds subtasks and shows completion on the card", async ({ page }) => {
   await expect(page.getByText(/1 of 2 subtasks done \(50%\)/)).toBeVisible();
 });
 
-test("6. links activities (Connects To) and shows the flow map on the Planner", async ({
-  page,
-}) => {
+test("6. links activities (Connects To) and shows the flow map in Reports", async ({ page }) => {
   await gotoApp(page);
   await addActivity(page, "Inbound Logistics", "Receive order");
   await addActivity(page, "Operations", "Fulfil order");
@@ -121,15 +119,14 @@ test("6. links activities (Connects To) and shows the flow map on the Planner", 
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Cancel" }).click();
 
-  // M10-A: the Flow Map lives at the top of the Planner (operations)
-  // page, not in Reports.
+  // The Flow Map lives on the Reports page (its original page), not
+  // on the Planner board.
+  await expect(page.getByRole("heading", { name: "Flow Map" })).toBeHidden();
+  await goToTab(page, "Reports");
   await expect(page.getByRole("heading", { name: "Flow Map" })).toBeVisible();
   const map = page.getByRole("region", { name: "Flow Map" });
   await expect(map.getByRole("button", { name: /^Receive order/ })).toBeVisible();
   await expect(map.getByRole("button", { name: /^Fulfil order/ })).toBeVisible();
-
-  await goToTab(page, "Reports");
-  await expect(page.getByRole("heading", { name: "Flow Map" })).toBeHidden();
 });
 
 test("7. reports show detected bottlenecks and handoff readiness", async ({ page }) => {

@@ -5,7 +5,7 @@ linked to roles, find bottlenecks, see the operations flow map, and run
 5S management — with all data saved on your device.
 
 **Live app:** https://startup.opensaashub.com/ (branded **Startup
-Planner**) · **Version:** 1.1.0 · **User guide:**
+Planner**) · **Version:** 1.1.2 · **User guide:**
 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 ![Startup Operations — planner board with operating lanes](docs/images/planner-desktop.png)
@@ -31,7 +31,7 @@ chain planner with operational discipline tools in one local-first app:
   subtasks (owner role, status, expected output, notes) with a
   completion percentage, so a future teammate can pick the work up with
   context.
-- **Operations flow map** — link activities with "Connects To" and see
+- **Operations flow map** (top of the Reports page) — link activities with "Connects To" and see
   the whole chain across lanes, including back-links to earlier lanes.
   Click a node for details and incoming/outgoing highlighting; zoom,
   fit-to-screen, pan, touch, and keyboard navigation are supported.
