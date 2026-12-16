@@ -716,16 +716,11 @@ export function TasksTab({
                       state.activities.find((a) => a.id === row.activityId)?.name ?? "",
                       row.executionCount,
                       String(row.plannedHoursPerRun),
-                      row.actualHoursPerRun === null
-                        ? "—"
-                        : `${round2(row.actualHoursPerRun)}h`,
+                      row.actualHoursPerRun === null ? "—" : `${round2(row.actualHoursPerRun)}h`,
                       formatMoney(row.plannedCostPerRun, state.settings.currency),
                       row.actualCostPerRun === null
                         ? "—"
-                        : formatMoney(
-                            round2(row.actualCostPerRun),
-                            state.settings.currency,
-                          ),
+                        : formatMoney(round2(row.actualCostPerRun), state.settings.currency),
                     )}
                   </li>
                 ))}
