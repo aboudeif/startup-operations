@@ -5,11 +5,15 @@ import type {
   ExecutionOutcome,
   InteractionKind,
   FlowStepKind,
+  AuditEntityKind,
+  AuditEventKind,
+  AuditSource,
   ImprovementPriority,
   ImprovementSourceKind,
   ImprovementStatus,
   IndustryId,
   MeasurementPeriod,
+  SnapshotKind,
   ProductKind,
   RoutineCadence,
   RoutineKind,
@@ -21,6 +25,9 @@ import type {
 import type { FiveSSectionKey } from "./five-s-types";
 
 export type {
+  AuditEntityKind,
+  AuditEventKind,
+  AuditSource,
   ContactKind,
   ContactType,
   CurrencyCode,
@@ -35,6 +42,7 @@ export type {
   ProductKind,
   RoutineCadence,
   RoutineKind,
+  SnapshotKind,
   StartupStage,
   TaskPriority,
   TaskRecurrence,
@@ -329,6 +337,10 @@ export interface AppState {
   contacts: Contact[];
   /** Improvement Actions (M16, schema v10), independent of 5S tasks. */
   improvements: ImprovementAction[];
+  /** Audit trail (M17, schema v11); execution records stay separate. */
+  auditEvents: AuditEvent[];
+  /** Immutable historical snapshots (M17, schema v11). */
+  snapshots: HistoricalSnapshot[];
 }
 
 /** One checklist line inside a task or routine (M14). */
@@ -571,4 +583,59 @@ export interface ImprovementAction {
   metricsAfter: MetricSnapshot | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * One audit-trail entry (M17, docs/HISTORY_MODEL.md). Timestamps are
+ * unified ISO strings displayed in local time. `entityId` /
+ * `activityId` are historical references: they are deliberately NOT
+ * cleared when the entity is deleted, and the name snapshots keep
+ * the entry readable. `actorName` is recorded data, not an
+ * authenticated identity. `incomplete` marks imported/legacy entries
+ * missing a usable timestamp or summary — they are kept and shown
+ * as incomplete instead of being silently dropped or invented.
+ * `dedupeKey` makes re-recording the same change a no-op.
+ */
+export interface AuditEvent {
+  id: string;
+  /** ISO timestamp, or "" when incomplete. */
+  at: string;
+  kind: AuditEventKind;
+  source: AuditSource;
+  entityKind: AuditEntityKind;
+  entityId: string | null;
+  entityNameSnapshot: string;
+  /** Related activity for per-activity history, when applicable. */
+  activityId: string | null;
+  activityNameSnapshot: string;
+  summary: string;
+  changedFields: string[];
+  actorName: string;
+  /** Snapshot captured with this change, when one was taken. */
+  snapshotId: string | null;
+  dedupeKey: string;
+  incomplete: boolean;
+}
+
+/**
+ * One immutable historical snapshot (M17): a deep copy of an
+ * entity's documentation/flow/roles, an SOP, a role, or the
+ * operating model, taken on an important change. `version` counts
+ * up per (kind, entity). Current edits never mutate a snapshot;
+ * restoring copies values out of it into the live entity (and that
+ * restore is itself audited with a fresh snapshot of the pre-restore
+ * state). `data` is plain JSON whose shape depends on `kind`
+ * (documented in docs/HISTORY_MODEL.md).
+ */
+export interface HistoricalSnapshot {
+  id: string;
+  /** ISO timestamp of the capture. */
+  at: string;
+  kind: SnapshotKind;
+  entityId: string | null;
+  entityNameSnapshot: string;
+  version: number;
+  /** Why it was taken: created / changed / deleted / restored. */
+  reason: string;
+  data: unknown;
 }

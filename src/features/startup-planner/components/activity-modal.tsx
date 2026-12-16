@@ -49,6 +49,8 @@ import { uid } from "../helpers";
 import { hasValidationErrors, validateActivity } from "../validation";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ImprovementDialog, ImprovementsPanel } from "./improvements-panel";
+import { TimelineList } from "./history-tab";
+import { activityHistory } from "../history";
 import { improvementFromWaste } from "../improvements";
 import type { ImprovementAction } from "../types";
 import type {
@@ -1332,6 +1334,19 @@ export function ActivityModal({
               </div>
             )}
             <ImprovementsPanel state={state} update={updatePlanner} activityId={a.id} compact />
+          </section>
+
+          <section id="activity-section-history" className="scroll-mt-2 space-y-4">
+            <h3 className="text-base font-semibold">
+              {STRINGS.activityEditor.sections["history"]}
+            </h3>
+            {activityHistory(state, a.id).length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {STRINGS.history.activityHistoryEmpty}
+              </p>
+            ) : (
+              <TimelineList entries={activityHistory(state, a.id)} />
+            )}
           </section>
         </div>
 

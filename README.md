@@ -5,7 +5,7 @@ linked to roles, find bottlenecks, see the operations flow map, and run
 5S management — with all data saved on your device.
 
 **Live app:** https://startup.opensaashub.com/ (branded **Startup
-Planner**) · **Version:** 1.4.0 · **User guide:**
+Planner**) · **Version:** 1.5.0 · **User guide:**
 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 ![Startup Operations — planner board with operating lanes](docs/images/planner-desktop.png)
@@ -98,6 +98,20 @@ chain planner with operational discipline tools in one local-first app:
   (touch/keyboard). Overdue badges, priority distribution, an 8-week
   completion trend, and section progress are reported in the 5S tab and
   in Reports.
+- **Continuous improvement** — Improvement Actions created from an
+  activity, execution, bottleneck, Lean waste, or performance issue
+  (or manually), with problem/objective/proposed action, owner,
+  priority, status, target date, expected vs actual impact, and
+  before/after activity-metric snapshots. Tracked from the 5S tab
+  (source shown) and the activity editor; independent of 5S tasks
+  with no automatic sync, and deleting a source keeps the history.
+- **Operational history** — an audit trail of important changes,
+  execution history (who/when/result/duration/problems/handoff
+  receivers), a startup timeline, historical performance (actual vs
+  expected, trends, improvement results), and immutable snapshots of
+  activity documentation/flow/roles, SOPs, roles, and the operating
+  model that you can view and restore. Recorded names are data, not
+  accounts. See [docs/HISTORY_MODEL.md](docs/HISTORY_MODEL.md).
 - **Product pillars** — pick the value dimensions that matter to your
   customers (Functionality, Usability, Reliability, Performance, and
   more) and keep them visible in the header.

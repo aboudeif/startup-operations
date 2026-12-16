@@ -5,7 +5,12 @@ import {
   DEFAULT_CONTACT_KIND,
   DEFAULT_CONTACT_TYPE,
   DEFAULT_INTERACTION_KIND,
+  AUDIT_ENTITY_KINDS,
+  AUDIT_EVENT_KINDS,
+  AUDIT_SOURCES,
+  DEFAULT_AUDIT_SOURCE,
   IMPROVEMENT_PRIORITIES,
+  SNAPSHOT_KINDS,
   IMPROVEMENT_SOURCE_KINDS,
   IMPROVEMENT_STATUSES,
   DEFAULT_IMPROVEMENT_PRIORITY,
@@ -37,7 +42,11 @@ import {
   type ContactType,
   type CurrencyCode,
   type ExecutionOutcome,
+  type AuditEntityKind,
+  type AuditEventKind,
+  type AuditSource,
   type ImprovementPriority,
+  type SnapshotKind,
   type ImprovementSourceKind,
   type ImprovementStatus,
   type InteractionKind,
@@ -78,6 +87,8 @@ import type {
   ChecklistItem,
   Contact,
   ExecutionRecord,
+  AuditEvent,
+  HistoricalSnapshot,
   ImprovementAction,
   Kpi,
   MetricSnapshot,
@@ -563,6 +574,83 @@ function sanitizeImprovements(value: unknown): ImprovementAction[] {
 }
 
 /**
+ * Audit events (M17); pre-v11 data migrates to none. Incomplete
+ * entries (missing/invalid timestamp or summary) are kept and
+ * flagged, never dropped or given invented values. Duplicates by id
+ * or dedupeKey collapse to the first occurrence.
+ */
+function sanitizeAuditEvents(value: unknown): AuditEvent[] {
+  if (!Array.isArray(value)) return [];
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  const events: AuditEvent[] = [];
+  for (const raw of value.filter(isRecord)) {
+    const id = typeof raw.id === "string" && raw.id ? raw.id : uid();
+    const dedupeKey = sanitizeText(raw.dedupeKey) || id;
+    if (seenIds.has(id) || seenKeys.has(dedupeKey)) continue;
+    seenIds.add(id);
+    seenKeys.add(dedupeKey);
+    const at = sanitizeTimestamp(raw.at);
+    const summary = sanitizeText(raw.summary);
+    events.push({
+      id,
+      at,
+      kind: AUDIT_EVENT_KINDS.includes(raw.kind as AuditEventKind)
+        ? (raw.kind as AuditEventKind)
+        : "activity-documentation-changed",
+      source: AUDIT_SOURCES.includes(raw.source as AuditSource)
+        ? (raw.source as AuditSource)
+        : DEFAULT_AUDIT_SOURCE,
+      entityKind: AUDIT_ENTITY_KINDS.includes(raw.entityKind as AuditEntityKind)
+        ? (raw.entityKind as AuditEntityKind)
+        : "activity",
+      entityId: sanitizeNullableId(raw.entityId),
+      entityNameSnapshot: sanitizeText(raw.entityNameSnapshot),
+      activityId: sanitizeNullableId(raw.activityId),
+      activityNameSnapshot: sanitizeText(raw.activityNameSnapshot),
+      summary,
+      changedFields: sanitizeIdList(raw.changedFields),
+      actorName: sanitizeText(raw.actorName),
+      snapshotId: sanitizeNullableId(raw.snapshotId),
+      dedupeKey,
+      incomplete: raw.incomplete === true || !at,
+    });
+  }
+  return events;
+}
+
+/**
+ * Historical snapshots (M17). Data is preserved verbatim (immutable
+ * history); only the envelope fields are coerced. Unknown kinds are
+ * dropped because they cannot be interpreted or restored safely.
+ */
+function sanitizeSnapshots(value: unknown): HistoricalSnapshot[] {
+  if (!Array.isArray(value)) return [];
+  const seenIds = new Set<string>();
+  const snapshots: HistoricalSnapshot[] = [];
+  for (const raw of value.filter(isRecord)) {
+    if (!SNAPSHOT_KINDS.includes(raw.kind as SnapshotKind)) continue;
+    const id = typeof raw.id === "string" && raw.id ? raw.id : uid();
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+    snapshots.push({
+      id,
+      at: sanitizeTimestamp(raw.at),
+      kind: raw.kind as SnapshotKind,
+      entityId: sanitizeNullableId(raw.entityId),
+      entityNameSnapshot: sanitizeText(raw.entityNameSnapshot),
+      version:
+        typeof raw.version === "number" && Number.isFinite(raw.version) && raw.version >= 1
+          ? Math.floor(raw.version)
+          : 1,
+      reason: sanitizeText(raw.reason),
+      data: raw.data ?? null,
+    });
+  }
+  return snapshots;
+}
+
+/**
  * Coerce untrusted data (imported JSON, older storage) into a valid
  * AppState: names are trimmed, invalid metrics are clamped or replaced
  * with defaults, and unknown enum values fall back safely.
@@ -684,6 +772,8 @@ export function sanitizeState(data: unknown): AppState {
     routines: sanitizeRoutines(raw.routines),
     contacts: sanitizeContacts(raw.contacts),
     improvements: sanitizeImprovements(raw.improvements),
+    auditEvents: sanitizeAuditEvents(raw.auditEvents),
+    snapshots: sanitizeSnapshots(raw.snapshots),
   };
 }
 

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   ContactRound,
   FolderKanban,
+  History,
   Layers,
   Linkedin,
   Menu,
@@ -71,6 +72,7 @@ import type { SaveResult } from "./envelope";
 import type { FiveSState } from "./five-s-types";
 import { downloadTextFile } from "./helpers";
 import { repairWorkspace, type Workspace } from "./integrity";
+import { recordHistory } from "./history";
 import {
   aggregateSaveState,
   initialSaveState,
@@ -131,6 +133,9 @@ const TasksTab = lazy(() =>
 );
 const ContactsTab = lazy(() =>
   import("./components/contacts-tab").then((module) => ({ default: module.ContactsTab })),
+);
+const HistoryTab = lazy(() =>
+  import("./components/history-tab").then((module) => ({ default: module.HistoryTab })),
 );
 
 const meetUsProfile = {
@@ -480,7 +485,15 @@ export function StartupPlannerPage() {
     const snapshot = undoSnapshotRef.current;
     if (!snapshot) return;
     undoSnapshotRef.current = null;
-    commitWorkspace(restoreUndoSnapshot(snapshot), STRINGS.undo.done);
+    const restored = restoreUndoSnapshot(snapshot);
+    // History is never rewound by undo (M17): the audit trail and
+    // snapshots stay, and the undo itself is recorded by the diff.
+    restored.planner = {
+      ...restored.planner,
+      auditEvents: state.auditEvents,
+      snapshots: state.snapshots,
+    };
+    commitWorkspace(restored, STRINGS.undo.done);
   };
 
   // Ctrl/Cmd+Z undoes the last reversible deletion, unless the user is
@@ -509,10 +522,21 @@ export function StartupPlannerPage() {
   }, [state, fiveSState, plannerRecovery, fiveSRecovery]);
 
   const commitPlanner = (
-    next: AppState,
+    nextInput: AppState,
     successMessage?: string,
-    options: { force?: boolean; undoSnapshot?: UndoSnapshot } = {},
+    options: {
+      force?: boolean;
+      undoSnapshot?: UndoSnapshot;
+      /** "skip" for import/restore/start-fresh: history travels with the data. */
+      history?: "record" | "skip";
+    } = {},
   ): boolean => {
+    // M17: one diff mechanism records audit events + snapshots for
+    // every module; see docs/HISTORY_MODEL.md.
+    const next =
+      options.history === "skip"
+        ? nextInput
+        : recordHistory(state, nextInput, new Date().toISOString());
     setState(next);
     // `force` is for recovery/import actions replacing the preserved
     // payload; recovery state itself is cleared by the caller only
@@ -563,10 +587,21 @@ export function StartupPlannerPage() {
    * recovery state only for documents that actually saved (B-27).
    */
   const commitWorkspaceDetailed = (
-    workspace: Workspace,
+    workspaceInput: Workspace,
     successMessage?: string,
-    options: { forcePlanner?: boolean; undoSnapshot?: UndoSnapshot } = {},
+    options: {
+      forcePlanner?: boolean;
+      undoSnapshot?: UndoSnapshot;
+      history?: "record" | "skip";
+    } = {},
   ): { plannerSaved: boolean; fiveSSaved: boolean; saved: boolean } => {
+    const workspace: Workspace =
+      options.history === "skip"
+        ? workspaceInput
+        : {
+            ...workspaceInput,
+            planner: recordHistory(state, workspaceInput.planner, new Date().toISOString()),
+          };
     setState(workspace.planner);
     const plannerSaved =
       (plannerRecovery && !options.forcePlanner) ||
@@ -592,7 +627,11 @@ export function StartupPlannerPage() {
   const commitWorkspace = (
     workspace: Workspace,
     successMessage?: string,
-    options: { forcePlanner?: boolean; undoSnapshot?: UndoSnapshot } = {},
+    options: {
+      forcePlanner?: boolean;
+      undoSnapshot?: UndoSnapshot;
+      history?: "record" | "skip";
+    } = {},
   ): boolean => commitWorkspaceDetailed(workspace, successMessage, options).saved;
 
   const applyDeletion = (result: DeletionResult, successMessage: string) => {
@@ -887,7 +926,7 @@ export function StartupPlannerPage() {
       const result = commitWorkspaceDetailed(
         { planner: repaired.planner, fiveS: repaired.fiveS ?? fiveSState },
         issueCount > 0 ? undefined : STRINGS.storage.importDone,
-        { forcePlanner: true },
+        { forcePlanner: true, history: "skip" },
       );
       if (result.plannerSaved) clearPlannerRecoveryState();
       if (result.saved && issueCount > 0) toast.warning(STRINGS.storage.importRepaired(issueCount));
@@ -1010,7 +1049,7 @@ export function StartupPlannerPage() {
     const result = commitWorkspaceDetailed(
       { planner: repaired.planner, fiveS: repaired.fiveS ?? fiveSState },
       STRINGS.recovery.restored,
-      { forcePlanner: true },
+      { forcePlanner: true, history: "skip" },
     );
     if (result.plannerSaved) {
       clearPlannerRecoveryState();
@@ -1042,7 +1081,7 @@ export function StartupPlannerPage() {
     const result = commitWorkspaceDetailed(
       { planner: repaired.planner, fiveS: repaired.fiveS ?? fiveSState },
       STRINGS.recovery.startedFresh,
-      { forcePlanner: true },
+      { forcePlanner: true, history: "skip" },
     );
     if (result.plannerSaved) {
       clearPlannerRecoveryState();
@@ -1497,7 +1536,7 @@ export function StartupPlannerPage() {
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList
               aria-label={STRINGS.common.primaryNavigation}
-              className="grid h-auto w-full max-w-6xl grid-cols-5 gap-1 rounded-3xl sm:grid-cols-10"
+              className="grid h-auto w-full max-w-6xl grid-cols-6 gap-1 rounded-3xl sm:grid-cols-11"
             >
               <TabsTrigger
                 value="profile"
@@ -1534,6 +1573,12 @@ export function StartupPlannerPage() {
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
                 <ContactRound aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.contacts}
+              </TabsTrigger>
+              <TabsTrigger
+                value="history"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <History aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.history}
               </TabsTrigger>
               <TabsTrigger
                 value="reports"
@@ -1664,6 +1709,14 @@ export function StartupPlannerPage() {
                   onDeleteContact={(id) =>
                     applyDeletion(deleteContact(workspace, id), STRINGS.contacts.removed)
                   }
+                />
+              </Suspense>
+            </TabsContent>
+            <TabsContent value="history" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.history} />}>
+                <HistoryTab
+                  state={state}
+                  commitState={(next, message) => commitPlanner(next, message)}
                 />
               </Suspense>
             </TabsContent>

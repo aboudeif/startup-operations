@@ -5,7 +5,7 @@
 Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10–M16 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0; Release E = M16–M17 in progress)
+Status: In execution — M10–M17 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0; Release E = M16–M17, v1.5.0)
 
 ---
 
@@ -193,7 +193,7 @@ Contact types (customers, potential, suppliers, partners, investors, stakeholder
 
 Keep Sort/Set in Order/Shine/Standardize/Sustain + UI quality. Improvement Actions created from activity/execution/bottleneck/waste/performance issue (source/problem/objective/action/owner/priority/status/target/actual completion/expected & actual impact); activity shows improvements, 5S shows source, before/after metrics, history survives source deletion; 5S entity independent, no opaque auto-sync.
 
-### M17 — Operational History & Audit Trail
+### M17 — Operational History & Audit Trail — DELIVERED (schema v11; commit-diff audit events + immutable snapshots, History tab timeline/execution history/historical performance, per-activity history in editor, restore old documentation/flow versions, audit vs execution separated, dedup/incomplete handling; docs/HISTORY_MODEL.md)
 
 Per-activity history (creation/documentation/flow versions/role changes/execution/performance/task/improvement/handoff); execution history (who/when/result/duration/problems/handoff receiver/status); historical snapshots on important changes; startup timeline; historical performance (actual vs expected, trends, improvement results); snapshots immutable, audit events vs execution records separated, unified timestamps with local display, event source, duplicate/incomplete handling. Executor identity is recorded data, not authentication.
 
