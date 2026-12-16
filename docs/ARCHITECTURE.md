@@ -22,6 +22,9 @@ src/features/startup-planner/
   envelope.ts               Versioned storage envelope + payload
                             classification (valid/corrupt/unsupported)
   storage.ts, 5sService.ts  Per-document sanitize/load/save
+  startup-registry.ts       Multi-startup index, migration, isolation
+  vault-crypto.ts           Vault encryption (WebCrypto, storage-free)
+  vault-store.ts            IndexedDB ciphertext persistence
   storage-service.ts        The interface components use: load, save,
                             import, export, backup, restore
                             (transaction-like), migration, recovery
@@ -42,6 +45,9 @@ src/features/startup-planner/
   per-document and never claims "Saved" after a failed save.
 - Corrupt or newer-schema data is preserved and surfaced through the
   recovery flow, never overwritten with defaults.
+- Each startup gets its own storage service bound to its namespaced
+  keys; the page swaps services on switch and reloads through the
+  same load path, so recovery guards are identical per startup.
 - New modules (M11 profile/products, M12 startups/documents) follow
   the same split: config + strings + pure domain + storage service +
   tab component.

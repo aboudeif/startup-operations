@@ -246,7 +246,7 @@ renames anything. Idempotent.
 
 ## Core domain model relations (roadmap target)
 
-Implemented today: Startup (profile; multi-startup registry in M12),
+Implemented today: Startup (profile + M12 multi-startup registry, isolated workspaces, encrypted document vault),
 Product, Customer Segment, Product Pillar, Activity, Role, KPI, 5S
 improvement tasks. Planned entities and their relations land per
 milestone: Task + Execution Record (M14), Contact (M15), Improvement
@@ -254,3 +254,14 @@ Action (M16), Historical Snapshot / audit events (M17), Roadmap Item
 (M18), Calendar Event as a view over dated sources (M19). Each new
 entity stores its relations once, on the child, with deletion
 semantics documented here when it lands.
+
+## Startup registry & document vault (M12)
+
+`StartupRecord {id, name, createdAt, updatedAt}` in the registry
+index; each startup owns one planner document, one 5S board, and one
+vault. Registry name mirrors `profile.name` when set. Vault entities
+(`VaultMeta`, `VaultFileRecord`) hold only wrapped keys and
+ciphertext; file metadata exists in plaintext only while unlocked
+(`docs/SECURITY_MODEL.md`). Deleting a startup deletes its documents,
+backups, and vault after explicit confirmation; deleting the last
+startup creates a fresh empty one.

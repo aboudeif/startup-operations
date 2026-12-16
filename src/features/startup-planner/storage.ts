@@ -3,6 +3,7 @@ import {
   DEFAULT_CURRENCY,
   DEFAULT_LANE_COLOR,
   INDUSTRIES,
+  LEGACY_WORKSPACE_KEYS,
   LOGO_LIMITS,
   PRODUCT_KINDS,
   STARTUP_STAGES,
@@ -11,6 +12,7 @@ import {
   type IndustryId,
   type ProductKind,
   type StartupStage,
+  type WorkspaceKeys,
 } from "../../config/app-config";
 import { DEFAULT_STATE, LEGACY_STORAGE_KEYS, STORAGE_KEY, WASTE_LABELS } from "./constants";
 import {
@@ -335,12 +337,15 @@ export type PlannerLoadResult = StoredDocumentResult<AppState>;
  * callers must not autosave over it (recovery flow, M1).
  * Legacy v1.0.0 raw data migrates losslessly (`migrated: true`).
  */
-export function loadPlanner(storage: StorageLike | null = defaultStorage()): PlannerLoadResult {
+export function loadPlanner(
+  storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
+): PlannerLoadResult {
   return loadStoredDocument({
     storage,
-    key: STORAGE_KEY,
-    legacyKeys: LEGACY_STORAGE_KEYS,
-    backupKey: STORAGE_KEYS.plannerBackup,
+    key: keys.planner,
+    legacyKeys: keys.legacyPlanner,
+    backupKey: keys.plannerBackup,
     parse: parsePlannerPayload,
     toState: toPlannerState,
   });
@@ -350,17 +355,19 @@ export function loadPlanner(storage: StorageLike | null = defaultStorage()): Pla
 export function savePlanner(
   state: AppState,
   storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
 ): SaveResult {
-  return writeEnvelope(storage, STORAGE_KEY, state);
+  return writeEnvelope(storage, keys.planner, state);
 }
 
 /** Classify the planner backup slot (null when no backup exists). */
 export function loadPlannerBackup(
   storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
 ): PlannerLoadResult | null {
   return loadBackupDocument({
     storage,
-    backupKey: STORAGE_KEYS.plannerBackup,
+    backupKey: keys.plannerBackup,
     parse: parsePlannerPayload,
     toState: toPlannerState,
   });
@@ -373,14 +380,15 @@ export function loadPlannerBackup(
  */
 export function clearPlannerStorage(
   storage: StorageLike | null = defaultStorage(),
-  options: { includeBackup?: boolean } = {},
+  options: { includeBackup?: boolean; keys?: WorkspaceKeys } = {},
 ): boolean {
   if (!storage) return false;
+  const workspaceKeys = options.keys ?? LEGACY_WORKSPACE_KEYS;
   let cleared = true;
   const keys = [
-    STORAGE_KEY,
-    ...LEGACY_STORAGE_KEYS,
-    ...(options.includeBackup ? [STORAGE_KEYS.plannerBackup] : []),
+    workspaceKeys.planner,
+    ...workspaceKeys.legacyPlanner,
+    ...(options.includeBackup ? [workspaceKeys.plannerBackup] : []),
   ];
   for (const key of keys) {
     try {
@@ -400,10 +408,13 @@ export function clearPlannerStorage(
  * original is overwritten by the verified save, never cleared first
  * into a gap where a failed save would lose it).
  */
-export function clearLegacyPlannerStorage(storage: StorageLike | null = defaultStorage()): boolean {
+export function clearLegacyPlannerStorage(
+  storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
+): boolean {
   if (!storage) return false;
   let cleared = true;
-  for (const key of LEGACY_STORAGE_KEYS) {
+  for (const key of keys.legacyPlanner) {
     try {
       storage.removeItem(key);
       if (storage.getItem(key) !== null) cleared = false;

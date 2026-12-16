@@ -1,4 +1,9 @@
-import { FIVE_S_REPORT, STORAGE_KEYS } from "../../config/app-config";
+import {
+  FIVE_S_REPORT,
+  LEGACY_WORKSPACE_KEYS,
+  STORAGE_KEYS,
+  type WorkspaceKeys,
+} from "../../config/app-config";
 import {
   defaultStorage,
   loadBackupDocument,
@@ -157,11 +162,14 @@ export type FiveSLoadResult = StoredDocumentResult<FiveSState>;
  * slot and reported — never silently replaced with an empty board.
  * Legacy v1.0.0 raw data migrates losslessly (`migrated: true`).
  */
-export function loadFiveS(storage: StorageLike | null = defaultStorage()): FiveSLoadResult {
+export function loadFiveS(
+  storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
+): FiveSLoadResult {
   return loadStoredDocument({
     storage,
-    key: FIVE_S_STORAGE_KEY,
-    backupKey: STORAGE_KEYS.fiveSBackup,
+    key: keys.fiveS,
+    backupKey: keys.fiveSBackup,
     parse: parseFiveSPayload,
     toState: toFiveSState,
   });
@@ -171,17 +179,19 @@ export function loadFiveS(storage: StorageLike | null = defaultStorage()): FiveS
 export function saveFiveSState(
   state: FiveSState,
   storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
 ): SaveResult {
-  return writeEnvelope(storage, FIVE_S_STORAGE_KEY, state);
+  return writeEnvelope(storage, keys.fiveS, state);
 }
 
 /** Classify the 5S backup slot (null when no backup exists). */
 export function loadFiveSBackup(
   storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
 ): FiveSLoadResult | null {
   return loadBackupDocument({
     storage,
-    backupKey: STORAGE_KEYS.fiveSBackup,
+    backupKey: keys.fiveSBackup,
     parse: parseFiveSPayload,
     toState: toFiveSState,
   });
@@ -193,11 +203,12 @@ export function loadFiveSBackup(
  */
 export function clearFiveSStorage(
   storage: StorageLike | null = defaultStorage(),
-  options: { includeBackup?: boolean } = {},
+  options: { includeBackup?: boolean; keys?: WorkspaceKeys } = {},
 ): boolean {
   if (!storage) return false;
+  const workspaceKeys = options.keys ?? LEGACY_WORKSPACE_KEYS;
   let cleared = true;
-  const keys = [FIVE_S_STORAGE_KEY, ...(options.includeBackup ? [STORAGE_KEYS.fiveSBackup] : [])];
+  const keys = [workspaceKeys.fiveS, ...(options.includeBackup ? [workspaceKeys.fiveSBackup] : [])];
   for (const key of keys) {
     try {
       storage.removeItem(key);

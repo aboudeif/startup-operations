@@ -5,7 +5,7 @@ linked to roles, find bottlenecks, see the operations flow map, and run
 5S management — with all data saved on your device.
 
 **Live app:** https://startup.opensaashub.com/ (branded **Startup
-Planner**) · **Version:** 1.1.2 · **User guide:**
+Planner**) · **Version:** 1.2.0 · **User guide:**
 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 ![Startup Operations — planner board with operating lanes](docs/images/planner-desktop.png)
@@ -16,6 +16,16 @@ Startup Operations helps a solo founder design how the business runs,
 assign who owns what, and hand it off clearly. It combines a value
 chain planner with operational discipline tools in one local-first app:
 
+- **Multiple startups** — create, open, rename, delete (with a
+  data-loss confirmation), and switch between isolated startup
+  workspaces from the header; each has its own profile, products,
+  planner, 5S board, documents, and backup/restore. Your existing
+  workspace becomes your first startup automatically.
+- **Secure documents** — an encrypted vault per startup for
+  business, financial, legal, contract, product, SOP, and report
+  files: AES-256-GCM with a master password and one-time recovery
+  code, protected vault/workspace backups for device transfer, and
+  auto-lock. See [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md).
 - **Startup profile & industry templates** — name, logo, industry,
   business model, stage, founding date, vision/mission, value
   proposition, and objectives; nine industry templates (SaaS,
@@ -126,7 +136,8 @@ Download a backup first anyway — it takes one click.
 - [Domain model](docs/DOMAIN_MODEL.md) ·
   [Architecture](docs/ARCHITECTURE.md) ·
   [Module integration](docs/MODULE_INTEGRATION.md)
-- [Storage schema, migration, and recovery](docs/STORAGE_SCHEMA.md) ·
+- [Security model](docs/SECURITY_MODEL.md) ·
+  [Storage schema, migration, and recovery](docs/STORAGE_SCHEMA.md) ·
   [Data flow](docs/DATA_FLOW.md) ·
   [Migration strategy](docs/MIGRATION_STRATEGY.md)
 - [Bottleneck rules](docs/BOTTLENECK_RULES.md) ·

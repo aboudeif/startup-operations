@@ -5,7 +5,7 @@
 Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10 and M11 delivered; M12 in progress (Release B = M11–M12)
+Status: In execution — M10, M11, M12 delivered (Release B = M11–M12, v1.2.0)
 
 ---
 
@@ -173,7 +173,7 @@ Status: In execution — M10 and M11 delivered; M12 in progress (Release B = M11
 
 Startup Profile (name/logo/industry/business model/stage/founding date/description/vision & mission/products & services/target segments/value proposition/objectives); Industry Templates (SaaS, E-commerce, Marketplace, Software Agency, Manufacturing, Professional Services, Education, Media & Content, Other/Custom) with suggested activities/roles/KPIs/processes, customizable; Product & Value Model: Product/Service → Value Proposition → Customer Outcome → Product Pillar → Activities; Core Domain Model relations (Startup, Product, Customer Segment, Pillar, Activity, Role, Task, Contact, SOP, Improvement Action, Roadmap Item, Calendar Event, Execution Record, Historical Snapshot). Acceptance: complete profile, customizable templates, clear product/value/activity relations, old workspace data unbroken, domain model documented.
 
-### M12 — Multi-Startup Workspace & Secure Storage
+### M12 — Multi-Startup Workspace & Secure Storage — DELIVERED (registry + namespaced isolation, per-startup backup/restore, AES-GCM vault with master password + recovery code, protected backups, SECURITY_MODEL.md)
 
 Create/open/edit/delete (with confirmation) /switch startups, current startup clear, no data mixing, per-startup backup/restore. Internal secure storage for business/financial/legal/contract/product/SOP/report files; encryption, master password/key management, keys not stored unprotected beside data, protected backups, device-transfer recovery, password-loss consequences, threat model review. Acceptance: multi-startup isolation, file store/retrieve, testable encryption, safe backup/restore, migration from current workspace.
 

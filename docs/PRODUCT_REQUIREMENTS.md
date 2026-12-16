@@ -29,7 +29,7 @@ flows, undo, accessibility, desktop builds (Windows/macOS/Linux).
 - **Compatibility:** pre-M11 workspaces migrate losslessly (storage
   schema v6); profile/context default empty.
 
-## M12 — Multi-Startup & Secure Storage (next)
+## M12 — Multi-Startup & Secure Storage (delivered)
 
 Create/open/edit/delete (confirmed, data-loss warning)/switch
 startups with isolation and per-startup backup/restore; encrypted

@@ -13,7 +13,7 @@ export const APP_CONFIG = {
   name: "Startup Planner",
   /** Repository / desktop product name. */
   productName: "Startup Operations",
-  version: "1.1.2",
+  version: "1.2.0",
   author: "Abdallah Aboudeif",
   description:
     "Startup Planner helps solo founders design operations, assign roles, manage responsibilities, and transfer how the business runs.",
@@ -59,6 +59,125 @@ export const STORAGE_KEYS = {
   restoreRollbackFiveS: "startup-planner-restore-rollback-5s",
   restoreRollbackPlannerBackup: "startup-planner-restore-rollback-planner-backup",
   restoreRollbackFiveSBackup: "startup-planner-restore-rollback-5s-backup",
+  /**
+   * Multi-startup registry (M12): the index of startups on this device
+   * and which one is active. Each startup's documents live under
+   * namespaced keys (startupWorkspaceKeys below); the legacy keys
+   * above remain as the pre-M12 backup after migration.
+   */
+  startupRegistry: "startup-operations-registry-v1",
+  startupRegistryBackup: "startup-operations-registry-v1-backup",
+} as const;
+
+/**
+ * The full key set for one startup workspace (M12). The legacy set is
+ * the pre-M12 single workspace; each startup gets a namespaced set so
+ * startups can never read or overwrite each other's documents,
+ * backups, or restore transactions. Theme stays global (a device
+ * preference, not startup data).
+ */
+export interface WorkspaceKeys {
+  planner: string;
+  legacyPlanner: readonly string[];
+  fiveS: string;
+  plannerBackup: string;
+  fiveSBackup: string;
+  restoreManifest: string;
+  restoreStagingPlanner: string;
+  restoreStagingFiveS: string;
+  restoreRollbackPlanner: string;
+  restoreRollbackFiveS: string;
+  restoreRollbackPlannerBackup: string;
+  restoreRollbackFiveSBackup: string;
+}
+
+export const LEGACY_WORKSPACE_KEYS: WorkspaceKeys = {
+  planner: STORAGE_KEYS.planner,
+  legacyPlanner: STORAGE_KEYS.legacyPlanner,
+  fiveS: STORAGE_KEYS.fiveS,
+  plannerBackup: STORAGE_KEYS.plannerBackup,
+  fiveSBackup: STORAGE_KEYS.fiveSBackup,
+  restoreManifest: STORAGE_KEYS.restoreManifest,
+  restoreStagingPlanner: STORAGE_KEYS.restoreStagingPlanner,
+  restoreStagingFiveS: STORAGE_KEYS.restoreStagingFiveS,
+  restoreRollbackPlanner: STORAGE_KEYS.restoreRollbackPlanner,
+  restoreRollbackFiveS: STORAGE_KEYS.restoreRollbackFiveS,
+  restoreRollbackPlannerBackup: STORAGE_KEYS.restoreRollbackPlannerBackup,
+  restoreRollbackFiveSBackup: STORAGE_KEYS.restoreRollbackFiveSBackup,
+};
+
+/** Key namespace prefix for one startup's documents. */
+export const STARTUP_KEY_PREFIX = "startup-operations:startup:";
+
+export function startupWorkspaceKeys(startupId: string): WorkspaceKeys {
+  const prefix = `${STARTUP_KEY_PREFIX}${startupId}:`;
+  return {
+    planner: `${prefix}planner`,
+    legacyPlanner: [],
+    fiveS: `${prefix}five-s`,
+    plannerBackup: `${prefix}planner-backup`,
+    fiveSBackup: `${prefix}five-s-backup`,
+    restoreManifest: `${prefix}restore-manifest`,
+    restoreStagingPlanner: `${prefix}restore-staging-planner`,
+    restoreStagingFiveS: `${prefix}restore-staging-five-s`,
+    restoreRollbackPlanner: `${prefix}restore-rollback-planner`,
+    restoreRollbackFiveS: `${prefix}restore-rollback-five-s`,
+    restoreRollbackPlannerBackup: `${prefix}restore-rollback-planner-backup`,
+    restoreRollbackFiveSBackup: `${prefix}restore-rollback-five-s-backup`,
+  };
+}
+
+/** Startup registry format (M12, docs/STORAGE_SCHEMA.md). */
+export const STARTUP_REGISTRY = {
+  version: 1,
+} as const;
+
+/** Document categories in the secure vault (M12; labels in i18n-en). */
+export const DOCUMENT_CATEGORIES = [
+  "business",
+  "financial",
+  "legal",
+  "contract",
+  "product",
+  "sop",
+  "report",
+  "other",
+] as const;
+export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
+
+/**
+ * Secure document vault (M12, docs/SECURITY_MODEL.md). Files are
+ * AES-GCM encrypted in IndexedDB under a random data key; the data
+ * key is stored only wrapped by keys derived (PBKDF2-HMAC-SHA-256)
+ * from the master password and from a one-time recovery code.
+ * Iterations follow current OWASP guidance for PBKDF2-HMAC-SHA-256.
+ */
+export const VAULT = {
+  dbName: "startup-operations-vault",
+  dbVersion: 1,
+  metaStore: "vault-meta",
+  fileStore: "vault-files",
+  /** Vault metadata / backup format version. */
+  formatVersion: 1,
+  kdfIterations: 600_000,
+  saltBytes: 32,
+  ivBytes: 12,
+  dataKeyBytes: 32,
+  recoveryCodeBytes: 32,
+  minPasswordLength: 10,
+  /** Per-file cap; IndexedDB quotas vary by browser/device. */
+  maxFileBytes: 25 * 1024 * 1024,
+  /** Lock the vault after this long without vault activity. */
+  autoLockMs: 15 * 60 * 1000,
+  backupKind: "startup-operations-vault-backup",
+  protectedWorkspaceKind: "startup-operations-protected-workspace",
+} as const;
+
+/** File names for M12 exports (startup name slug is inserted). */
+export const STARTUP_EXPORT_FILENAMES = {
+  backupSuffix: "-backup.json",
+  vaultBackupSuffix: "-vault-backup.json",
+  protectedWorkspaceSuffix: "-protected-workspace.json",
 } as const;
 
 /**

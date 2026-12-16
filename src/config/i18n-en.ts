@@ -7,9 +7,9 @@
  */
 export const STRINGS = {
   reset: {
-    title: "Reset all data?",
+    title: "Reset this startup?",
     description:
-      "This clears the planner (lanes, roles, activities), the 5S board, and their backups stored on this device, and restores the defaults. Export first if you want a backup. This cannot be undone.",
+      "This clears the current startup's planner (lanes, roles, activities, profile, products), its 5S board, and their backups, and restores the defaults. Other startups and the encrypted document vault are not touched. Export first if you want a backup. This cannot be undone.",
     confirm: "Reset everything",
     cancel: "Cancel",
     done: "Reset complete",
@@ -547,6 +547,7 @@ export const STRINGS = {
     reports: "Reports",
     fiveS: "5S Management",
     fiveSShort: "5S",
+    documents: "Documents",
     setup: "Setup",
   },
   header: {
@@ -704,6 +705,16 @@ export const STRINGS = {
     productKinds: {
       product: "Product",
       service: "Service",
+    },
+    documentCategories: {
+      business: "Business",
+      financial: "Financial",
+      legal: "Legal",
+      contract: "Contracts",
+      product: "Product",
+      sop: "SOPs",
+      report: "Reports",
+      other: "Other",
     },
     wastes: {
       transport: "Transport",
@@ -903,6 +914,138 @@ export const STRINGS = {
       "No products, outcomes, or pillars defined yet. Add them in the Products tab, then link this activity.",
     outcomeOption: (product: string, outcome: string) => `${outcome} (${product})`,
     pillarOption: (outcome: string, pillar: string) => `${pillar} (${outcome})`,
+  },
+
+  startups: {
+    defaultName: "My Startup",
+    switcherLabel: "Current startup",
+    manage: "Manage startups",
+    title: "Startups on this device",
+    description:
+      "Each startup has its own isolated workspace: profile, products, planner, 5S board, and secure documents. Switching never mixes data.",
+    current: "Current",
+    open: "Open",
+    createTitle: "Create a startup",
+    name: "Startup name",
+    namePlaceholder: "e.g. Second Venture",
+    create: "Create and open",
+    created: (name: string) => `Startup "${name}" created`,
+    renamed: "Startup renamed",
+    editName: (name: string) => `Rename ${name}`,
+    saveName: "Save name",
+    delete: (name: string) => `Delete ${name}`,
+    deleteTitle: "Delete this startup?",
+    deleteDescription: (name: string) =>
+      `"${name}" and ALL of its data on this device — profile, products, planner, 5S board, backups, and its encrypted document vault — will be permanently deleted. This cannot be undone. Download a backup first if you might need it.`,
+    deleteConfirm: "Delete startup permanently",
+    deleted: (name: string) => `Startup "${name}" deleted`,
+    backup: (name: string) => `Download backup of ${name}`,
+    restore: (name: string) => `Restore backup into ${name}`,
+    backupDone: (name: string) => `Backup of "${name}" downloaded`,
+    restoreInvalid: "That file is not a valid workspace backup. Nothing was changed.",
+    restoreUnsupported: (schemaVersion: number) =>
+      `That backup uses storage format v${schemaVersion}, which is newer than this app understands. Nothing was changed.`,
+    restoreTitle: "Restore into this startup?",
+    restoreDescription: (name: string) =>
+      `Restoring replaces the planner and 5S board of "${name}" with the backup contents. Its current data stays in its backup slots. Other startups are not touched.`,
+    restoreConfirm: "Restore backup",
+    restored: (name: string) => `Backup restored into "${name}"`,
+    restoreFailed:
+      "Restore could not be completed, so nothing was changed. Free up space and try again.",
+    restoreBlockedRecovery:
+      "This startup has data awaiting recovery, so a restore cannot replace it yet. Open it and finish recovery first.",
+    switched: (name: string) => `Switched to "${name}"`,
+    migrationDone:
+      "Your existing workspace became your first startup. Create more startups any time from the header.",
+    registryRecovered: "The startup list was rebuilt from the workspaces found on this device.",
+    legacyFallback:
+      "Multiple startups could not be set up safely on this device (storage may be full), so your existing workspace keeps working as before. Free up space and reload to retry.",
+    nameRequired: "A startup name is required.",
+  },
+  vault: {
+    title: "Secure Documents",
+    description:
+      "Business, financial, legal, contract, product, SOP, and report files, encrypted on this device with your master password. Files never leave the device unless you export a protected backup.",
+    setupTitle: "Protect this startup's documents",
+    setupDescription:
+      "Choose a master password. It encrypts this startup's document vault; it is never stored and cannot be reset. You will also get a one-time recovery code — store both somewhere safe.",
+    password: "Master password",
+    passwordHelp: (min: number) => `At least ${min} characters. Longer is stronger.`,
+    confirmPassword: "Confirm master password",
+    createVault: "Create encrypted vault",
+    passwordTooShort: (min: number) => `Use a master password of at least ${min} characters.`,
+    passwordMismatch: "The two passwords do not match.",
+    recoveryTitle: "Save your recovery code",
+    recoveryDescription:
+      "This code unlocks the vault if you forget the master password. It is shown only once and is not stored anywhere. Anyone with this code can open the vault — keep it private.",
+    recoveryCodeLabel: "Recovery code",
+    recoverySaved: "I saved my recovery code",
+    unlockTitle: "Vault is locked",
+    unlockDescription:
+      "Enter the master password to see this startup's documents. File names and contents stay encrypted until then.",
+    unlock: "Unlock",
+    unlockWithRecovery: "Use recovery code instead",
+    unlockWithPassword: "Use master password instead",
+    recoveryCode: "Recovery code",
+    wrongPassword: "That password did not unlock the vault.",
+    wrongRecoveryCode: "That recovery code did not unlock the vault.",
+    locked: "Vault locked",
+    lock: "Lock vault",
+    autoLocked: "Vault locked after inactivity",
+    unlocked: "Vault unlocked",
+    upload: "Add files",
+    uploadHelp: "Files up to 25 MB each are encrypted before they are stored.",
+    category: "Category",
+    allCategories: "All categories",
+    fileTooLarge: (name: string) => `"${name}" is larger than 25 MB and was not added.`,
+    fileAdded: (name: string) => `"${name}" encrypted and stored`,
+    download: (name: string) => `Download ${name}`,
+    deleteFile: (name: string) => `Delete ${name}`,
+    deleteFileTitle: "Delete this document?",
+    deleteFileDescription: (name: string) =>
+      `"${name}" will be permanently removed from the encrypted vault. This cannot be undone.`,
+    deleteConfirm: "Delete document",
+    fileDeleted: "Document deleted",
+    noFiles: "No documents yet. Add your first file above.",
+    noFilesInCategory: "No documents in this category.",
+    rename: (name: string) => `Rename ${name}`,
+    changePassword: "Change master password",
+    newPassword: "New master password",
+    passwordChanged: "Master password changed",
+    regenerateRecovery: "Generate a new recovery code",
+    regenerateRecoveryDescription:
+      "The old recovery code stops working immediately. The new code is shown once.",
+    exportVaultBackup: "Export protected vault backup",
+    exportVaultBackupHelp:
+      "A file containing only encrypted documents and wrapped keys — safe to move to another device. It opens with the same master password or recovery code.",
+    importVaultBackup: "Import protected vault backup",
+    importVaultTitle: "Replace this startup's vault?",
+    importVaultDescription: (name: string, files: number) =>
+      `The backup contains ${files} encrypted document${files === 1 ? "" : "s"} from "${name}". Importing replaces this startup's current vault (password, recovery code, and documents) with the backup's. This cannot be undone.`,
+    importVaultConfirm: "Replace vault",
+    importVaultInvalid: "That file is not a protected vault backup. Nothing was changed.",
+    importVaultDone: "Vault backup imported. Unlock with its master password or recovery code.",
+    exportProtectedWorkspace: "Export password-protected workspace backup",
+    exportProtectedWorkspaceHelp:
+      "Your planner and 5S board encrypted under a password you choose, for safe transfer to another device.",
+    importProtectedWorkspace: "Import password-protected workspace backup",
+    protectedPassword: "Backup password",
+    protectedExportDone: "Protected workspace backup downloaded",
+    protectedImportPasswordTitle: "Enter the backup password",
+    protectedImportDescription:
+      "This backup is encrypted. Enter its password to validate it; you will confirm the restore before anything changes.",
+    protectedDecrypt: "Decrypt backup",
+    protectedWrongPassword: "That password did not decrypt the backup.",
+    deleteVault: "Delete this vault",
+    deleteVaultTitle: "Delete the encrypted vault?",
+    deleteVaultDescription:
+      "All encrypted documents for this startup will be permanently deleted. The planner and 5S board are not touched. This cannot be undone.",
+    deleteVaultConfirm: "Delete vault permanently",
+    vaultDeleted: "Vault deleted",
+    vaultError: "The document vault could not be accessed on this device.",
+    passwordLossWarning:
+      "If you lose both the master password and the recovery code, the documents cannot be recovered — by design, nobody can reset them for you.",
+    fileSize: (kb: number) => `${kb} KB`,
   },
   backup: {
     title: "Backup & portability",

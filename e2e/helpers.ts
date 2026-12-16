@@ -15,7 +15,7 @@ export async function gotoApp(page: Page): Promise<void> {
 
 export async function goToTab(
   page: Page,
-  tab: "Startup" | "Products" | "Planner" | "Reports" | "5S Management" | "Setup",
+  tab: "Startup" | "Products" | "Planner" | "Reports" | "5S Management" | "Documents" | "Setup",
 ): Promise<void> {
   // Nav is a Radix tablist; on mobile the 5S tab label shortens to "5S".
   const name = tab === "5S Management" ? /^5S( Management)?$/ : tab;

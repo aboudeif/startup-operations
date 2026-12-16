@@ -140,6 +140,32 @@ manifest. Any failure rolls back to the exact prior payloads; an
 interrupted restore is rolled back on next load, and while recovery
 is pending autosave is blocked. See `docs/BACKUP_RESTORE.md`.
 
+## Multi-startup registry + vault (M12)
+
+The registry (`startup-operations-registry-v1`, format v1) indexes
+startups on the device: `{version, activeStartupId, startups[]}`.
+Each startup's planner/5S documents, backup slots, and restore
+transaction keys live under `startup-operations:startup:<id>:…`
+(`startupWorkspaceKeys` in app-config), so isolation is structural.
+Theme remains a global device preference.
+
+First load after M12 migrates the legacy single workspace: documents
+and backup slots are copied with verified writes into the first
+startup's namespace and the legacy keys are kept untouched as a
+pre-migration backup. If the copy fails (quota), nothing is
+half-migrated — the app runs on the legacy keys and retries next
+load. A corrupt/lost registry is preserved in
+`startup-operations-registry-v1-backup` and rebuilt by scanning
+namespaced keys; without key enumeration the app falls back to the
+legacy workspace rather than orphaning startups.
+
+Deleting a startup removes its namespaced keys and its vault.
+Reset clears only the current startup's documents/backups.
+
+The document vault lives in IndexedDB (`startup-operations-vault`):
+`vault-meta` (wrapped keys per startup) and `vault-files`
+(ciphertext records). See `docs/SECURITY_MODEL.md`.
+
 ## Save failures and quota
 
 Saves return a result instead of throwing. Quota errors

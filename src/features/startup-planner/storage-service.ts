@@ -1,10 +1,12 @@
 import {
   EXPORT_FILENAMES,
+  LEGACY_WORKSPACE_KEYS,
   STORAGE_KEYS,
   STORAGE_SCHEMA,
   WORKSPACE_BACKUP,
   WORKSPACE_RESTORE,
   type RequiredDocument,
+  type WorkspaceKeys,
 } from "../../config/app-config";
 import {
   buildFiveSExport,
@@ -318,15 +320,17 @@ interface RestoreManifest {
   };
 }
 
-const TRANSACTION_KEYS = [
-  STORAGE_KEYS.restoreManifest,
-  STORAGE_KEYS.restoreStagingPlanner,
-  STORAGE_KEYS.restoreStagingFiveS,
-  STORAGE_KEYS.restoreRollbackPlanner,
-  STORAGE_KEYS.restoreRollbackFiveS,
-  STORAGE_KEYS.restoreRollbackPlannerBackup,
-  STORAGE_KEYS.restoreRollbackFiveSBackup,
-] as const;
+function transactionKeys(keys: WorkspaceKeys): string[] {
+  return [
+    keys.restoreManifest,
+    keys.restoreStagingPlanner,
+    keys.restoreStagingFiveS,
+    keys.restoreRollbackPlanner,
+    keys.restoreRollbackFiveS,
+    keys.restoreRollbackPlannerBackup,
+    keys.restoreRollbackFiveSBackup,
+  ];
+}
 
 function parseRestoreManifest(raw: string): RestoreManifest | null {
   let parsed: unknown;
@@ -383,12 +387,11 @@ function readRaw(storage: StorageLike, key: string): RawRead {
 /** Remove transaction keys; manifest order decides the commit point. */
 function cleanupTransactionKeys(
   storage: StorageLike,
+  workspaceKeys: WorkspaceKeys,
   order: "manifest-first" | "manifest-last",
 ): boolean {
-  const keys =
-    order === "manifest-first"
-      ? TRANSACTION_KEYS
-      : [...TRANSACTION_KEYS.slice(1), STORAGE_KEYS.restoreManifest];
+  const all = transactionKeys(workspaceKeys);
+  const keys = order === "manifest-first" ? all : [...all.slice(1), workspaceKeys.restoreManifest];
   let cleaned = true;
   for (const key of keys) {
     if (!writeRawVerified(storage, key, null).ok) cleaned = false;
@@ -403,9 +406,13 @@ function cleanupTransactionKeys(
  * Staging keys are dropped first to free quota for the rollback
  * writes. On failure the manifest + rollback snapshots stay in place.
  */
-function rollbackFromManifest(storage: StorageLike, manifest: RestoreManifest): boolean {
-  writeRawVerified(storage, STORAGE_KEYS.restoreStagingPlanner, null);
-  writeRawVerified(storage, STORAGE_KEYS.restoreStagingFiveS, null);
+function rollbackFromManifest(
+  storage: StorageLike,
+  keys: WorkspaceKeys,
+  manifest: RestoreManifest,
+): boolean {
+  writeRawVerified(storage, keys.restoreStagingPlanner, null);
+  writeRawVerified(storage, keys.restoreStagingFiveS, null);
 
   const restoreKey = (targetKey: string, rollbackKey: string, wasPresent: boolean): boolean => {
     if (!wasPresent) return writeRawVerified(storage, targetKey, null).ok;
@@ -418,48 +425,42 @@ function rollbackFromManifest(storage: StorageLike, manifest: RestoreManifest): 
   if (manifest.prior.plannerBackupOverwritten) {
     rolledBack =
       restoreKey(
-        STORAGE_KEYS.plannerBackup,
-        STORAGE_KEYS.restoreRollbackPlannerBackup,
+        keys.plannerBackup,
+        keys.restoreRollbackPlannerBackup,
         manifest.prior.plannerBackup,
       ) && rolledBack;
   }
   if (manifest.prior.fiveSBackupOverwritten) {
     rolledBack =
-      restoreKey(
-        STORAGE_KEYS.fiveSBackup,
-        STORAGE_KEYS.restoreRollbackFiveSBackup,
-        manifest.prior.fiveSBackup,
-      ) && rolledBack;
+      restoreKey(keys.fiveSBackup, keys.restoreRollbackFiveSBackup, manifest.prior.fiveSBackup) &&
+      rolledBack;
   }
   if (manifest.phase === "applying") {
     rolledBack =
-      restoreKey(
-        STORAGE_KEYS.planner,
-        STORAGE_KEYS.restoreRollbackPlanner,
-        manifest.prior.plannerMain,
-      ) && rolledBack;
-    rolledBack =
-      restoreKey(STORAGE_KEYS.fiveS, STORAGE_KEYS.restoreRollbackFiveS, manifest.prior.fiveSMain) &&
+      restoreKey(keys.planner, keys.restoreRollbackPlanner, manifest.prior.plannerMain) &&
       rolledBack;
+    rolledBack =
+      restoreKey(keys.fiveS, keys.restoreRollbackFiveS, manifest.prior.fiveSMain) && rolledBack;
     // Theme is best-effort, including on rollback.
     writeRawVerified(storage, STORAGE_KEYS.theme, manifest.priorTheme);
   }
   if (!rolledBack) return false;
-  return cleanupTransactionKeys(storage, "manifest-last");
+  return cleanupTransactionKeys(storage, keys, "manifest-last");
 }
 
 export function recoverPendingRestore(
   storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
 ): RestoreRecoveryResult {
   if (!storage) return { action: "none", recoveryPending: false };
-  const manifestRaw = readRaw(storage, STORAGE_KEYS.restoreManifest);
+  const manifestRaw = readRaw(storage, keys.restoreManifest);
   if (!manifestRaw.ok) return { action: "failed", recoveryPending: true };
   if (manifestRaw.value === null) {
     // No manifest: any staging/rollback keys are orphans of a restore
     // that either committed (manifest removed first) or never reached
     // the manifest write (mains untouched). Safe to clean.
     let orphans = false;
-    for (const key of TRANSACTION_KEYS.slice(1)) {
+    for (const key of transactionKeys(keys).slice(1)) {
       const value = readRaw(storage, key);
       if (value.ok && value.value !== null) {
         orphans = true;
@@ -474,7 +475,7 @@ export function recoverPendingRestore(
     // in place and block overwrites until a human/export intervenes.
     return { action: "failed", recoveryPending: true };
   }
-  const rolledBack = rollbackFromManifest(storage, manifest);
+  const rolledBack = rollbackFromManifest(storage, keys, manifest);
   return rolledBack
     ? { action: "rolled-back", recoveryPending: false }
     : { action: "failed", recoveryPending: true };
@@ -482,6 +483,7 @@ export function recoverPendingRestore(
 
 function restoreWorkspaceTransaction(
   storage: StorageLike | null,
+  keys: WorkspaceKeys,
   backup: Extract<WorkspaceBackupResult, { status: "valid" }>,
   current: Workspace,
   options: RestoreWorkspaceOptions,
@@ -510,7 +512,7 @@ function restoreWorkspaceTransaction(
 
   // A previous interrupted restore must be recovered first; starting a
   // new one would overwrite the rollback data it still needs.
-  const priorRecovery = recoverPendingRestore(storage);
+  const priorRecovery = recoverPendingRestore(storage, keys);
   if (priorRecovery.recoveryPending) {
     return failure(
       "recovery",
@@ -522,10 +524,10 @@ function restoreWorkspaceTransaction(
 
   // 1. Snapshot exact prior payloads. Nothing has been written yet.
   const snapshotKeys = {
-    plannerMain: STORAGE_KEYS.planner,
-    fiveSMain: STORAGE_KEYS.fiveS,
-    plannerBackup: STORAGE_KEYS.plannerBackup,
-    fiveSBackup: STORAGE_KEYS.fiveSBackup,
+    plannerMain: keys.planner,
+    fiveSMain: keys.fiveS,
+    plannerBackup: keys.plannerBackup,
+    fiveSBackup: keys.fiveSBackup,
     theme: STORAGE_KEYS.theme,
   } as const;
   const prior = {} as Record<keyof typeof snapshotKeys, string | null>;
@@ -573,26 +575,26 @@ function restoreWorkspaceTransaction(
   const stagedFiveS = serializeEnvelope(backup.workspace.fiveS);
   const stagingWrites: { key: string; value: string | null; document: RequiredDocument | null }[] =
     [
-      { key: STORAGE_KEYS.restoreStagingPlanner, value: stagedPlanner, document: "planner" },
-      { key: STORAGE_KEYS.restoreStagingFiveS, value: stagedFiveS, document: "fiveS" },
-      { key: STORAGE_KEYS.restoreRollbackPlanner, value: prior.plannerMain, document: "planner" },
-      { key: STORAGE_KEYS.restoreRollbackFiveS, value: prior.fiveSMain, document: "fiveS" },
+      { key: keys.restoreStagingPlanner, value: stagedPlanner, document: "planner" },
+      { key: keys.restoreStagingFiveS, value: stagedFiveS, document: "fiveS" },
+      { key: keys.restoreRollbackPlanner, value: prior.plannerMain, document: "planner" },
+      { key: keys.restoreRollbackFiveS, value: prior.fiveSMain, document: "fiveS" },
       {
-        key: STORAGE_KEYS.restoreRollbackPlannerBackup,
+        key: keys.restoreRollbackPlannerBackup,
         value: backupOverwritten.planner ? prior.plannerBackup : null,
         document: "planner",
       },
       {
-        key: STORAGE_KEYS.restoreRollbackFiveSBackup,
+        key: keys.restoreRollbackFiveSBackup,
         value: backupOverwritten.fiveS ? prior.fiveSBackup : null,
         document: "fiveS",
       },
-      { key: STORAGE_KEYS.restoreManifest, value: JSON.stringify(manifest), document: null },
+      { key: keys.restoreManifest, value: JSON.stringify(manifest), document: null },
     ];
   for (const write of stagingWrites) {
     const result = writeRawVerified(storage, write.key, write.value);
     if (!result.ok) {
-      cleanupTransactionKeys(storage, "manifest-last");
+      cleanupTransactionKeys(storage, keys, "manifest-last");
       return failure("staging", write.document, result, { backupPreserved });
     }
   }
@@ -602,7 +604,7 @@ function restoreWorkspaceTransaction(
     failedDocument: RequiredDocument | null,
     result: SaveResult,
   ): RestoreWorkspaceResult => {
-    const rolledBack = rollbackFromManifest(storage, manifest);
+    const rolledBack = rollbackFromManifest(storage, keys, manifest);
     return failure(phase, failedDocument, result, {
       rolledBack,
       recoveryPending: !rolledBack,
@@ -614,8 +616,7 @@ function restoreWorkspaceTransaction(
   //    key is overwritten (B-27). Failure aborts the restore.
   for (const document of ["planner", "fiveS"] as const) {
     if (!backupOverwritten[document]) continue;
-    const backupKey =
-      document === "planner" ? STORAGE_KEYS.plannerBackup : STORAGE_KEYS.fiveSBackup;
+    const backupKey = document === "planner" ? keys.plannerBackup : keys.fiveSBackup;
     const result = writeRawVerified(storage, backupKey, backupTargets[document]);
     if (!result.ok) return abortWithRollback("backup", document, result);
     backupPreserved[document] = true;
@@ -623,18 +624,14 @@ function restoreWorkspaceTransaction(
 
   // 4. Apply both documents from the staged bytes, verified.
   manifest.phase = "applying";
-  const applyingResult = writeRawVerified(
-    storage,
-    STORAGE_KEYS.restoreManifest,
-    JSON.stringify(manifest),
-  );
+  const applyingResult = writeRawVerified(storage, keys.restoreManifest, JSON.stringify(manifest));
   if (!applyingResult.ok) {
     manifest.phase = "prepared";
     return abortWithRollback("staging", null, applyingResult);
   }
   const applyWrites: { key: string; value: string; document: RequiredDocument }[] = [
-    { key: STORAGE_KEYS.planner, value: stagedPlanner, document: "planner" },
-    { key: STORAGE_KEYS.fiveS, value: stagedFiveS, document: "fiveS" },
+    { key: keys.planner, value: stagedPlanner, document: "planner" },
+    { key: keys.fiveS, value: stagedFiveS, document: "fiveS" },
   ];
   for (const write of applyWrites) {
     const result = writeRawVerified(storage, write.key, write.value);
@@ -649,7 +646,7 @@ function restoreWorkspaceTransaction(
   // 5. Commit: removing the manifest is the commit point. If it cannot
   //    be removed, next load would roll this restore back, so report
   //    recovery-pending instead of claiming success.
-  const manifestRemoval = writeRawVerified(storage, STORAGE_KEYS.restoreManifest, null);
+  const manifestRemoval = writeRawVerified(storage, keys.restoreManifest, null);
   if (!manifestRemoval.ok) {
     return failure("commit", null, manifestRemoval, {
       rolledBack: false,
@@ -658,7 +655,7 @@ function restoreWorkspaceTransaction(
       theme: themeResult,
     });
   }
-  cleanupTransactionKeys(storage, "manifest-first");
+  cleanupTransactionKeys(storage, keys, "manifest-first");
   return {
     planner: { ok: true },
     fiveS: { ok: true },
@@ -674,6 +671,7 @@ function restoreWorkspaceTransaction(
 
 export function createStorageService(
   storage: StorageLike | null = defaultStorage(),
+  keys: WorkspaceKeys = LEGACY_WORKSPACE_KEYS,
 ): StorageService {
   const loadTheme = (): ThemePreference => {
     try {
@@ -687,21 +685,21 @@ export function createStorageService(
     load: () => {
       // Recover an interrupted restore before reading the documents,
       // so a half-restored workspace is never presented as current.
-      const restoreRecovery = recoverPendingRestore(storage);
+      const restoreRecovery = recoverPendingRestore(storage, keys);
       return {
-        planner: loadPlanner(storage),
-        fiveS: loadFiveS(storage),
+        planner: loadPlanner(storage, keys),
+        fiveS: loadFiveS(storage, keys),
         theme: loadTheme(),
         restoreRecovery,
       };
     },
-    loadPlannerBackup: () => loadPlannerBackup(storage),
-    loadFiveSBackup: () => loadFiveSBackup(storage),
-    savePlanner: (state) => savePlanner(state, storage),
-    saveFiveS: (state) => saveFiveSState(state, storage),
+    loadPlannerBackup: () => loadPlannerBackup(storage, keys),
+    loadFiveSBackup: () => loadFiveSBackup(storage, keys),
+    savePlanner: (state) => savePlanner(state, storage, keys),
+    saveFiveS: (state) => saveFiveSState(state, storage, keys),
     saveWorkspace: (workspace) => {
-      const planner = savePlanner(workspace.planner, storage);
-      const fiveS = saveFiveSState(workspace.fiveS, storage);
+      const planner = savePlanner(workspace.planner, storage, keys);
+      const fiveS = saveFiveSState(workspace.fiveS, storage, keys);
       return { planner, fiveS, ok: planner.ok && fiveS.ok };
     },
     loadTheme,
@@ -728,21 +726,19 @@ export function createStorageService(
     importPlanner: importPlannerPayload,
     validateWorkspaceBackup,
     restoreWorkspaceBackup: (backup, current, options = {}) =>
-      restoreWorkspaceTransaction(storage, backup, current, options),
-    recoverPendingRestore: () => recoverPendingRestore(storage),
-    preservePlannerBackup: (raw) => preserveRawBackup(storage, STORAGE_KEYS.plannerBackup, raw),
-    preserveFiveSBackup: (raw) => preserveRawBackup(storage, STORAGE_KEYS.fiveSBackup, raw),
-    preservePlannerBackupResult: (raw) =>
-      preserveRawBackupResult(storage, STORAGE_KEYS.plannerBackup, raw),
-    preserveFiveSBackupResult: (raw) =>
-      preserveRawBackupResult(storage, STORAGE_KEYS.fiveSBackup, raw),
-    clearPlanner: (options) => clearPlannerStorage(storage, options),
-    clearFiveS: (options) => clearFiveSStorage(storage, options),
-    clearLegacyPlanner: () => clearLegacyPlannerStorage(storage),
+      restoreWorkspaceTransaction(storage, keys, backup, current, options),
+    recoverPendingRestore: () => recoverPendingRestore(storage, keys),
+    preservePlannerBackup: (raw) => preserveRawBackup(storage, keys.plannerBackup, raw),
+    preserveFiveSBackup: (raw) => preserveRawBackup(storage, keys.fiveSBackup, raw),
+    preservePlannerBackupResult: (raw) => preserveRawBackupResult(storage, keys.plannerBackup, raw),
+    preserveFiveSBackupResult: (raw) => preserveRawBackupResult(storage, keys.fiveSBackup, raw),
+    clearPlanner: (options) => clearPlannerStorage(storage, { ...options, keys }),
+    clearFiveS: (options) => clearFiveSStorage(storage, { ...options, keys }),
+    clearLegacyPlanner: () => clearLegacyPlannerStorage(storage, keys),
     clearBackups: () => {
       if (!storage) return false;
-      let cleared = clearLegacyPlannerStorage(storage);
-      for (const key of [STORAGE_KEYS.plannerBackup, STORAGE_KEYS.fiveSBackup]) {
+      let cleared = clearLegacyPlannerStorage(storage, keys);
+      for (const key of [keys.plannerBackup, keys.fiveSBackup]) {
         if (!writeRawVerified(storage, key, null).ok) cleared = false;
       }
       return cleared;
@@ -751,13 +747,13 @@ export function createStorageService(
       if (!storage) return 0;
       let total = 0;
       for (const key of [
-        STORAGE_KEYS.planner,
-        ...STORAGE_KEYS.legacyPlanner,
-        STORAGE_KEYS.fiveS,
-        STORAGE_KEYS.plannerBackup,
-        STORAGE_KEYS.fiveSBackup,
+        keys.planner,
+        ...keys.legacyPlanner,
+        keys.fiveS,
+        keys.plannerBackup,
+        keys.fiveSBackup,
         STORAGE_KEYS.theme,
-        ...TRANSACTION_KEYS,
+        ...transactionKeys(keys),
       ]) {
         try {
           const value = storage.getItem(key);
