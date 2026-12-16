@@ -13,7 +13,7 @@ export const APP_CONFIG = {
   name: "Startup Planner",
   /** Repository / desktop product name. */
   productName: "Startup Operations",
-  version: "1.4.0",
+  version: "1.5.0",
   author: "Abdallah Aboudeif",
   description:
     "Startup Planner helps solo founders design operations, assign roles, manage responsibilities, and transfer how the business runs.",
@@ -220,10 +220,12 @@ export const WORKSPACE_RESTORE = {
  * Version 10 (M16) adds Improvement Actions: continuous-improvement
  * records linked to their source activity/execution/bottleneck/Lean
  * waste/performance issue, independent of the 5S board document.
+ * Version 11 (M17) adds the operational history: audit events and
+ * immutable historical snapshots in the planner document.
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 10,
+  current: 11,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -527,6 +529,7 @@ export const ACTIVITY_EDITOR_SECTIONS = [
   "flow-map",
   "links",
   "improvements",
+  "history",
 ] as const;
 export type ActivityEditorSection = (typeof ACTIVITY_EDITOR_SECTIONS)[number];
 
@@ -700,3 +703,96 @@ export const IMPROVEMENT_CLOSED_STATUSES: readonly ImprovementStatus[] = ["done"
 export const IMPROVEMENT_PRIORITIES = TASK_PRIORITIES;
 export type ImprovementPriority = TaskPriority;
 export const DEFAULT_IMPROVEMENT_PRIORITY: ImprovementPriority = DEFAULT_TASK_PRIORITY;
+
+/**
+ * Operational History & Audit Trail (M17, docs/HISTORY_MODEL.md).
+ * Audit events record important changes (who/what/when/source);
+ * execution records stay separate actuals and are merged only in
+ * derived history views. Historical snapshots are immutable copies
+ * taken on important changes (activity documentation/flow/roles,
+ * SOPs, roles, operating model) so old versions can be viewed and
+ * restored. Executor/actor identity is recorded data, never an
+ * authentication claim. Labels live in i18n-en.ts.
+ */
+export const AUDIT_EVENT_KINDS = [
+  "activity-created",
+  "activity-documentation-changed",
+  "activity-flow-changed",
+  "activity-roles-changed",
+  "activity-performance-changed",
+  "activity-deleted",
+  "role-created",
+  "role-changed",
+  "role-deleted",
+  "sop-created",
+  "sop-changed",
+  "sop-deleted",
+  "operating-model-changed",
+  "task-created",
+  "task-changed",
+  "task-completed",
+  "task-deleted",
+  "improvement-created",
+  "improvement-changed",
+  "improvement-completed",
+  "improvement-deleted",
+  "execution-deleted",
+  "product-created",
+  "product-changed",
+  "product-deleted",
+  "startup-profile-changed",
+  "roadmap-milestone",
+  "history-restored",
+] as const;
+export type AuditEventKind = (typeof AUDIT_EVENT_KINDS)[number];
+
+/** Where an audit event came from. */
+export const AUDIT_SOURCES = ["ui", "import", "migration", "system", "restore"] as const;
+export type AuditSource = (typeof AUDIT_SOURCES)[number];
+export const DEFAULT_AUDIT_SOURCE: AuditSource = "ui";
+
+/** Entity families an audit event can point at (historical IDs). */
+export const AUDIT_ENTITY_KINDS = [
+  "activity",
+  "role",
+  "sop",
+  "task",
+  "improvement",
+  "execution",
+  "product",
+  "startup",
+  "operating-model",
+  "roadmap",
+] as const;
+export type AuditEntityKind = (typeof AUDIT_ENTITY_KINDS)[number];
+
+/** Immutable snapshot families (M17). */
+export const SNAPSHOT_KINDS = [
+  "activity-documentation",
+  "activity-flow",
+  "activity-roles",
+  "sop",
+  "role",
+  "operating-model",
+] as const;
+export type SnapshotKind = (typeof SNAPSHOT_KINDS)[number];
+
+/** Startup timeline categories (roadmap is placeholder-ready for M18). */
+export const TIMELINE_CATEGORIES = [
+  "process",
+  "role",
+  "execution",
+  "improvement",
+  "achievement",
+  "task",
+  "product",
+  "roadmap",
+] as const;
+export type TimelineCategory = (typeof TIMELINE_CATEGORIES)[number];
+
+export const HISTORY_UI = {
+  /** Timeline entries rendered at once; the full history stays stored. */
+  timelineRenderLimit: 200,
+  /** Weeks in the historical-performance trend (Monday-start). */
+  performanceTrendWeeks: 8,
+} as const;

@@ -250,7 +250,7 @@ Implemented today: Startup (profile + M12 multi-startup registry, isolated works
 Product, Customer Segment, Product Pillar, Activity, Role, KPI, 5S
 improvement tasks. Planned entities and their relations land per
 milestone: Task + Execution Record (M14), Contact (M15), Improvement
-Action (M16, delivered), Historical Snapshot / audit events (M17), Roadmap Item
+Action (M16, delivered), Historical Snapshot / audit events (M17, delivered), Roadmap Item
 (M18), Calendar Event as a view over dated sources (M19). Each new
 entity stores its relations once, on the child, with deletion
 semantics documented here when it lands.
@@ -297,6 +297,16 @@ action with name snapshots, so deleting a source preserves the
 improvement history. Before/after metric snapshots make improvement
 measurable against captured values, never rewritten current ones.
 See `docs/FIVE_S.md`.
+
+## Operational history (M17, schema v11)
+
+`AppState.auditEvents[]` + `AppState.snapshots[]`: audit events are
+produced by diffing planner state at the central commit paths;
+execution records stay separate actuals merged only in derived
+timeline/activity-history views. Snapshots are immutable deep
+copies (activity documentation/flow/roles, SOP, role, operating
+model) that can be viewed and restored; history is never deleted
+or rewound by entity deletion or undo. See `docs/HISTORY_MODEL.md`.
 
 ## Contacts & relationships (M15, schema v9)
 

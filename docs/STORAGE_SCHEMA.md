@@ -222,6 +222,15 @@ expected/actual impact, before/after metric snapshots). Pre-v10
 payloads migrate losslessly (no improvements). The 5S document is
 unchanged. See `docs/FIVE_S.md`.
 
+## Schema v11 (M17)
+
+The planner gains `auditEvents[]` and `snapshots[]` (operational
+history: audit trail + immutable historical snapshots). Pre-v11
+payloads migrate losslessly (empty history; recording starts with
+the first change after upgrade, no invented backfill). Audit
+references are historical and are never cleared by deletion or
+repair. See `docs/HISTORY_MODEL.md`.
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:

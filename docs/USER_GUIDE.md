@@ -280,6 +280,27 @@ Unassigned), priority (low/medium/high), due date, and completion state.
   Reports. **Export JSON** downloads the board plus a report block; the
   file stays restorable as a 5S board. See [docs/FIVE_S.md](FIVE_S.md).
 
+## History
+
+The **History** tab shows this startup's operational history,
+recorded automatically as you work:
+
+- **Startup timeline** — process and role changes, executions,
+  improvements, achievements, tasks, and product changes, newest
+  first, filterable by category and activity. Roadmap milestones
+  will appear here when the roadmap module lands.
+- **Execution history** — who executed (recorded name/role, not an
+  account), when, result, duration vs expected, problems, and who
+  received each handoff.
+- **Historical performance** — actual vs expected per activity,
+  weekly trend, and measured improvement results.
+- **Historical snapshots** — immutable copies of activity
+  documentation/flow/roles, SOPs, roles, and the operating model,
+  taken on important changes. View any old version, or restore it
+  into the live record; restoring snapshots the current version
+  first and is itself recorded. Deleting an activity never deletes
+  its history. Each activity's editor also has a History section.
+
 ## Backup, restore, and moving data
 
 Full details: [docs/BACKUP_RESTORE.md](BACKUP_RESTORE.md). In short:

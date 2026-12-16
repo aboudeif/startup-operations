@@ -104,7 +104,9 @@ export type IntegrityIssueCode =
   | "duplicate-improvement-id"
   | "improvement-missing-activity"
   | "improvement-missing-execution"
-  | "improvement-missing-owner";
+  | "improvement-missing-owner"
+  | "duplicate-audit-event-id"
+  | "duplicate-snapshot-id";
 
 export interface IntegrityIssue {
   code: IntegrityIssueCode;
@@ -419,6 +421,17 @@ export function validateWorkspace(planner: AppState, fiveS?: FiveSState): Integr
     }
   }
 
+  // History (M17): only duplicate IDs are integrity issues. Audit
+  // entity/activity references are historical and must NOT be
+  // cleared when the entity is deleted; snapshot data is immutable
+  // and repair never rewrites it.
+  for (const id of duplicateIds(planner.auditEvents.map((event) => event.id))) {
+    push("duplicate-audit-event-id", id);
+  }
+  for (const id of duplicateIds(planner.snapshots.map((snapshot) => snapshot.id))) {
+    push("duplicate-snapshot-id", id);
+  }
+
   if (fiveS) {
     const tasks = FIVE_S_SECTION_KEYS.flatMap((key) => fiveS[key]);
     for (const id of duplicateIds(tasks.map((task) => task.id))) {
@@ -715,6 +728,8 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     routines,
     contacts,
     improvements,
+    auditEvents: dedupeIds(planner.auditEvents),
+    snapshots: dedupeIds(planner.snapshots),
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };

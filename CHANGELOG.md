@@ -6,6 +6,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-16
+
+Release E of `docs/MASTER_ROADMAP.md` (M16–M17). Minor bump: two new
+modules (continuous improvement, operational history) with additive
+storage schemas v10–v11; existing data migrates automatically.
+
+### Added
+
+- M16 5S & Continuous Improvement (storage schema v10): Improvement
+  Actions created from an activity, execution, bottleneck finding,
+  Lean waste, performance issue, or manually — source
+  activity/problem/objective/proposed action/owner/priority/status/
+  target date/actual completion/expected and actual impact, with
+  before/after activity-metric snapshots and comparison. Tracked
+  from the 5S tab (source shown) and the activity editor; the 5S
+  board entity stays independent with no automatic sync, and
+  deleting a source activity/execution/role preserves the
+  improvement history. See `docs/FIVE_S.md`.
+- M17 Operational History & Audit Trail (storage schema v11): audit
+  events recorded by diffing planner state at the central commit
+  paths (activity creation/documentation/flow/role/performance
+  changes, role/SOP/operating-model/task/improvement/product/profile
+  changes), immutable historical snapshots with view/restore of old
+  documentation and flow versions, per-activity history, execution
+  history (who/when/result/duration/problems/handoff receivers/
+  status), a startup timeline (roadmap milestones placeholder-ready
+  for M18), and historical performance (actual vs expected, trends,
+  improvement results). Audit events and execution records stay
+  separate; timestamps are unified ISO with local display; event
+  source is recorded; duplicates dedupe and incomplete entries are
+  kept flagged. Recorded identity is data, not authentication.
+  See `docs/HISTORY_MODEL.md`.
+
 ## [1.4.0] - 2026-12-16
 
 Release D of `docs/MASTER_ROADMAP.md` (M14–M15). Minor bump: two new
