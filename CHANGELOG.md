@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+Release B of `docs/MASTER_ROADMAP.md` (M11 + M12).
+
 ### Added
 
 - M11 Startup Context & Domain Model (storage schema v6): Startup
@@ -17,6 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Product Pillar -> Activities) with customer segments, KPIs, and
   activity -> customer-outcome/pillar linking. Older workspaces
   migrate losslessly.
+- M12 Multi-Startup Workspace & Secure Storage: create/open/edit/
+  delete (confirmed, data-loss warning)/switch startups with
+  structural isolation (namespaced storage), per-startup
+  backup/restore, and lossless migration from the single workspace.
+  Internal secure document storage: per-startup AES-256-GCM vault in
+  IndexedDB (business/financial/legal/contract/product/SOP/report
+  files, encrypted metadata), master password + recovery code key
+  management (PBKDF2-HMAC-SHA-256, wrapped data key, keys never
+  stored unprotected), protected vault and workspace backups for
+  device transfer, auto-lock, and a documented threat model
+  (docs/SECURITY_MODEL.md).
 
 ## [1.1.2] - 2026-12-16
 

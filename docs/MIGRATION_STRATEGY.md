@@ -31,7 +31,9 @@
 | v5     | M5        | 5S `completedAt` completion history                                                                                     |
 | v6     | M11       | Startup profile, products/services, customer segments/outcomes, product pillars, KPIs, activity -> outcome/pillar links |
 
-Workspace-level changes that are not document schema (M12 startup
-registry, document vault) carry their own version fields and migrate
-independently; the legacy single-workspace keys are kept as the
-pre-migration backup.
+Workspace-level changes that are not document schema carry their own
+version fields and migrate independently. M12: the startup registry
+(format v1) migrates the legacy single workspace by verified copy
+into the first startup's namespace, keeping legacy keys as the
+pre-migration backup; failure falls back to legacy operation and
+retries. The vault (format v1) is new data, no migration needed.

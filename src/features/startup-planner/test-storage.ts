@@ -34,6 +34,10 @@ export function createMemoryStorage(
       if (failure) throw failure;
       data.delete(key);
     },
+    get length() {
+      return data.size;
+    },
+    key: (index: number) => [...data.keys()][index] ?? null,
     dump: () => Object.fromEntries(data),
   };
 }

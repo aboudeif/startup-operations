@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Command,
   Download,
+  FileLock2,
   FolderKanban,
   Layers,
   Linkedin,
@@ -39,12 +40,15 @@ import {
   APP_CONFIG,
   EXPORT_FILENAMES,
   HEADER_PILLAR_LIMITS,
+  STARTUP_EXPORT_FILENAMES,
   UNDO_TOAST_DURATION_MS,
+  startupWorkspaceKeys,
   type RequiredDocument,
 } from "../../config/app-config";
 import { STRINGS } from "../../config/i18n-en";
 import { createEmptyFiveSState } from "./5sService";
 import { ConfirmDialog } from "./components/confirm-dialog";
+import { StartupsDialog } from "./components/startups-dialog";
 import { RecoveryPanel } from "./components/recovery-panel";
 import { DEFAULT_STATE } from "./constants";
 import { ChainTab } from "./components/chain-tab";
@@ -66,7 +70,26 @@ import {
   recordSaveResult,
   type WorkspaceSaveState,
 } from "./save-state";
-import { backupFilename, storageService, type WorkspaceBackupResult } from "./storage-service";
+import { defaultStorage } from "./envelope";
+import {
+  addStartup,
+  deleteStartupDocuments,
+  ensureStartupRegistry,
+  removeStartup,
+  renameStartup,
+  saveRegistry,
+  setActiveStartup,
+  type StartupRecord,
+  type StartupRegistry,
+} from "./startup-registry";
+import {
+  backupFilename,
+  createStorageService,
+  storageService,
+  type StorageService,
+  type WorkspaceBackupResult,
+} from "./storage-service";
+import { deleteVault } from "./vault-store";
 import type { Activity, AppState } from "./types";
 import { createUndoSnapshot, restoreUndoSnapshot, type UndoSnapshot } from "./undo";
 import profileImage from "/aaboudeif.png";
@@ -88,6 +111,9 @@ const ProfileTab = lazy(() =>
 );
 const ProductsTab = lazy(() =>
   import("./components/products-tab").then((module) => ({ default: module.ProductsTab })),
+);
+const DocumentsTab = lazy(() =>
+  import("./components/documents-tab").then((module) => ({ default: module.DocumentsTab })),
 );
 
 const meetUsProfile = {
@@ -150,6 +176,17 @@ export function StartupPlannerPage() {
   // True while an interrupted restore still awaits rollback (B-28):
   // autosave stays blocked so recovery data is never overwritten.
   const [restoreRecoveryPending, setRestoreRecoveryPending] = useState(false);
+  // Multi-startup (M12): registry + the active startup's storage
+  // service. The service is a ref because every commit/autosave path
+  // must address the CURRENT startup's keys synchronously; switching
+  // swaps the ref before loading the next startup's documents.
+  const serviceRef = useRef<StorageService>(storageService);
+  const [registry, setRegistry] = useState<StartupRegistry | null>(null);
+  const [startupsOpen, setStartupsOpen] = useState(false);
+  const [pendingStartupRestore, setPendingStartupRestore] = useState<{
+    record: StartupRecord;
+    backup: Extract<WorkspaceBackupResult, { status: "valid" }>;
+  } | null>(null);
   // Last reversible deletion, restorable from the toast or Ctrl/Cmd+Z.
   const undoSnapshotRef = useRef<UndoSnapshot | null>(null);
   // Element that opened the activity editor, for focus return (the
@@ -184,8 +221,8 @@ export function StartupPlannerPage() {
     if (pendingRaw === null) return true;
     const result =
       document === "planner"
-        ? storageService.preservePlannerBackupResult(pendingRaw)
-        : storageService.preserveFiveSBackupResult(pendingRaw);
+        ? serviceRef.current.preservePlannerBackupResult(pendingRaw)
+        : serviceRef.current.preserveFiveSBackupResult(pendingRaw);
     if (result.ok) {
       pendingBackupRef.current[document] = null;
       return true;
@@ -209,7 +246,7 @@ export function StartupPlannerPage() {
    */
   const ensureRestoreRecovered = (): boolean => {
     if (!restoreRecoveryPending) return true;
-    const recovery = storageService.recoverPendingRestore();
+    const recovery = serviceRef.current.recoverPendingRestore();
     if (recovery.recoveryPending) return false;
     setRestoreRecoveryPending(false);
     return true;
@@ -227,8 +264,22 @@ export function StartupPlannerPage() {
     setSaveState((current) => recordRecovery(current, "fiveS", false));
   };
 
-  useEffect(() => {
-    const { planner, fiveS, theme, restoreRecovery } = storageService.load();
+  /**
+   * Load one startup's workspace through its storage service and
+   * apply it (initial load and startup switching share this path, so
+   * recovery/migration guards behave identically for every startup).
+   */
+  const loadWorkspace = (service: StorageService) => {
+    serviceRef.current = service;
+    // Transient per-workspace state never carries across startups.
+    undoSnapshotRef.current = null;
+    pendingBackupRef.current = { planner: null, fiveS: null };
+    setPlannerRecovery(null);
+    setFiveSRecovery(null);
+    setRestoreRecoveryPending(false);
+    setSaveState(initialSaveState);
+    setEditing(null);
+    const { planner, fiveS, theme, restoreRecovery } = service.load();
     let plannerState = structuredClone(DEFAULT_STATE);
     let fiveSBoard = createEmptyFiveSState();
     let repairedCount = 0;
@@ -252,7 +303,7 @@ export function StartupPlannerPage() {
         status: planner.status,
         raw: planner.raw,
         schemaVersion: planner.schemaVersion,
-        canRestoreBackup: storageService.loadPlannerBackup()?.status === "valid",
+        canRestoreBackup: serviceRef.current.loadPlannerBackup()?.status === "valid",
       });
       setSaveState((current) => recordRecovery(current, "planner", true));
     }
@@ -270,7 +321,7 @@ export function StartupPlannerPage() {
         status: fiveS.status,
         raw: fiveS.raw,
         schemaVersion: fiveS.schemaVersion,
-        canRestoreBackup: storageService.loadFiveSBackup()?.status === "valid",
+        canRestoreBackup: serviceRef.current.loadFiveSBackup()?.status === "valid",
       });
       setSaveState((current) => recordRecovery(current, "fiveS", true));
     }
@@ -293,13 +344,13 @@ export function StartupPlannerPage() {
         // preservation blocks that document's autosave (B-27) instead
         // of being silently ignored.
         if (planner.status === "valid" && pendingBackupRef.current.planner === null) {
-          if (!storageService.preservePlannerBackup(planner.raw)) {
+          if (!serviceRef.current.preservePlannerBackup(planner.raw)) {
             pendingBackupRef.current.planner = planner.raw;
             backupPreservationFailed = true;
           }
         }
         if (pendingBackupRef.current.fiveS === null) {
-          if (!storageService.preserveFiveSBackup(fiveS.raw)) {
+          if (!serviceRef.current.preserveFiveSBackup(fiveS.raw)) {
             pendingBackupRef.current.fiveS = fiveS.raw;
             backupPreservationFailed = true;
           }
@@ -323,6 +374,28 @@ export function StartupPlannerPage() {
       toast.error(STRINGS.storage.backupPreservationFailed);
     } else if (repairedCount > 0) toast.warning(STRINGS.storage.repaired(repairedCount));
     else if (migrated) toast.info(STRINGS.storage.migrated);
+  };
+
+  // Initial load: establish the multi-startup registry (migrating the
+  // legacy single workspace on first run), then load the active
+  // startup. If migration cannot complete safely, the legacy
+  // workspace keeps working untouched (M12).
+  useEffect(() => {
+    const result = ensureStartupRegistry(defaultStorage(), STRINGS.startups.defaultName);
+    if (result.status === "ready") {
+      setRegistry(result.registry);
+      loadWorkspace(
+        createStorageService(
+          defaultStorage(),
+          startupWorkspaceKeys(result.registry.activeStartupId),
+        ),
+      );
+      if (result.migrated) toast.info(STRINGS.startups.migrationDone);
+      else if (result.recovered) toast.warning(STRINGS.startups.registryRecovered);
+    } else {
+      loadWorkspace(storageService);
+      toast.warning(STRINGS.startups.legacyFallback);
+    }
     // Load once on mount; recovery state is set from the same pass.
   }, []);
 
@@ -337,20 +410,20 @@ export function StartupPlannerPage() {
       ensureRestoreRecovered() &&
       ensureBackupPreserved("planner")
     )
-      notifySaveResult("planner", storageService.savePlanner(state));
+      notifySaveResult("planner", serviceRef.current.savePlanner(state));
     // Guards read refs/state set by the load pass and prior saves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, hydrated, plannerRecovery, restoreRecoveryPending]);
 
   useEffect(() => {
     if (hydrated && !fiveSRecovery && ensureRestoreRecovered() && ensureBackupPreserved("fiveS"))
-      notifySaveResult("fiveS", storageService.saveFiveS(fiveSState));
+      notifySaveResult("fiveS", serviceRef.current.saveFiveS(fiveSState));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fiveSState, hydrated, fiveSRecovery, restoreRecoveryPending]);
 
   useEffect(() => {
     if (hydrated) {
-      storageService.saveTheme(dark ? "dark" : "light");
+      serviceRef.current.saveTheme(dark ? "dark" : "light");
       document.documentElement.classList.toggle("dark", dark);
     }
   }, [dark, hydrated]);
@@ -427,8 +500,15 @@ export function StartupPlannerPage() {
       !ensureRestoreRecovered() ||
       !ensureBackupPreserved("planner")
         ? false
-        : notifySaveResult("planner", storageService.savePlanner(next));
+        : notifySaveResult("planner", serviceRef.current.savePlanner(next));
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
+    // Keep the registry name in step with the profile name (M12).
+    const profileName = next.profile.name.trim();
+    if (saved && registry && profileName && profileName !== state.profile.name.trim()) {
+      const renamed = renameStartup(registry, registry.activeStartupId, profileName);
+      const storage = defaultStorage();
+      if (storage && saveRegistry(storage, renamed).ok) setRegistry(renamed);
+    }
     return saved;
   };
 
@@ -447,7 +527,7 @@ export function StartupPlannerPage() {
       !ensureRestoreRecovered() ||
       !ensureBackupPreserved("fiveS")
         ? false
-        : notifySaveResult("fiveS", storageService.saveFiveS(next));
+        : notifySaveResult("fiveS", serviceRef.current.saveFiveS(next));
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
     return saved;
   };
@@ -471,7 +551,7 @@ export function StartupPlannerPage() {
       !ensureRestoreRecovered() ||
       !ensureBackupPreserved("planner")
         ? false
-        : notifySaveResult("planner", storageService.savePlanner(workspace.planner));
+        : notifySaveResult("planner", serviceRef.current.savePlanner(workspace.planner));
     let fiveSSaved = true;
     if (fiveSRecovery) {
       toast.warning(STRINGS.storage.fiveSCleanupSkipped);
@@ -480,7 +560,7 @@ export function StartupPlannerPage() {
       fiveSSaved =
         !ensureRestoreRecovered() || !ensureBackupPreserved("fiveS")
           ? false
-          : notifySaveResult("fiveS", storageService.saveFiveS(workspace.fiveS));
+          : notifySaveResult("fiveS", serviceRef.current.saveFiveS(workspace.fiveS));
     }
     const saved = plannerSaved && fiveSSaved;
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
@@ -520,15 +600,195 @@ export function StartupPlannerPage() {
 
   const workspace: Workspace = { planner: state, fiveS: fiveSState };
 
+  // --- Multi-startup management (M12) -----------------------------------
+  const activeStartup = registry?.startups.find(
+    (startup) => startup.id === registry.activeStartupId,
+  );
+
+  const persistRegistry = (next: StartupRegistry): boolean => {
+    const storage = defaultStorage();
+    if (!storage || !saveRegistry(storage, next).ok) return false;
+    setRegistry(next);
+    return true;
+  };
+
+  const switchStartup = (startupId: string, nextRegistry?: StartupRegistry) => {
+    const base = nextRegistry ?? registry;
+    if (!base || startupId === base.activeStartupId) {
+      if (nextRegistry) persistRegistry(nextRegistry);
+      return;
+    }
+    const next = setActiveStartup(base, startupId);
+    if (!persistRegistry(next)) {
+      toast.error(STRINGS.storage.saveFailed);
+      return;
+    }
+    loadWorkspace(createStorageService(defaultStorage(), startupWorkspaceKeys(startupId)));
+    const record = next.startups.find((startup) => startup.id === startupId);
+    if (record) toast.success(STRINGS.startups.switched(record.name));
+  };
+
+  const createStartup = (name: string) => {
+    if (!registry) return;
+    const { registry: next, record } = addStartup(registry, name);
+    // Seed the new startup's documents (profile name set) before
+    // switching, so its first load is a real workspace.
+    const service = createStorageService(defaultStorage(), startupWorkspaceKeys(record.id));
+    const defaults = structuredClone(DEFAULT_STATE);
+    defaults.profile.name = name;
+    service.savePlanner(defaults);
+    service.saveFiveS(createEmptyFiveSState());
+    if (!persistRegistry(next)) {
+      toast.error(STRINGS.storage.saveFailed);
+      return;
+    }
+    loadWorkspace(service);
+    toast.success(STRINGS.startups.created(name));
+  };
+
+  const renameStartupRecord = (startupId: string, name: string) => {
+    if (!registry) return;
+    if (!persistRegistry(renameStartup(registry, startupId, name))) {
+      toast.error(STRINGS.storage.saveFailed);
+      return;
+    }
+    if (startupId === registry.activeStartupId && state.profile.name.trim() !== name) {
+      commitPlanner({ ...state, profile: { ...state.profile, name } });
+    }
+    toast.success(STRINGS.startups.renamed);
+  };
+
+  const deleteStartupRecord = (record: StartupRecord) => {
+    if (!registry) return;
+    const { registry: remaining, nextActiveId } = removeStartup(registry, record.id);
+    if (nextActiveId === null) {
+      // Deleting the last startup leaves a fresh empty one, never a
+      // registry pointing nowhere.
+      const { registry: fresh, record: freshRecord } = addStartup(
+        { ...remaining, startups: [] },
+        STRINGS.startups.defaultName,
+      );
+      const service = createStorageService(defaultStorage(), startupWorkspaceKeys(freshRecord.id));
+      service.savePlanner(structuredClone(DEFAULT_STATE));
+      service.saveFiveS(createEmptyFiveSState());
+      if (!persistRegistry(fresh)) {
+        toast.error(STRINGS.storage.saveFailed);
+        return;
+      }
+      loadWorkspace(service);
+    } else if (record.id === registry.activeStartupId) {
+      switchStartup(nextActiveId, remaining);
+    } else if (!persistRegistry(remaining)) {
+      toast.error(STRINGS.storage.saveFailed);
+      return;
+    }
+    const storage = defaultStorage();
+    if (storage) deleteStartupDocuments(storage, record.id);
+    void deleteVault(record.id).catch(() => undefined);
+    toast.success(STRINGS.startups.deleted(record.name));
+  };
+
+  const startupBackupFilename = (name: string) =>
+    `${
+      name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "startup"
+    }${STARTUP_EXPORT_FILENAMES.backupSuffix}`;
+
+  const backupStartup = (record: StartupRecord) => {
+    if (registry && record.id === registry.activeStartupId) {
+      downloadTextFile(
+        startupBackupFilename(record.name),
+        serviceRef.current.exportWorkspace(workspace, dark ? "dark" : "light"),
+      );
+      toast.success(STRINGS.startups.backupDone(record.name));
+      return;
+    }
+    const service = createStorageService(defaultStorage(), startupWorkspaceKeys(record.id));
+    const loaded = service.load();
+    if (
+      (loaded.planner.status !== "valid" && loaded.planner.status !== "none") ||
+      (loaded.fiveS.status !== "valid" && loaded.fiveS.status !== "none")
+    ) {
+      toast.error(STRINGS.startups.restoreBlockedRecovery);
+      return;
+    }
+    downloadTextFile(
+      startupBackupFilename(record.name),
+      service.exportWorkspace(
+        {
+          planner:
+            loaded.planner.status === "valid"
+              ? loaded.planner.state
+              : structuredClone(DEFAULT_STATE),
+          fiveS: loaded.fiveS.status === "valid" ? loaded.fiveS.state : createEmptyFiveSState(),
+        },
+        loaded.theme,
+      ),
+    );
+    toast.success(STRINGS.startups.backupDone(record.name));
+  };
+
+  const restoreFileIntoStartup = (record: StartupRecord, file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = serviceRef.current.validateWorkspaceBackup(String(reader.result));
+      if (result.status === "unsupported") {
+        toast.error(STRINGS.startups.restoreUnsupported(result.schemaVersion));
+        return;
+      }
+      if (result.status !== "valid") {
+        toast.error(STRINGS.startups.restoreInvalid);
+        return;
+      }
+      if (registry && record.id === registry.activeStartupId) {
+        // Active startup: the existing restore confirmation flow.
+        setPendingRestore(result);
+      } else {
+        setPendingStartupRestore({ record, backup: result });
+      }
+    };
+    reader.onerror = () => toast.error(STRINGS.startups.restoreInvalid);
+    reader.readAsText(file);
+  };
+
+  const confirmStartupRestore = () => {
+    if (!pendingStartupRestore) return;
+    const { record, backup } = pendingStartupRestore;
+    setPendingStartupRestore(null);
+    const service = createStorageService(defaultStorage(), startupWorkspaceKeys(record.id));
+    const loaded = service.load();
+    if (
+      (loaded.planner.status !== "valid" && loaded.planner.status !== "none") ||
+      (loaded.fiveS.status !== "valid" && loaded.fiveS.status !== "none")
+    ) {
+      toast.error(STRINGS.startups.restoreBlockedRecovery);
+      return;
+    }
+    const current: Workspace = {
+      planner:
+        loaded.planner.status === "valid" ? loaded.planner.state : structuredClone(DEFAULT_STATE),
+      fiveS: loaded.fiveS.status === "valid" ? loaded.fiveS.state : createEmptyFiveSState(),
+    };
+    const result = service.restoreWorkspaceBackup(backup, current);
+    if (!result.ok) {
+      toast.error(STRINGS.startups.restoreFailed);
+      return;
+    }
+    toast.success(STRINGS.startups.restored(record.name));
+  };
+
   const exportData = () => {
-    downloadTextFile(EXPORT_FILENAMES.planner, storageService.exportPlanner(state));
+    downloadTextFile(EXPORT_FILENAMES.planner, serviceRef.current.exportPlanner(state));
     toast.success(STRINGS.storage.exportDone);
   };
 
   const importData = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
-      const imported = storageService.importPlanner(String(reader.result));
+      const imported = serviceRef.current.importPlanner(String(reader.result));
       if (imported.status === "unsupported") {
         toast.error(STRINGS.storage.importUnsupported(imported.schemaVersion));
         return;
@@ -551,13 +811,13 @@ export function StartupPlannerPage() {
       // intact — when that preservation fails. During recovery the
       // payload to preserve is the damaged original, unless the slot
       // already holds a valid restorable copy (B-20/B-21 rule).
-      const plannerBackupValid = storageService.loadPlannerBackup()?.status === "valid";
+      const plannerBackupValid = serviceRef.current.loadPlannerBackup()?.status === "valid";
       const plannerPreservation =
         plannerRecovery && plannerBackupValid
           ? { ok: true as const }
           : ensureBackupPreserved("planner")
-            ? storageService.preservePlannerBackupResult(
-                plannerRecovery ? plannerRecovery.raw : storageService.exportPlanner(state),
+            ? serviceRef.current.preservePlannerBackupResult(
+                plannerRecovery ? plannerRecovery.raw : serviceRef.current.exportPlanner(state),
               )
             : { ok: false as const, reason: "unknown" as const, error: null };
       if (!plannerPreservation.ok) {
@@ -571,7 +831,7 @@ export function StartupPlannerPage() {
       // Cross-repair rewrites the 5S board too; preserve it first.
       if (!fiveSRecovery && repaired.issues.length > 0) {
         const fiveSPreservation = ensureBackupPreserved("fiveS")
-          ? storageService.preserveFiveSBackupResult(storageService.exportFiveS(fiveSState))
+          ? serviceRef.current.preserveFiveSBackupResult(serviceRef.current.exportFiveS(fiveSState))
           : { ok: false as const, reason: "unknown" as const, error: null };
         if (!fiveSPreservation.ok) {
           toast.error(
@@ -603,7 +863,7 @@ export function StartupPlannerPage() {
   const downloadBackup = () => {
     downloadTextFile(
       backupFilename(),
-      storageService.exportWorkspace(workspace, dark ? "dark" : "light"),
+      serviceRef.current.exportWorkspace(workspace, dark ? "dark" : "light"),
     );
     toast.success(STRINGS.backup.backupDone);
   };
@@ -611,7 +871,7 @@ export function StartupPlannerPage() {
   const exportWorkspace = () => {
     downloadTextFile(
       EXPORT_FILENAMES.workspace,
-      storageService.exportWorkspace(workspace, dark ? "dark" : "light"),
+      serviceRef.current.exportWorkspace(workspace, dark ? "dark" : "light"),
     );
     toast.success(STRINGS.backup.workspaceExported);
   };
@@ -619,7 +879,7 @@ export function StartupPlannerPage() {
   const restoreFromFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
-      const result = storageService.validateWorkspaceBackup(String(reader.result));
+      const result = serviceRef.current.validateWorkspaceBackup(String(reader.result));
       if (result.status === "unsupported") {
         toast.error(STRINGS.backup.unsupported(result.schemaVersion));
         return;
@@ -644,8 +904,8 @@ export function StartupPlannerPage() {
       return;
     }
     const undoSnapshot = createUndoSnapshot(workspace);
-    const plannerBackupWasValid = storageService.loadPlannerBackup()?.status === "valid";
-    const fiveSBackupWasValid = storageService.loadFiveSBackup()?.status === "valid";
+    const plannerBackupWasValid = serviceRef.current.loadPlannerBackup()?.status === "valid";
+    const fiveSBackupWasValid = serviceRef.current.loadFiveSBackup()?.status === "valid";
     // Transaction-like restore (B-28). During recovery the in-memory
     // workspace is defaults/empty, so the payload preserved in each
     // backup slot is the damaged original itself (B-21) — unless the
@@ -653,7 +913,7 @@ export function StartupPlannerPage() {
     // (B-20 rule). Preservation happens inside the transaction, before
     // any main key is overwritten, and its failure aborts the restore
     // with the original intact (B-27).
-    const result = storageService.restoreWorkspaceBackup(pendingRestore, workspace, {
+    const result = serviceRef.current.restoreWorkspaceBackup(pendingRestore, workspace, {
       preservePlannerRaw: plannerRecovery?.raw,
       preserveFiveSRaw: fiveSRecovery?.raw,
       keepExistingPlannerBackup: Boolean(plannerRecovery && plannerBackupWasValid),
@@ -695,7 +955,7 @@ export function StartupPlannerPage() {
   // --- Recovery actions -------------------------------------------------
 
   const restorePlannerBackup = () => {
-    const backup = storageService.loadPlannerBackup();
+    const backup = serviceRef.current.loadPlannerBackup();
     if (backup?.status !== "valid") {
       toast.error(STRINGS.recovery.restoreFailed);
       return;
@@ -723,8 +983,8 @@ export function StartupPlannerPage() {
     // without its backup copy (B-27), and recovery state stays.
     if (
       plannerRecovery &&
-      storageService.loadPlannerBackup()?.status !== "valid" &&
-      !storageService.preservePlannerBackup(plannerRecovery.raw)
+      serviceRef.current.loadPlannerBackup()?.status !== "valid" &&
+      !serviceRef.current.preservePlannerBackup(plannerRecovery.raw)
     ) {
       toast.error(STRINGS.storage.backupPreservationFailed);
       return;
@@ -744,12 +1004,12 @@ export function StartupPlannerPage() {
     );
     if (result.plannerSaved) {
       clearPlannerRecoveryState();
-      storageService.clearLegacyPlanner();
+      serviceRef.current.clearLegacyPlanner();
     }
   };
 
   const restoreFiveSBackup = () => {
-    const backup = storageService.loadFiveSBackup();
+    const backup = serviceRef.current.loadFiveSBackup();
     if (backup?.status !== "valid") {
       toast.error(STRINGS.recovery.restoreFailed);
       return;
@@ -765,8 +1025,8 @@ export function StartupPlannerPage() {
   const startFreshFiveS = () => {
     if (
       fiveSRecovery &&
-      storageService.loadFiveSBackup()?.status !== "valid" &&
-      !storageService.preserveFiveSBackup(fiveSRecovery.raw)
+      serviceRef.current.loadFiveSBackup()?.status !== "valid" &&
+      !serviceRef.current.preserveFiveSBackup(fiveSRecovery.raw)
     ) {
       toast.error(STRINGS.storage.backupPreservationFailed);
       return;
@@ -800,9 +1060,10 @@ export function StartupPlannerPage() {
     // cleared-then-failed gap, and success is claimed only when both
     // documents actually saved (B-27/B-29).
     const defaults = structuredClone(DEFAULT_STATE);
+    defaults.profile.name = state.profile.name;
     const emptyFiveS = createEmptyFiveSState();
-    const plannerSaved = notifySaveResult("planner", storageService.savePlanner(defaults));
-    const fiveSSaved = notifySaveResult("fiveS", storageService.saveFiveS(emptyFiveS));
+    const plannerSaved = notifySaveResult("planner", serviceRef.current.savePlanner(defaults));
+    const fiveSSaved = notifySaveResult("fiveS", serviceRef.current.saveFiveS(emptyFiveS));
     if (!plannerSaved || !fiveSSaved) {
       toast.error(STRINGS.reset.failed);
       return;
@@ -812,7 +1073,7 @@ export function StartupPlannerPage() {
     clearFiveSRecoveryState();
     setState(defaults);
     setFiveSState(emptyFiveS);
-    if (!storageService.clearBackups()) toast.warning(STRINGS.reset.backupClearFailed);
+    if (!serviceRef.current.clearBackups()) toast.warning(STRINGS.reset.backupClearFailed);
     else toast.success(STRINGS.reset.done);
   };
 
@@ -931,6 +1192,35 @@ export function StartupPlannerPage() {
             </div>
 
             <div className="flex items-center gap-1.5">
+              {registry && (
+                <>
+                  <label className="sr-only" htmlFor="startup-switcher">
+                    {STRINGS.startups.switcherLabel}
+                  </label>
+                  <select
+                    id="startup-switcher"
+                    aria-label={STRINGS.startups.switcherLabel}
+                    className="min-h-10 max-w-40 cursor-pointer truncate rounded-md border border-input bg-background px-2 py-1.5 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring sm:max-w-56 sm:text-sm"
+                    value={registry.activeStartupId}
+                    onChange={(event) => switchStartup(event.target.value)}
+                  >
+                    {registry.startups.map((startup) => (
+                      <option key={startup.id} value={startup.id}>
+                        {startup.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-10 cursor-pointer"
+                    onClick={() => setStartupsOpen(true)}
+                  >
+                    <Building2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{STRINGS.startups.manage}</span>
+                  </Button>
+                </>
+              )}
               <span
                 role="status"
                 aria-live="polite"
@@ -1165,7 +1455,7 @@ export function StartupPlannerPage() {
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList
               aria-label={STRINGS.common.primaryNavigation}
-              className="grid h-auto w-full max-w-4xl grid-cols-3 gap-1 rounded-3xl sm:grid-cols-6"
+              className="grid h-auto w-full max-w-5xl grid-cols-4 gap-1 rounded-3xl sm:grid-cols-7"
             >
               <TabsTrigger
                 value="profile"
@@ -1198,6 +1488,12 @@ export function StartupPlannerPage() {
                 <FolderKanban aria-hidden="true" className="h-3.5 w-3.5" />
                 <span className="sm:hidden">{STRINGS.nav.fiveSShort}</span>
                 <span className="hidden sm:inline">{STRINGS.nav.fiveS}</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="documents"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <FileLock2 aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.documents}
               </TabsTrigger>
               <TabsTrigger
                 value="setup"
@@ -1256,7 +1552,7 @@ export function StartupPlannerPage() {
                     onExport={() => {
                       downloadTextFile(
                         EXPORT_FILENAMES.fiveS,
-                        storageService.exportFiveS(fiveSState),
+                        serviceRef.current.exportFiveS(fiveSState),
                       );
                       toast.success(STRINGS.storage.fiveSExportDone);
                     }}
@@ -1275,6 +1571,21 @@ export function StartupPlannerPage() {
                 />
               </Suspense>
             </TabsContent>
+            <TabsContent value="documents" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.documents} />}>
+                <DocumentsTab
+                  key={registry?.activeStartupId ?? "legacy"}
+                  startupId={registry?.activeStartupId ?? "legacy"}
+                  startupName={
+                    activeStartup?.name ?? state.profile.name ?? STRINGS.startups.defaultName
+                  }
+                  exportWorkspaceJson={() =>
+                    serviceRef.current.exportWorkspace(workspace, dark ? "dark" : "light")
+                  }
+                  onProtectedRestore={(backup) => setPendingRestore(backup)}
+                />
+              </Suspense>
+            </TabsContent>
             <TabsContent value="setup" className="mt-0">
               <Suspense fallback={<TabFallback label={STRINGS.nav.setup} />}>
                 <SetupTab
@@ -1288,7 +1599,7 @@ export function StartupPlannerPage() {
                   onDeleteRole={(id) =>
                     applyDeletion(deleteRole(workspace, id), STRINGS.feedback.roleRemoved)
                   }
-                  storageUsageBytes={storageService.usageBytes()}
+                  storageUsageBytes={serviceRef.current.usageBytes()}
                   onDownloadBackup={downloadBackup}
                   onExportWorkspace={exportWorkspace}
                   onRestoreFile={restoreFromFile}
@@ -1360,6 +1671,34 @@ export function StartupPlannerPage() {
         confirmLabel={STRINGS.backup.restoreConfirm}
         cancelLabel={STRINGS.common.cancel}
         onConfirm={confirmRestore}
+      />
+
+      {registry && (
+        <StartupsDialog
+          open={startupsOpen}
+          onOpenChange={setStartupsOpen}
+          registry={registry}
+          onSwitch={switchStartup}
+          onCreate={createStartup}
+          onRename={renameStartupRecord}
+          onDelete={deleteStartupRecord}
+          onBackup={backupStartup}
+          onRestoreFile={restoreFileIntoStartup}
+        />
+      )}
+
+      <ConfirmDialog
+        open={pendingStartupRestore !== null}
+        onOpenChange={(open) => !open && setPendingStartupRestore(null)}
+        title={STRINGS.startups.restoreTitle}
+        description={
+          pendingStartupRestore
+            ? STRINGS.startups.restoreDescription(pendingStartupRestore.record.name)
+            : ""
+        }
+        confirmLabel={STRINGS.startups.restoreConfirm}
+        cancelLabel={STRINGS.common.cancel}
+        onConfirm={confirmStartupRestore}
       />
 
       <ConfirmDialog

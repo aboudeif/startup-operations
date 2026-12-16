@@ -19,6 +19,10 @@ export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  /** Key enumeration (localStorage has it); used to rebuild the
+   *  startup registry if it is ever lost/corrupt (M12). */
+  readonly length?: number;
+  key?(index: number): string | null;
 }
 
 /** The browser's localStorage, or null during prerender / when blocked. */

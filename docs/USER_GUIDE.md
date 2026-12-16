@@ -29,7 +29,9 @@ A new workspace starts with five operating lanes (Inbound Logistics,
 Operations, Outbound Logistics, Marketing & Sales, Service) and a few
 starter roles, and no activities. The tabs are **Startup**,
 **Products**, **Planner**, **Reports**, **5S Management** (shown as
-"5S" on phones), and **Setup**.
+"5S" on phones), **Documents**, and **Setup**. Use the header switcher
+to move between startups, or **Manage startups** to create, rename,
+back up, restore, or delete them.
 
 A practical order:
 
@@ -71,6 +73,32 @@ Products tab then shows which activities serve each outcome/pillar
 and flags outcomes nobody serves yet. KPIs (optionally per product)
 live here too. Deleting a product/outcome/pillar asks first and
 unlinks activities instead of deleting them.
+
+## Multiple startups
+
+Each startup is a fully isolated workspace — its own profile,
+products, planner, 5S board, and secure documents. Your existing
+data became your first startup automatically. Create more from
+**Manage startups** in the header; switch with the header dropdown.
+Deleting a startup asks for confirmation and permanently removes
+only that startup's data (download its backup first from the manager
+if you might need it). Per-startup backup/restore in the manager
+moves one startup without touching the others.
+
+## Secure documents
+
+The **Documents** tab is an encrypted vault for this startup's
+business, financial, legal, contract, product, SOP, and report
+files. Set a master password (at least 10 characters) and save the
+one-time recovery code somewhere safe: **if you lose both, the
+documents cannot be recovered** — nobody can reset them for you.
+Files (up to 25 MB each) are encrypted before storage, names
+included; the vault locks manually, on startup switch, and after 15
+minutes idle. Export a **protected vault backup** or a
+**password-protected workspace backup** to move to another device;
+both are safe to transfer because they contain only ciphertext.
+Planner/5S data itself is not encrypted on the device — see
+`docs/SECURITY_MODEL.md` for exactly what is and is not protected.
 
 ## Setup
 

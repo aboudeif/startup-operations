@@ -140,3 +140,12 @@ app, which is the supported way to move between them.
   Safari; the app needs `localStorage`, `structuredClone`, and file
   download/upload, all broadly available there. Desktop builds use
   the OS webview (WebView2 / WKWebView / WebKitGTK).
+
+## Per-startup and protected backups (M12)
+
+Backups are per startup: the header manager downloads/restores one
+startup's workspace without touching others, and Setup backup/
+restore always applies to the current startup. The Documents tab
+adds password-protected workspace backups (encrypted; restore asks
+for the password, then the normal confirmation) and protected vault
+backups for the encrypted documents. See `docs/SECURITY_MODEL.md`.

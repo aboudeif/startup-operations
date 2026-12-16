@@ -67,7 +67,7 @@ jobs:
             (or clear quarantine with xattr), on Windows choose
             "More info -> Run anyway" if SmartScreen asks.
             Verify downloads against SHA256SUMS.txt.
-            Full notes: docs/RELEASE_1.1.0.md in the repository.
+            Full notes: docs/RELEASE_1.2.0.md in the repository.
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

@@ -39,3 +39,22 @@ Reports, flow map, bottleneck detection, handoff readiness, 5S
 reporting, and the Products chain/coverage are computed from the
 stored documents at render time. Nothing derived is persisted, so
 views can never disagree with the source data.
+
+## Startup switching (M12)
+
+The header switcher / manager persists the active startup in the
+registry, swaps the page's storage service to that startup's
+namespaced keys, and reloads through the identical load path
+(recovery, migration, backup preservation). Transient state (undo,
+pending backups, recovery) never carries across startups; the vault
+locks on switch. Per-startup backup/restore uses that startup's own
+service and restore transaction, so other startups are untouched.
+
+## Vault flow (M12)
+
+Create: generate DEK + recovery code, store only wrapped copies.
+Unlock: derive wrapping key from password/recovery code, unwrap DEK
+into memory, decrypt metadata to list files. Upload: encrypt bytes +
+metadata, store ciphertext in IndexedDB. Download: decrypt to a
+Blob. Lock: drop the DEK. Export/import move ciphertext + wrapped
+keys only. See `docs/SECURITY_MODEL.md`.
