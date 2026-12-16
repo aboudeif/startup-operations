@@ -51,6 +51,10 @@ src/features/startup-planner/
 - New modules (M11 profile/products, M12 startups/documents) follow
   the same split: config + strings + pure domain + storage service +
   tab component.
+- Analytics (M20) are pure derivations in `intelligence.ts` over the
+  same source records; the Dashboard and Reports store nothing.
+  Navigation follows MASTER_ROADMAP §5 with established labels
+  (mapping in `docs/REPORTING.md`).
 
 Data movement: `docs/DATA_FLOW.md`. Storage format:
 `docs/STORAGE_SCHEMA.md`. Migrations: `docs/MIGRATION_STRATEGY.md`.

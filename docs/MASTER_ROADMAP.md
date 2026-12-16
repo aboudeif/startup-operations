@@ -2,10 +2,10 @@
 
 ## Master Product & Technical Development Roadmap
 
-Baseline: v1.1.2 (M10 / Release A delivered)
+Baseline: v1.1.2 (M10 / Release A delivered); final: v2.0.0 (Release G)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10–M19 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0; Release E = M16–M17, v1.5.0; Release F = M18–M19, v1.6.0)
+Status: COMPLETE — M10–M20 delivered (Release A = M10, v1.1.0; B = M11–M12, v1.2.0; C = M13, v1.3.0; D = M14–M15, v1.4.0; E = M16–M17, v1.5.0; F = M18–M19, v1.6.0; G = M20, v2.0.0). Final comprehensive verification (§6/§10) passed at M20; see docs/TESTING.md and docs/RELEASE_2.0.0.md.
 
 ---
 
@@ -205,9 +205,9 @@ Objectives → Pillars → Products → Initiatives → Milestones → Activitie
 
 Events from activities/tasks/5S/roles/contacts/roadmap/SOPs/startup/performance; monthly/weekly/daily/agenda/timeline views; create event/task, drag reschedule, open source, overdue/upcoming, recurrence, reminders, time zones, filters, multi-link events. Calendar is a view over source data — no copies; editing updates source. Future Google/Outlook readiness without dependency.
 
-### M20 — Operational Intelligence & Reporting
+### M20 — Operational Intelligence & Reporting — DELIVERED (schema v14; Dashboard landing tab + intelligence reports in Reports, root-cause field on Improvement Actions; docs/REPORTING.md)
 
-Health score, activity health, task completion, bottlenecks, role workload, process efficiency, improvement progress; planned vs actual, cycle time, cost, trends, waste, 5S, handoff analytics; root-cause analysis; reports (overview/performance/activity/role/task/5S/roadmap/historical). Local rule-based analytics only; AI agents/recommendations stay in the future independent Startup Operations Intelligence Studio. No invented indicators; formulas explained; periods and sources shown.
+Health score, activity health, task completion, bottlenecks, role workload, process efficiency, improvement progress; planned vs actual, cycle time, cost, trends, waste, 5S, handoff analytics; root-cause analysis; reports (overview/performance/activity/role/task/5S/roadmap/historical). Local rule-based analytics only; AI agents/recommendations stay in the future independent Startup Operations Intelligence Studio. No invented indicators; formulas explained; periods and sources shown. Dashboard per §5 (KPIs, Flow Map access via link — the map itself stays on Reports per Abdullah's correction, upcoming, overdue, active activities, bottlenecks, recent history, roadmap progress, improvement status); navigation reordered to the §5 IA with established labels kept (mapping in docs/REPORTING.md).
 
 ## 4. Cross-Module Integration Requirements
 
@@ -227,7 +227,7 @@ PRODUCT_VISION, PRODUCT_REQUIREMENTS, MASTER_ROADMAP, DOMAIN_MODEL, ARCHITECTURE
 
 ## 8. Release Strategy
 
-Release A: M10. B: M11–M12. C: M13. D: M14–M15. E: M16–M17. F: M18–M19. G: M20. Final version numbers after sizing/scoping each milestone.
+Release A: M10 (v1.1.0). B: M11–M12 (v1.2.0). C: M13 (v1.3.0). D: M14–M15 (v1.4.0). E: M16–M17 (v1.5.0). F: M18–M19 (v1.6.0). G: M20 (v2.0.0 — major bump for the completed workspace vision; no breaking storage change, schema v1–v13 migrate losslessly to v14).
 
 ## 9. Project Boundaries
 

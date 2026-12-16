@@ -115,6 +115,7 @@ function seeded(): AppState {
       wasteKey: null,
       fiveSSection: null,
       problem: "",
+      rootCause: "",
       objective: "",
       proposedAction: "",
       ownerRoleId: "r1",
@@ -239,7 +240,7 @@ function fiveS() {
 
 describe("schema v13 migration", () => {
   it("is current and pre-v13 data migrates losslessly", () => {
-    expect(STORAGE_SCHEMA.current).toBe(13);
+    expect(STORAGE_SCHEMA.current).toBe(14);
     const migrated = sanitizeState({ types: [], activities: [] });
     expect(migrated.calendarEvents).toEqual([]);
     expect(migrated.settings.calendarTimeZone).toBe("");

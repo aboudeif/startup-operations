@@ -14,6 +14,7 @@ import {
   History,
   Map,
   Layers,
+  LayoutDashboard,
   Linkedin,
   Menu,
   MessageCircleCheck,
@@ -116,6 +117,9 @@ const ActivityModal = lazy(() =>
 const FiveSTab = lazy(() =>
   import("./components/five-s/five-s-tab").then((module) => ({ default: module.FiveSTab })),
 );
+const DashboardTab = lazy(() =>
+  import("./components/dashboard-tab").then((module) => ({ default: module.DashboardTab })),
+);
 const ReportsTab = lazy(() =>
   import("./components/reports-tab").then((module) => ({ default: module.ReportsTab })),
 );
@@ -178,7 +182,7 @@ interface RecoveryState {
 export function StartupPlannerPage() {
   const [state, setState] = useState<AppState>(DEFAULT_STATE);
   const [fiveSState, setFiveSState] = useState<FiveSState>(createEmptyFiveSState);
-  const [tab, setTab] = useState("chain");
+  const [tab, setTab] = useState("dashboard");
   const [editing, setEditing] = useState<Activity | null>(null);
   // Editor visibility is separate from the draft (M13): navigating from
   // the editor to a role's documentation keeps the unsaved draft, and
@@ -1548,8 +1552,15 @@ export function StartupPlannerPage() {
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList
               aria-label={STRINGS.common.primaryNavigation}
-              className="grid h-auto w-full max-w-6xl grid-cols-6 gap-1 rounded-3xl sm:grid-cols-13"
+              className="grid h-auto w-full max-w-6xl grid-cols-7 gap-1 rounded-3xl sm:grid-cols-[repeat(14,minmax(0,1fr))]"
             >
+              <TabsTrigger
+                value="dashboard"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <LayoutDashboard aria-hidden="true" className="h-3.5 w-3.5" />{" "}
+                {STRINGS.nav.dashboard}
+              </TabsTrigger>
               <TabsTrigger
                 value="profile"
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
@@ -1587,10 +1598,12 @@ export function StartupPlannerPage() {
                 <ContactRound aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.contacts}
               </TabsTrigger>
               <TabsTrigger
-                value="history"
+                value="five-s"
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
-                <History aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.history}
+                <FolderKanban aria-hidden="true" className="h-3.5 w-3.5" />
+                <span className="sm:hidden">{STRINGS.nav.fiveSShort}</span>
+                <span className="hidden sm:inline">{STRINGS.nav.fiveS}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="roadmap"
@@ -1605,18 +1618,16 @@ export function StartupPlannerPage() {
                 <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.calendar}
               </TabsTrigger>
               <TabsTrigger
+                value="history"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <History aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.history}
+              </TabsTrigger>
+              <TabsTrigger
                 value="reports"
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
                 <BarChart3 aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.reports}
-              </TabsTrigger>
-              <TabsTrigger
-                value="five-s"
-                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
-              >
-                <FolderKanban aria-hidden="true" className="h-3.5 w-3.5" />
-                <span className="sm:hidden">{STRINGS.nav.fiveSShort}</span>
-                <span className="hidden sm:inline">{STRINGS.nav.fiveS}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="documents"
@@ -1632,6 +1643,16 @@ export function StartupPlannerPage() {
               </TabsTrigger>
             </TabsList>
 
+            <TabsContent value="dashboard" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.dashboard} />}>
+                <DashboardTab
+                  state={state}
+                  fiveSState={fiveSState}
+                  onNavigate={setTab}
+                  onEditActivity={openActivity}
+                />
+              </Suspense>
+            </TabsContent>
             <TabsContent value="profile" className="mt-0">
               <Suspense fallback={<TabFallback label={STRINGS.nav.profile} />}>
                 <ProfileTab state={state} update={update} />

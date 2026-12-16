@@ -1,6 +1,6 @@
 [package]
 name = "startup-operations"
-version = "1.6.0"
+version = "2.0.0"
 description = "Startup Operations — value chain management and startup planning, offline"
 authors = ["Abdallah Aboudeif"]
 edition = "2021"

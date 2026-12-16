@@ -591,6 +591,13 @@ export interface ImprovementAction {
   /** 5S section the action is tracked under, or null. */
   fiveSSection: FiveSSectionKey | null;
   problem: string;
+  /**
+   * Recorded root cause of the problem (M20, schema v14), or "" when
+   * not yet identified. Free text entered by the user — analytics
+   * group by it verbatim (case/space-normalized) and never invent a
+   * cause for actions that have none.
+   */
+  rootCause: string;
   objective: string;
   proposedAction: string;
   ownerRoleId: string | null;

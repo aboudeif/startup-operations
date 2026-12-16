@@ -3,7 +3,9 @@
 ## Rules
 
 1. **Versioned envelope.** Every stored/exported document carries
-   `schemaVersion`. Current: v6 (M11). Legacy raw JSON (v1.0.0) is v1.
+   `schemaVersion`. Current: v14 (M20, `improvement.rootCause`).
+   Legacy raw JSON (v1.0.0) is v1; every version v1–v13 migrates
+   losslessly (migration-chain tests in `migration.test.ts`).
 2. **Lossless, additive migrations.** New fields default in through
    the sanitizers; existing entities and values are never rewritten
    in meaning. A migration must load every older supported version.

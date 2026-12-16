@@ -1,7 +1,7 @@
 {
   "name": "startup-operations",
-  "version": "1.6.0",
-  "description": "Startup Operations (Startup Planner) — a value chain management tool for startup planning: analyze activities linked to roles, find bottlenecks, map the operations flow, and run 5S management. Data stays on your device.",
+  "version": "2.0.0",
+  "description": "Startup Operations (Startup Planner) \u2014 a value chain management tool for startup planning: analyze activities linked to roles, find bottlenecks, map the operations flow, and run 5S management. Data stays on your device.",
   "license": "Apache-2.0",
   "author": "Abdallah Aboudeif",
   "homepage": "https://startup.opensaashub.com/",
@@ -27,7 +27,7 @@
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "tauri": "tauri",
-    "test:integration": "vitest run src/features/startup-planner/integration.test.ts src/features/startup-planner/migration.test.ts",
+    "test:integration": "vitest run src/features/startup-planner/integration.test.ts src/features/startup-planner/cross-module.test.ts src/features/startup-planner/migration.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

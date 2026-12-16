@@ -6,6 +6,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-16
+
+Release G of `docs/MASTER_ROADMAP.md` (M20), completing the roadmap
+(M10–M20). Major bump for the completed workspace vision — plan,
+execute, and see results in one local-first workspace. No breaking
+change: storage schema v14 is additive (`improvement.rootCause`) and
+data from every earlier version migrates losslessly.
+
+### Added
+
+- M20 Operational Intelligence & Reporting (storage schema v14):
+  Dashboard landing tab (operational health score with published
+  formula, KPIs, upcoming, overdue, activities needing attention,
+  bottlenecks, roadmap progress, improvement status, recent
+  history; Flow Map stays on Reports, linked from the Dashboard)
+  and intelligence reports in Reports — startup overview, activity
+  health, task completion/on-time/cycle time, execution success,
+  paired planned-vs-actual time/cost, operational cost, handoff
+  analytics, process efficiency, role workload, bottleneck
+  indicators, 5S & improvement progress with measured before/after
+  effect, root-cause analysis (recurrence, activities/roles,
+  corrective actions, measured effect), roadmap progress, monthly
+  trends, and historical period comparison. Local rule-based
+  analytics only (no AI); no invented indicators — metrics without
+  source data are unavailable, and every formula, period, and
+  record count is shown. See `docs/REPORTING.md`.
+- Root cause field on Improvement Actions (editor + list), grouped
+  in Reports; pre-v14 actions migrate with an unrecorded cause.
+- Navigation reordered to the roadmap §5 information architecture
+  (Dashboard first, 5S & Improvements before Roadmap) with
+  established labels kept.
+- Final comprehensive verification: full unit + integration suite
+  (incl. all twelve §4 cross-module examples and the v1→v14
+  migration chain), Playwright E2E + axe, dependency audit,
+  typecheck/lint/format, web + desktop builds. See
+  `docs/TESTING_STRATEGY.md` and `docs/RELEASE_2.0.0.md`.
+
 ## [1.6.0] - 2026-12-16
 
 Release F of `docs/MASTER_ROADMAP.md` (M18–M19). Minor bump: two new

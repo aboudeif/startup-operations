@@ -27,6 +27,7 @@ test("1. creates a workspace with default lanes and roles, persisted on reload",
   await expect(page.getByRole("button", { name: "Remove role Operations Lead" })).toBeVisible();
 
   await page.reload();
+  await goToTab(page, "Planner"); // M20: reload lands on Dashboard
   await expect(page.getByRole("heading", { name: "Your Startup Operating System" })).toBeVisible();
 });
 
@@ -48,6 +49,7 @@ test("2. adds a lane and a role in Setup and sees them in the Planner", async ({
   await expect(page.getByRole("button", { name: "Add activity to Quality" })).toBeVisible();
 
   await page.reload();
+  await goToTab(page, "Planner"); // M20: reload lands on Dashboard
   await expect(page.getByRole("heading", { name: "Quality" })).toBeVisible();
 });
 
@@ -58,6 +60,7 @@ test("3. adds activities to lanes", async ({ page }) => {
   await expect(page.getByText("Owner: Founder").first()).toBeVisible();
 
   await page.reload();
+  await goToTab(page, "Planner"); // M20: reload lands on Dashboard
   await expect(activityCard(page, "Receive order")).toBeVisible();
   await expect(activityCard(page, "Fulfil order")).toBeVisible();
 });
@@ -97,6 +100,7 @@ test("5. adds subtasks and shows completion on the card", async ({ page }) => {
 
   await expect(page.getByText(/1 of 2 subtasks done \(50%\)/)).toBeVisible();
   await page.reload();
+  await goToTab(page, "Planner"); // M20: reload lands on Dashboard
   await expect(page.getByText(/1 of 2 subtasks done \(50%\)/)).toBeVisible();
 });
 
@@ -113,6 +117,7 @@ test("6. links activities (Connects To) and shows the flow map in Reports", asyn
 
   // The link survives a reload and reopening the editor.
   await page.reload();
+  await goToTab(page, "Planner"); // M20: reload lands on Dashboard
   await openActivity(page, "Receive order");
   await expect(
     page.getByRole("button", { name: "Connects to Fulfil order (Operations)" }),

@@ -169,6 +169,12 @@ export const STRINGS = {
     noneDetected: "No bottlenecks detected with the current thresholds.",
     noneManual: "No activities are marked At Risk or Critical.",
     severity: { high: "High severity", medium: "Medium severity" },
+    ruleLabels: {
+      "critical-status": "Critical status",
+      "low-efficiency": "Low efficiency",
+      "high-execution-time": "High execution time",
+      "missing-accountable": "Missing accountable owner",
+    },
     efficiencyBadge: (efficiency: number) => `Efficiency: ${efficiency}%`,
     reasons: {
       "critical-status": "Marked Critical manually",
@@ -551,6 +557,7 @@ export const STRINGS = {
       "Local-first: your data is stored only in this browser/app on this device. Export a backup to move it.",
   },
   nav: {
+    dashboard: "Dashboard",
     profile: "Startup",
     products: "Products",
     planner: "Planner",
@@ -1586,6 +1593,9 @@ export const STRINGS = {
       noSourceActivity: "No source activity",
       problem: "Problem",
       problemPlaceholder: "What is wrong, and what evidence shows it?",
+      rootCause: "Root cause",
+      rootCausePlaceholder:
+        "Why does this problem happen? Actions sharing a cause are grouped in Reports (root-cause analysis). Leave empty until identified — it is never guessed.",
       objective: "Objective",
       objectivePlaceholder: "What should be true when this is done?",
       proposedAction: "Proposed action",
@@ -1634,6 +1644,7 @@ export const STRINGS = {
     overdue: "Overdue",
     completedLine: (date: string) => `Completed ${date}`,
     problemLabel: "Problem",
+    rootCauseLabel: "Root cause",
     objectiveLabel: "Objective",
     actionLabel: "Proposed action",
     expectedImpactLabel: "Expected impact",
@@ -2023,5 +2034,219 @@ export const STRINGS = {
       weekly: "Weekly",
       monthly: "Monthly",
     },
+  },
+
+  dashboard: {
+    title: "Dashboard",
+    description:
+      "Your startup at a glance — every figure is derived live from the same records as the other tabs. Nothing here is stored or invented: a metric with no source data shows as unavailable.",
+    healthScore: "Operational health score",
+    healthUnavailable: "Not enough data yet — add activities, tasks, or executions to compute it.",
+    healthFormula:
+      "Weighted mean of activity health (25), task completion (20), execution success (20), improvement progress (10), 5S completion (10), roadmap progress (10), and handoff readiness (5). Components without data are excluded and the rest renormalized.",
+    openFlowMap: "Open Flow Map (Reports)",
+    upcomingTitle: "Upcoming",
+    upcomingEmpty: "Nothing scheduled in the next two weeks.",
+    overdueTitle: "Overdue tasks",
+    overdueEmpty: "No overdue tasks.",
+    activeTitle: "Activities needing attention",
+    activeEmpty: "No at-risk, critical, or actively-worked activities.",
+    bottlenecksTitle: "Bottlenecks",
+    bottlenecksNone: "No bottlenecks detected by the current rules.",
+    bottlenecksSummary: (findings: number, activities: number, high: number) =>
+      `${findings} finding${findings === 1 ? "" : "s"} in ${activities} activit${activities === 1 ? "y" : "ies"} (${high} high severity)`,
+    recentTitle: "Recent history",
+    recentEmpty: "No recorded history yet.",
+    roadmapTitle: "Roadmap progress",
+    roadmapEmpty: "No roadmap initiatives yet.",
+    roadmapSummary: (initiatives: number, milestones: number, delayed: number, blocked: number) =>
+      `${initiatives} initiative${initiatives === 1 ? "" : "s"} · ${milestones} milestone${milestones === 1 ? "" : "s"} · ${delayed} delayed · ${blocked} blocked`,
+    improvementTitle: "Improvement status",
+    improvementSummary: (open: number, done: number, overdue: number) =>
+      `${open} open · ${done} done · ${overdue} overdue`,
+    kpiTasks: "Open tasks",
+    kpiOverdue: "Overdue",
+    kpiActivities: "Activities",
+    kpiFiveS: "5S completion",
+    kpiRoadmap: "Roadmap progress",
+    kpiImprovements: "Improvements open",
+    unavailable: "—",
+    dueLine: (date: string) => `Due ${date}`,
+    healthLine: (score: number) => `Health ${score}%`,
+    viewAll: "View all",
+    emptyTitle: "Start your operating system",
+    emptyDescription:
+      "Add your first activity in the Planner, or set up your startup profile and products. The dashboard fills in from your real records as you work.",
+    goToPlanner: "Go to Planner",
+    goToProfile: "Startup profile",
+  },
+  intelligence: {
+    title: "Operational intelligence",
+    description:
+      "Local rule-based analytics over your real records — no AI and no invented indicators. Every metric shows its formula, its period, and how many records it is based on; a metric without data is unavailable, never zero-filled.",
+    periodLabel: "Report period",
+    periodAll: "All time",
+    periodDays: (days: number) => `Last ${days} days`,
+    periodNote: (start: string, end: string) =>
+      `Period: ${start} to ${end}. Status counts are the current snapshot; created/completed/execution counts respect the period.`,
+    periodAllNote: "All recorded history. Status counts are the current snapshot.",
+    unavailable: "Unavailable — no source data",
+    basedOn: (count: number) => `based on ${count} record${count === 1 ? "" : "s"}`,
+    overviewTitle: "Startup overview",
+    healthComponents: {
+      activityHealth: "Activity health",
+      taskCompletion: "Task completion",
+      executionSuccess: "Execution success",
+      improvementProgress: "Improvement progress",
+      fiveSCompletion: "5S completion",
+      roadmapProgress: "Roadmap progress",
+      handoffReadiness: "Handoff readiness",
+    },
+    componentRow: (label: string, value: string, weight: number, basedOn: number) =>
+      `${label}: ${value} (weight ${weight}, based on ${basedOn})`,
+    activityTitle: "Activity health",
+    activityDescription:
+      "Per activity: risk status (green 100 / yellow 50 / red 0) × 30 + efficiency × 25 + handoff readiness × 25 + subtask completion × 20, renormalized when there are no subtasks. Lowest first.",
+    activityRow: (
+      score: number,
+      risk: number,
+      efficiency: number,
+      handoff: number,
+      subtasks: string,
+      bottlenecks: number,
+      openTasks: number,
+    ) =>
+      `Health ${score}% · risk ${risk} · efficiency ${efficiency}% · handoff ${handoff}% · subtasks ${subtasks} · ${bottlenecks} bottleneck finding${bottlenecks === 1 ? "" : "s"} · ${openTasks} open task${openTasks === 1 ? "" : "s"}`,
+    taskTitle: "Task report",
+    taskDescription:
+      "Completion = done ÷ (total − cancelled). On-time = completed on/before the due date, among done tasks that had one. Cycle time = created → completed days.",
+    taskRow: (
+      total: number,
+      open: number,
+      overdue: number,
+      blocked: number,
+      completion: string,
+      onTime: string,
+      cycle: string,
+    ) =>
+      `${total} tasks · ${open} open · ${overdue} overdue · ${blocked} blocked · completion ${completion} · on-time ${onTime} · cycle time ${cycle}`,
+    taskPeriodRow: (created: number, completed: number) =>
+      `In period: ${created} created · ${completed} completed`,
+    executionTitle: "Execution, cost & handoff analytics",
+    executionDescription:
+      "Success = success ÷ (success + partial + failed); cancelled executions are excluded. Planned vs actual pairs each execution with its activity's planned time/cost, so both sides cover the same runs.",
+    executionRow: (
+      count: number,
+      success: string,
+      cycle: string,
+      totalCost: string,
+      averageCost: string,
+    ) =>
+      `${count} executions in period · success ${success} · cycle time ${cycle} · total cost ${totalCost} · average cost ${averageCost}`,
+    plannedVsActualRow: (
+      paired: number,
+      plannedHours: string,
+      actualHours: string,
+      variance: string,
+      plannedCost: string,
+      actualCost: string,
+      costVariance: string,
+    ) =>
+      `Planned vs actual (${paired} paired runs): ${plannedHours}h planned vs ${actualHours}h actual (${variance}) · ${plannedCost} planned vs ${actualCost} actual (${costVariance})`,
+    plannedVsActualEmpty:
+      "No paired planned-vs-actual data yet — record executions with a duration on existing activities.",
+    handoffRow: (total: number, perExecution: string, blockers: number) =>
+      `${total} handoffs recorded (${perExecution} per execution) · blockers noted on ${blockers} execution${blockers === 1 ? "" : "s"}`,
+    efficiencyTitle: "Process efficiency",
+    efficiencyRow: (average: string, weighted: string, tracked: number, total: number) =>
+      `Average efficiency ${average} · frequency-weighted ${weighted} (frequency tracked for ${tracked} of ${total} activities)`,
+    roleTitle: "Role workload",
+    roleDescription:
+      "Counts from assignments, tasks, executions, improvements, and contact holders. No composite load index is invented.",
+    roleRow: (
+      activities: number,
+      accountable: number,
+      responsible: number,
+      openSubtasks: number,
+      openTasks: number,
+      overdue: number,
+      share: string,
+      executions: number,
+      improvements: number,
+      holders: number,
+    ) =>
+      `${activities} activities (${accountable} accountable, ${responsible} responsible) · ${openSubtasks} open subtasks · ${openTasks} open tasks (${overdue} overdue, ${share} of open work) · ${executions} executions · ${improvements} open improvements · ${holders} holder${holders === 1 ? "" : "s"}`,
+    bottleneckTitle: "Bottleneck indicators",
+    bottleneckRow: (findings: number, activities: number, high: number, manual: string) =>
+      `${findings} detected finding${findings === 1 ? "" : "s"} in ${activities} activit${activities === 1 ? "y" : "ies"} (${high} high severity) · manual risk: ${manual}`,
+    improvementTitle: "5S & improvement progress",
+    improvementDescription:
+      "Completion = done ÷ (total − cancelled). Measured effect averages the before/after metric snapshots captured on improvement actions — only actions that captured both sides count.",
+    improvementRow: (
+      total: number,
+      open: number,
+      done: number,
+      overdue: number,
+      completion: string,
+      days: string,
+    ) =>
+      `${total} improvement actions · ${open} open · ${done} done · ${overdue} overdue · completion ${completion} · average ${days} to complete`,
+    measuredEffectRow: (basedOn: number, time: string, cost: string, efficiency: string) =>
+      `Measured effect (${basedOn} action${basedOn === 1 ? "" : "s"} with before/after snapshots): time ${time}h/run · cost ${cost}/run · efficiency ${efficiency} pts`,
+    measuredEffectEmpty:
+      "No measured effect yet — complete an improvement action linked to an activity to capture after-metrics.",
+    rootCauseTitle: "Root-cause analysis",
+    rootCauseDescription:
+      "Improvement actions grouped by their recorded root cause. Recurrence, affected activities/roles, corrective actions, and measured effect come from the linked actions. Actions without a recorded cause are counted separately — a cause is never guessed.",
+    rootCauseEmpty:
+      "No root causes recorded yet. Add one when editing an improvement action to link problems to their cause.",
+    rootCauseUnrecorded: (count: number, total: number) =>
+      `${count} of ${total} improvement actions have no recorded root cause.`,
+    rootCauseRow: (
+      count: number,
+      recurring: boolean,
+      open: number,
+      done: number,
+      activities: string,
+      first: string,
+      last: string,
+    ) =>
+      `${count} action${count === 1 ? "" : "s"}${recurring ? " (recurring)" : ""} · ${open} open · ${done} done${activities ? ` · activities: ${activities}` : ""} · first ${first} · last ${last}`,
+    correctiveLabel: "Corrective actions",
+    roadmapTitle: "Roadmap progress report",
+    roadmapRow: (
+      initiatives: number,
+      milestones: number,
+      progress: string,
+      delayed: number,
+      blocked: number,
+      outcomes: string,
+    ) =>
+      `${initiatives} initiatives · ${milestones} milestones · average initiative progress ${progress} · ${delayed} delayed · ${blocked} blocked · expected outcomes ${outcomes}`,
+    trendTitle: "Execution trends (monthly)",
+    trendDescription:
+      "Tasks completed, executions recorded, improvements completed, and execution cost per month, from recorded timestamps.",
+    trendRow: (
+      month: string,
+      tasks: number,
+      executions: number,
+      improvements: number,
+      cost: string,
+    ) =>
+      `${month}: ${tasks} tasks completed · ${executions} executions · ${improvements} improvements completed · cost ${cost}`,
+    historicalTitle: "Historical comparison",
+    historicalDescription:
+      "The selected period against the equal-length period immediately before it. Choose a bounded period to compare.",
+    historicalRow: (label: string, current: string, previous: string, delta: string) =>
+      `${label}: ${current} vs ${previous} (${delta})`,
+    historicalLabels: {
+      tasksCompleted: "Tasks completed",
+      executions: "Executions",
+      executionSuccessRate: "Execution success %",
+      executionCost: "Execution cost",
+      improvementsCompleted: "Improvements completed",
+    },
+    sourceNote:
+      "Sources: activities, tasks, executions, improvement actions, 5S board, roadmap, and audit history of the current startup only. Open the matching tab to see or edit the underlying records.",
   },
 } as const;

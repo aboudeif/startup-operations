@@ -5,7 +5,7 @@ linked to roles, find bottlenecks, see the operations flow map, and run
 5S management — with all data saved on your device.
 
 **Live app:** https://startup.opensaashub.com/ (branded **Startup
-Planner**) · **Version:** 1.6.0 · **User guide:**
+Planner**) · **Version:** 2.0.0 · **User guide:**
 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 ![Startup Operations — planner board with operating lanes](docs/images/planner-desktop.png)
@@ -83,6 +83,19 @@ chain planner with operational discipline tools in one local-first app:
   Flow analysis lists independent activities (informational, not a
   problem), starting/end points, branching, complex handoffs, circular
   dependencies, and the critical operational path.
+- **Dashboard** — the landing tab: operational health score (formula
+  shown), KPIs, upcoming events, overdue tasks, activities needing
+  attention, bottlenecks, roadmap progress, improvement status, and
+  recent history, all derived live from your records.
+- **Operational intelligence** — local rule-based reports (no AI, no
+  invented indicators): activity health, task completion/on-time/
+  cycle time, execution success, paired planned-vs-actual time and
+  cost, handoff analytics, process efficiency, role workload,
+  improvement measured effect, root-cause analysis with recurrence,
+  roadmap progress, trends, and historical period comparison. Every
+  metric shows its formula, period, and record count; metrics
+  without data are unavailable, never zero-filled. See
+  [docs/REPORTING.md](docs/REPORTING.md).
 - **Reports & bottlenecks** — KPI totals grouped by measurement period
   (unlike units are never summed), an independent bottleneck engine
   that explains each finding (rule, severity, measured value,
@@ -152,6 +165,10 @@ More screenshots: [Reports](docs/images/reports-desktop.png) ·
 [Planner on mobile](docs/images/planner-mobile.png) ·
 [5S on mobile](docs/images/five-s-mobile.png)
 
+> Screenshots predate the Dashboard and intelligence reports (v2.0.0)
+> and show the earlier tab layout; they will be refreshed. The
+> Planner, Flow Map, 5S, and Setup surfaces themselves are unchanged.
+
 ## Desktop app
 
 Download the installer for your platform from the
@@ -163,8 +180,9 @@ and Linux (`.AppImage` / `.deb` / `.rpm`). Verify downloads against
 The desktop build is a [Tauri 2](https://tauri.app) shell around the
 exact same React app, bundled as a static SPA — it works fully offline,
 with a Content Security Policy and no Tauri permissions granted to the
-frontend. Installing v1.1.0 over v1.0.0 keeps your data (same app
-identifier); stored v1.0.0 data migrates automatically on first load.
+frontend. Installing a newer version over an older one keeps your data (same
+app identifier); stored data from every earlier version migrates
+automatically on first load.
 Download a backup first anyway — it takes one click.
 
 > **Unsigned builds:** installers are not code-signed yet. On macOS, if
@@ -190,9 +208,11 @@ Download a backup first anyway — it takes one click.
 - [Bottleneck rules](docs/BOTTLENECK_RULES.md) ·
   [Handoff readiness formula](docs/HANDOFF_READINESS.md) ·
   [Flow map](docs/FLOW_MAP.md) · [5S management](docs/FIVE_S.md)
-- [Testing](docs/TESTING.md) · [Bug register](docs/BUG_REGISTER.md) ·
+- [Reporting & intelligence](docs/REPORTING.md) ·
+  [Testing strategy](docs/TESTING_STRATEGY.md) · [Testing](docs/TESTING.md) ·
+  [Bug register](docs/BUG_REGISTER.md) ·
   [Stabilization plan](docs/STABILIZATION_PLAN.md) ·
-  [Release notes 1.1.0](docs/RELEASE_1.1.0.md)
+  [Release notes](docs/RELEASE_NOTES.md)
 
 ## Tech stack
 

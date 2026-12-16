@@ -214,6 +214,16 @@ export function ImprovementDialog({
             />
           </div>
           <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="improvement-root-cause">{T.fields.rootCause}</Label>
+            <Textarea
+              id="improvement-root-cause"
+              rows={DOCUMENTATION_LAYOUT.shortRows}
+              value={current.rootCause}
+              placeholder={T.fields.rootCausePlaceholder}
+              onChange={(event) => set({ rootCause: event.target.value })}
+            />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="improvement-objective">{T.fields.objective}</Label>
             <Textarea
               id="improvement-objective"
@@ -504,6 +514,12 @@ export function ImprovementsPanel({
                     <p>
                       <span className="font-medium">{T.problemLabel}: </span>
                       {action.problem}
+                    </p>
+                  )}
+                  {action.rootCause && (
+                    <p>
+                      <span className="font-medium">{T.rootCauseLabel}: </span>
+                      {action.rootCause}
                     </p>
                   )}
                   {action.objective && (

@@ -54,6 +54,7 @@ export interface ImprovementInput {
   wasteKey?: WasteKey | null;
   fiveSSection?: ImprovementAction["fiveSSection"];
   problem?: string;
+  rootCause?: string;
   objective?: string;
   proposedAction?: string;
   ownerRoleId?: string | null;
@@ -86,6 +87,7 @@ export function createImprovement(input: ImprovementInput, now: string): Improve
     wasteKey: input.wasteKey ?? null,
     fiveSSection: input.fiveSSection ?? null,
     problem: input.problem ?? "",
+    rootCause: input.rootCause ?? "",
     objective: input.objective ?? "",
     proposedAction: input.proposedAction ?? "",
     ownerRoleId: input.ownerRoleId ?? null,

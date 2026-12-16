@@ -63,9 +63,9 @@ function loadWith(plannerRaw: string, fiveSRaw: string) {
   return createStorageService(storage).load();
 }
 
-describe("schema migrations v1 -> v7 (M8, M11, M13)", () => {
-  it("current schema is v7", () => {
-    expect(STORAGE_SCHEMA.current).toBe(13);
+describe("schema migrations v1 -> v14 (M8-M20, final verification)", () => {
+  it("current schema is v14", () => {
+    expect(STORAGE_SCHEMA.current).toBe(14);
   });
 
   it("v1 raw planner + 5S (pre-envelope) migrate losslessly with defaults", () => {
@@ -108,18 +108,50 @@ describe("schema migrations v1 -> v7 (M8, M11, M13)", () => {
     });
   });
 
-  it.each([2, 3, 4, 5])("v%i envelope migrates and preserves entities", (version) => {
-    const { planner, fiveS } = loadWith(
-      envelope(version, legacyPlanner),
-      envelope(version, legacyFiveS),
-    );
+  it.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])(
+    "v%i envelope migrates and preserves entities",
+    (version) => {
+      const { planner, fiveS } = loadWith(
+        envelope(version, legacyPlanner),
+        envelope(version, legacyFiveS),
+      );
+      expect(planner.status).toBe("valid");
+      expect(fiveS.status).toBe("valid");
+      if (planner.status !== "valid" || fiveS.status !== "valid") return;
+      expect(planner.migrated).toBe(true);
+      expect(planner.state.activities.map((a) => a.id)).toEqual(["a1"]);
+      expect(planner.state.roles.map((r) => r.id)).toEqual(["r1"]);
+      expect(fiveS.state.sort.map((t) => t.id)).toEqual(["task1"]);
+    },
+  );
+
+  it("v13 improvement without rootCause migrates to unrecorded cause (M20)", () => {
+    const v13Planner = {
+      ...legacyPlanner,
+      improvements: [
+        {
+          id: "imp1",
+          title: "Speed up packing",
+          sourceKind: "activity",
+          sourceActivityId: "a1",
+          sourceActivityNameSnapshot: "Fulfil order",
+          problem: "Slow",
+          proposedAction: "Automate labels",
+          status: "in-progress",
+          createdAt: "2026-12-01T09:00:00.000Z",
+          updatedAt: "2026-12-01T09:00:00.000Z",
+        },
+      ],
+    };
+    const { planner } = loadWith(envelope(13, v13Planner), envelope(13, legacyFiveS));
     expect(planner.status).toBe("valid");
-    expect(fiveS.status).toBe("valid");
-    if (planner.status !== "valid" || fiveS.status !== "valid") return;
+    if (planner.status !== "valid") return;
     expect(planner.migrated).toBe(true);
-    expect(planner.state.activities.map((a) => a.id)).toEqual(["a1"]);
-    expect(planner.state.roles.map((r) => r.id)).toEqual(["r1"]);
-    expect(fiveS.state.sort.map((t) => t.id)).toEqual(["task1"]);
+    expect(planner.state.improvements[0]).toMatchObject({
+      title: "Speed up packing",
+      problem: "Slow",
+      rootCause: "",
+    });
   });
 
   it("current envelope loads without migration and round-trips exactly", () => {

@@ -3,7 +3,7 @@
 Startup Operations (branded **Startup Planner** in the app) helps a solo
 founder design how the business runs, assign who owns what, and hand it
 off clearly. This guide describes the app as it actually behaves in
-v1.1.0, on the web (https://startup.opensaashub.com/) and in the desktop
+v2.0.0, on the web (https://startup.opensaashub.com/) and in the desktop
 app — both are the same app.
 
 ## The local-first model (read this first)
@@ -27,9 +27,11 @@ app — both are the same app.
 
 A new workspace starts with five operating lanes (Inbound Logistics,
 Operations, Outbound Logistics, Marketing & Sales, Service) and a few
-starter roles, and no activities. The tabs are **Startup**,
-**Products**, **Planner**, **Reports**, **5S Management** (shown as
-"5S" on phones), **Documents**, and **Setup**. Use the header switcher
+starter roles, and no activities. The app opens on the **Dashboard**.
+The tabs are **Dashboard**, **Startup**, **Products**, **Planner**,
+**Roles**, **Tasks**, **Contacts**, **5S Management** (shown as "5S"
+on phones), **Roadmap**, **Calendar**, **History**, **Reports**,
+**Documents**, and **Setup**. Use the header switcher
 to move between startups, or **Manage startups** to create, rename,
 back up, restore, or delete them.
 
@@ -47,6 +49,20 @@ A practical order:
 5. **Reports** — check bottlenecks, handoff readiness, and the flow map.
 6. **5S Management** — run workplace-improvement tasks through Sort →
    Sustain.
+
+## Dashboard
+
+The landing tab: your startup at a glance. The **operational health
+score** is a weighted mean of activity health, task completion,
+execution success, improvement progress, 5S completion, roadmap
+progress, and handoff readiness — the formula and each component's
+record count are shown, and components without data are excluded
+rather than counted as zero. Below it: KPIs, upcoming calendar
+entries, overdue tasks, activities needing attention, bottlenecks,
+roadmap progress, improvement status, and recent history, each with
+a **View all** link to its tab. The Flow Map itself lives on
+Reports; the Dashboard links to it. Everything is derived live from
+your records — nothing on the Dashboard is stored separately.
 
 ## Startup profile & industry templates
 
@@ -226,6 +242,21 @@ Reports is read-only analysis computed from your planner and 5S data:
   activities).
 - **5S reporting** — completion, overdue summary, priority distribution,
   8-week completion trend, and per-section progress.
+- **Operational intelligence** — local rule-based reports over your
+  real records (no AI, no invented indicators): startup overview
+  health score, activity health, task completion/on-time/cycle time,
+  execution success, paired planned-vs-actual time and cost,
+  operational cost, handoff analytics, process efficiency, role
+  workload, bottleneck indicators, improvement progress with
+  measured before/after effect, **root-cause analysis** (improvement
+  actions grouped by their recorded root cause, with recurrence),
+  roadmap progress, monthly trends, and historical comparison.
+  Pick a period (all time / 30 / 90 / 365 days); every metric shows
+  its formula and record count, and a metric without data reads
+  "Unavailable" instead of a made-up number. See
+  [docs/REPORTING.md](REPORTING.md). Record a root cause when
+  editing an improvement action (5S tab or activity editor) to link
+  problems to their cause.
 - **Flow Map** (top of this Reports page, under the summary
   indicators) — your activities as nodes in lane columns, arrows
   following the real "Connects To" direction: solid = downstream,

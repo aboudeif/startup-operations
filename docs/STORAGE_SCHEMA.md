@@ -250,6 +250,17 @@ follow-up), and `settings.calendarTimeZone`. All other calendar
 entries are derived from source records, never stored. Pre-v13
 payloads migrate losslessly. See `docs/CALENDAR_MODEL.md`.
 
+## Schema v14 (M20)
+
+Improvement Actions gain `rootCause` (recorded free text, `""` =
+not yet identified). Pre-v14 actions migrate losslessly with an
+empty cause — analytics never invent one. Operational intelligence
+itself stores nothing: health scores, reports, and the Dashboard
+are derived from source records on every read. See
+`docs/REPORTING.md`. The migration chain v1→v14 is covered by
+`migration.test.ts` (every supported version loads losslessly;
+newer-than-current is unsupported, never mangled).
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:

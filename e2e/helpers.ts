@@ -10,12 +10,18 @@ import { APP_CONFIG, STORAGE_KEYS, STORAGE_SCHEMA } from "../src/config/app-conf
 
 export async function gotoApp(page: Page): Promise<void> {
   await page.goto("/");
+  // M20: the Dashboard is the landing tab; most specs work in the
+  // Planner, so go there explicitly (dashboard.spec.ts covers the
+  // landing surface itself).
+  await expect(page.getByRole("tab", { name: "Dashboard" })).toBeVisible();
+  await page.getByRole("tab", { name: "Planner" }).click();
   await expect(page.getByRole("heading", { name: "Your Startup Operating System" })).toBeVisible();
 }
 
 export async function goToTab(
   page: Page,
   tab:
+    | "Dashboard"
     | "Startup"
     | "Products"
     | "Planner"
