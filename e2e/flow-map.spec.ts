@@ -2,10 +2,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addActivity, goToTab, gotoApp, openActivity, saveActivity } from "./helpers";
 
 /**
- * M10-A Flow Map: placement on the operations (Planner) page under
- * the global indicators, wheel zoom that never fights page scroll,
- * separate Reset View vs Fit to Screen, in-map selected-node
- * details, and empty-space deselection.
+ * Flow Map on the Reports page (its original page; Abdullah's
+ * 2026-12-16 correction superseding M10 placement item A.9), under
+ * the summary indicators, with M10 wheel zoom that never fights
+ * page scroll, separate Reset View vs Fit to Screen, in-map
+ * selected-node details, and empty-space deselection.
  */
 
 async function setupFlow(page: Page): Promise<Locator> {
@@ -16,6 +17,7 @@ async function setupFlow(page: Page): Promise<Locator> {
   await openActivity(page, "Receive order");
   await page.getByRole("button", { name: "Connects to Fulfil order (Operations)" }).click();
   await saveActivity(page);
+  await goToTab(page, "Reports");
   const map = page.getByRole("region", { name: "Flow Map" });
   await expect(map).toBeVisible();
   await map.scrollIntoViewIfNeeded();
@@ -38,23 +40,23 @@ async function viewportState(map: Locator) {
   };
 }
 
-test("sits at the top of the Planner under the indicators, not in Reports", async ({ page }) => {
+test("sits at the top of Reports under the indicators, not in Planner", async ({ page }) => {
   const map = await setupFlow(page);
   const indicators = page.getByText("Activities", { exact: true }).first();
   const heading = page.getByRole("heading", { name: "Flow Map" });
-  const laneBoard = page.getByRole("heading", { name: "Inbound Logistics" });
-  const [indicatorsBox, headingBox, mapBox, laneBox] = await Promise.all([
+  const health = page.getByRole("heading", { name: "Operational health" });
+  const [indicatorsBox, headingBox, mapBox, healthBox] = await Promise.all([
     indicators.boundingBox(),
     heading.boundingBox(),
     map.boundingBox(),
-    laneBoard.boundingBox(),
+    health.boundingBox(),
   ]);
-  expect(indicatorsBox && headingBox && mapBox && laneBox).toBeTruthy();
-  // Global indicators, then the Flow Map, then the lane board.
+  expect(indicatorsBox && headingBox && mapBox && healthBox).toBeTruthy();
+  // Summary indicators, then the Flow Map, then the report cards.
   expect(headingBox!.y).toBeGreaterThan(indicatorsBox!.y);
-  expect(laneBox!.y).toBeGreaterThan(mapBox!.y + mapBox!.height);
+  expect(healthBox!.y).toBeGreaterThan(mapBox!.y + mapBox!.height);
 
-  await goToTab(page, "Reports");
+  await goToTab(page, "Planner");
   await expect(page.getByRole("heading", { name: "Flow Map" })).toBeHidden();
 });
 

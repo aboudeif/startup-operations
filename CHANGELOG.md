@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-16
+
+### Fixed
+
+- Flow Map placement corrected per Abdullah: the map is back on the
+  Reports page (its original page), at the top under the summary
+  indicators, instead of the Planner page where M10 moved it. All
+  M10 map improvements are kept (Ctrl/⌘+wheel zoom, Reset View vs
+  Fit to Screen, in-map selected-node details, empty-space
+  deselection, keyboard/pan). The Planner page is the lane board
+  again, without the map.
+
 ## [1.1.1] - 2026-12-16
 
 M10 Stabilization & Regression Recovery (Release A of

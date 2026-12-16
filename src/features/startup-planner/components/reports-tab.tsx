@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import {
   Activity as ActivityIcon,
   AlertTriangle,
@@ -5,6 +6,7 @@ import {
   Boxes,
   CheckCircle2,
   FolderKanban,
+  GitBranch,
   HeartPulse,
   Scale,
   ShieldAlert,
@@ -33,6 +35,11 @@ import type { FiveSState } from "../five-s-types";
 import { formatMoney, round2 } from "../helpers";
 import type { Activity, AppState } from "../types";
 import { EmptyState, KpiCard } from "./shared";
+
+// Lazy so the map code stays out of the initial bundle; it lives at
+// the top of Reports, under the summary indicators (Abdullah's
+// 2026-12-16 correction superseding M10 placement item A.9).
+const FlowMap = lazy(() => import("./flow-map").then((module) => ({ default: module.FlowMap })));
 
 function FiveSCompletionCard({
   fiveSState,
@@ -180,11 +187,13 @@ export function ReportsTab({
   fiveSState,
   fiveSUnavailable = false,
   onGoToPlanner,
+  onEdit,
 }: {
   state: AppState;
   fiveSState: FiveSState;
   fiveSUnavailable?: boolean;
   onGoToPlanner?: () => void;
+  onEdit: (a: Activity) => void;
 }) {
   const fiveSSummary = summarizeFiveS(fiveSState);
   const currency = state.settings.currency;
@@ -290,6 +299,30 @@ export function ReportsTab({
           icon={<FolderKanban className="h-4 w-4" />}
         />
       </div>
+
+      {/* Flow Map at the top of Reports, directly under the summary
+          indicators — its original page (Abdullah's correction). */}
+      <section className="rounded-3xl border border-border/80 bg-card p-4 shadow-[var(--shadow-soft)] sm:p-6">
+        <div className="mb-4">
+          <h3 className="flex items-center gap-2 text-base font-semibold">
+            <GitBranch aria-hidden="true" className="h-4 w-4 text-primary" />
+            {STRINGS.flow.title}
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">{STRINGS.flow.description}</p>
+        </div>
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="rounded-2xl border border-dashed border-border/80 bg-muted/20 p-8 text-sm text-muted-foreground"
+            >
+              {STRINGS.common.loading(STRINGS.flow.title)}
+            </div>
+          }
+        >
+          <FlowMap state={state} onOpenActivity={onEdit} />
+        </Suspense>
+      </section>
 
       <Card>
         <CardHeader>

@@ -105,7 +105,7 @@ Status: Proposed Development Plan
 6. عرض تفاصيل النود المختارة داخل الماب أو في لوحة جانبية واضحة مرتبطة بها.
 7. إلغاء تحديد النود عند الضغط على مساحة فارغة.
 8. إعادة جميع النود إلى حالتها الطبيعية عند إلغاء التحديد.
-9. نقل Flow Map إلى أعلى صفحة التشغيل، أسفل المؤشرات الكلية مباشرة.
+9. نقل Flow Map إلى أعلى صفحة التشغيل، أسفل المؤشرات الكلية مباشرة. **(Superseded 2026-12-16 by Abdullah's correction: Flow Map stays on the Reports page — its original page — at the top under the summary indicators, not on the Planner page. Shipped in v1.1.2; all other M10 Flow Map improvements kept.)**
 10. مراجعة Zoom, Pan, Selection, Navigation وResponsive Behavior.
 
 #### B. 5S UI Regression

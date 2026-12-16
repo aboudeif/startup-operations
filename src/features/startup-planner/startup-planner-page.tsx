@@ -1223,6 +1223,7 @@ export function StartupPlannerPage() {
                   fiveSState={fiveSState}
                   fiveSUnavailable={fiveSRecovery !== null}
                   onGoToPlanner={() => setTab("chain")}
+                  onEdit={openActivity}
                 />
               </Suspense>
             </TabsContent>
