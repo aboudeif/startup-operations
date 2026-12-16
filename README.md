@@ -96,7 +96,9 @@ npm run desktop:dev    # Tauri desktop in dev mode (needs Rust toolchain)
 npm run desktop:build  # Tauri installers for your platform
 npm run typecheck      # tsc --noEmit
 npm run lint           # eslint
-npm test               # vitest unit tests
+npm test               # vitest unit tests (incl. migration)
+npm run test:integration # integration + migration scenarios
+npm run test:e2e       # Playwright E2E + axe accessibility (desktop bundle)
 ```
 
 ## Project structure
@@ -109,6 +111,7 @@ npm test               # vitest unit tests
   validation, flow geometry, and unit tests beside the logic).
 - `src/components/ui/` — vendored shadcn/ui components.
 - `src-tauri/` — Tauri 2 desktop shell.
+- `e2e/` — Playwright E2E + accessibility suite (see `docs/TESTING.md`).
 
 ## Contributing
 

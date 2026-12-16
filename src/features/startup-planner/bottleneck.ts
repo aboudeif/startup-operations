@@ -17,10 +17,7 @@ import type { Activity, AppState, BottleneckSettings } from "./types";
  */
 
 export type BottleneckRule =
-  | "critical-status"
-  | "low-efficiency"
-  | "high-execution-time"
-  | "missing-accountable";
+  "critical-status" | "low-efficiency" | "high-execution-time" | "missing-accountable";
 
 export type BottleneckSeverity = "high" | "medium";
 export type TimeBaseline = "expected" | "lane-median" | "user-absolute";

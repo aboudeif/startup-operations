@@ -66,7 +66,8 @@ export function KpiCard({
 }) {
   return (
     <Card>
-      <CardContent className="flex items-center justify-between gap-3 p-4">
+      {/* sm:p-4 overrides CardContent's sm:pt-0 (meant for cards with a header); without it the KPI label clips at the top edge (M8). */}
+      <CardContent className="flex items-center justify-between gap-3 p-4 sm:p-4">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{label}</p>
           <p

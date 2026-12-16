@@ -234,8 +234,8 @@ export const STRINGS = {
     },
     independentBadge: "independent",
     branchBadge: (outgoing: number, incoming: number) => `in ${incoming} · out ${outgoing}`,
-    nodeLabel: (name: string, lane: string, incoming: number, outgoing: number) =>
-      `${name}, lane ${lane}, ${incoming} incoming, ${outgoing} outgoing. Press Enter for details, arrow keys to move to related activities.`,
+    nodeLabel: (lane: string, incoming: number, outgoing: number) =>
+      `Lane ${lane}, ${incoming} incoming, ${outgoing} outgoing. Press Enter for details, arrow keys to move to related activities.`,
     detailsTitle: "Activity details",
     selectHint: "Select an activity node to see its details and connections.",
     openActivity: "Open activity",
@@ -319,6 +319,8 @@ export const STRINGS = {
     relationship:
       "A 5S task is its own improvement action. Creating one from an activity copies the name and keeps a link for reference — after that they are independent: renaming or completing one does not change the other, and completing a 5S task does not complete the activity or its subtasks (or the reverse). If the source activity is deleted, the task is kept and simply unlinked.",
     chooseActivity: "Choose a planner activity (copies its name)",
+    chooseActivityIn: (section: string) =>
+      `Choose a planner activity to add as a task in ${section}`,
     addActivityTask: (section: string) => `Add planner activity as a task in ${section}`,
     sectionProgress: "Section progress",
     moveHintTitle: "Move tasks between steps",
@@ -502,6 +504,10 @@ export const STRINGS = {
     loading: (label: string) => `Loading ${label}…`,
     skipToContent: "Skip to main content",
     primaryNavigation: "Primary",
+    errorTitle: "Something went wrong",
+    errorDescription: "An unexpected error occurred. Please try again.",
+    tryAgain: "Try again",
+    goHome: "Go home",
   },
   undo: {
     action: "Undo",
@@ -561,7 +567,6 @@ export const STRINGS = {
     cancelAddActivity: "Cancel adding activity",
     owner: (name: string) => `Owner: ${name}`,
     noOwner: "No owner assigned",
-    openActivity: (name: string, status: string) => `Open activity ${name}, status ${status}`,
     rolesCount: (count: number) => `${count} role${count === 1 ? "" : "s"}`,
     openSubtasks: (count: number) => `${count} open`,
     moreWastes: (count: number) => `+${count} more waste tags`,
@@ -612,7 +617,6 @@ export const STRINGS = {
     removeRole: (name: string) => `Remove role ${name}`,
     pillarsTitle: "Planning Pillars",
     pillarsDescription: "Choose the lenses you want visible while shaping the business.",
-    pillarToggle: (label: string) => `Planning pillar: ${label}`,
     selectedPillars: (selected: number, total: number) => `Selected: ${selected} of ${total}`,
   },
   reportsExtra: {

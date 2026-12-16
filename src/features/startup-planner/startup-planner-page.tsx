@@ -31,7 +31,8 @@ import {
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import {
   APP_CONFIG,
   EXPORT_FILENAMES,
@@ -453,7 +454,21 @@ export function StartupPlannerPage() {
   const confirmRestore = () => {
     if (!pendingRestore) return;
     const undoSnapshot = createUndoSnapshot(workspace);
+    const plannerBackupWasValid = storageService.loadPlannerBackup()?.status === "valid";
+    const fiveSBackupWasValid = storageService.loadFiveSBackup()?.status === "valid";
     const result = storageService.restoreWorkspaceBackup(pendingRestore, workspace);
+    // During recovery the in-memory workspace is defaults/empty, so the
+    // copies restoreWorkspaceBackup just preserved are meaningless;
+    // keep the damaged payloads themselves in the backup slots instead
+    // of losing them when the restore overwrites the main keys (B-21).
+    // …unless the slot already holds a valid restorable copy, which
+    // is worth more than the damaged payload (same rule as B-20).
+    if (plannerRecovery && !plannerBackupWasValid) {
+      storageService.preservePlannerBackup(plannerRecovery.raw);
+    }
+    if (fiveSRecovery && !fiveSBackupWasValid) {
+      storageService.preserveFiveSBackup(fiveSRecovery.raw);
+    }
     setPendingRestore(null);
     setPlannerRecovery(null);
     setFiveSRecovery(null);
@@ -469,7 +484,9 @@ export function StartupPlannerPage() {
           : STRINGS.backup.restored,
         undoSnapshot,
       );
-      setTab("chain");
+      // Navigate after the confirm dialog closes: its focus return
+      // would otherwise re-select the Setup tab (focus activates it).
+      requestAnimationFrame(() => setTab("chain"));
     }
   };
 
@@ -497,7 +514,8 @@ export function StartupPlannerPage() {
   };
 
   const startFreshPlanner = () => {
-    // The damaged payload stays in the backup slot; only the main and
+    // The backup slot is untouched (it holds either the damaged
+    // payload or an earlier restorable copy, B-20); only the main and
     // legacy keys are cleared. 5S tasks are kept but unlinked from the
     // old planner by repairing them against the defaults.
     storageService.clearPlanner();

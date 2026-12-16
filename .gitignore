@@ -39,3 +39,7 @@ dist-ssr
 # Tauri desktop build artifacts
 src-tauri/target/
 src-tauri/gen/
+
+# Playwright E2E artifacts
+test-results/
+playwright-report/
