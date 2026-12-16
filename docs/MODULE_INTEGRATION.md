@@ -39,6 +39,8 @@ Relations are stored once; every other view derives from them.
 | Milestone (M18)        | Initiative, activities, improvements, dependency milestones | `initiativeId`, ID link lists, `dependencyMilestoneIds`               | Roadmap timeline, blocked/delayed status                          |
 | Task (M18)             | Roadmap milestone / initiative                              | `task.roadmapItemId`                                                  | Roadmap progress; task editor selector                            |
 | Expected outcome (M18) | Initiative / milestone / activities                         | `initiativeId`, `milestoneId`, `activityIds`                          | Roadmap attainment (actual/target)                                |
+| Calendar entry (M19)   | Every dated source record                                   | derived on read, occurrence ID dedupe                                 | Calendar tab views/filters/reminders                              |
+| Calendar event (M19)   | Activities / roles / contacts / products / milestone        | ID link lists on the event                                            | Calendar tab, ICS export                                          |
 
 Deletion cascades are centralized (`deletions.ts`, `value-model.ts`)
 and confirmed with impact warnings: deleting a parent cleans or

@@ -30,6 +30,8 @@ export function createActivity(
     productIds: [],
     sopIds: [],
     flowSteps: [],
+    nextExecutionDate: "",
+    reviewDate: "",
     ...partial,
   };
 }

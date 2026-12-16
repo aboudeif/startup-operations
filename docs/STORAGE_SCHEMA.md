@@ -240,6 +240,16 @@ rule; task links reuse `task.roadmapItemId`). Pre-v12 payloads
 migrate losslessly (empty roadmap). Progress/status are derived from
 linked records, never stored. See `docs/ROADMAP_MODEL.md`.
 
+## Schema v13 (M19)
+
+The planner gains `calendarEvents[]` (standalone meetings/handoffs/
+launches/performance reviews/startup events with multi-links,
+recurrence, reminders), dated source fields on activities
+(next execution/review), SOPs (review date/owner), contacts (next
+follow-up), and `settings.calendarTimeZone`. All other calendar
+entries are derived from source records, never stored. Pre-v13
+payloads migrate losslessly. See `docs/CALENDAR_MODEL.md`.
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:

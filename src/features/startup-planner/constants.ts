@@ -136,10 +136,12 @@ export const DEFAULT_STATE: AppState = {
   roadmapInitiatives: [],
   roadmapMilestones: [],
   expectedOutcomes: [],
+  calendarEvents: [],
   settings: {
     ...DEFAULT_WORKSPACE_SETTINGS,
     bottleneck: { ...DEFAULT_WORKSPACE_SETTINGS.bottleneck },
     myRoleId: null,
+    calendarTimeZone: "",
   },
 };
 

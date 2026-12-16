@@ -48,6 +48,7 @@ export function createContact(now: Date = new Date()): Contact {
     activityIds: [],
     productIds: [],
     interactions: [],
+    nextFollowUpDate: "",
     createdAt: timestamp,
     updatedAt: timestamp,
   };

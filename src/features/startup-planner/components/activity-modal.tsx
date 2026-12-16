@@ -335,6 +335,26 @@ export function ActivityModal({
                   placeholder={STRINGS.activity.expectedOutcomePlaceholder}
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="activity-nextExecutionDate">
+                  {STRINGS.activity.nextExecutionDate}
+                </Label>
+                <Input
+                  id="activity-nextExecutionDate"
+                  type="date"
+                  value={a.nextExecutionDate}
+                  onChange={(e) => setA({ ...a, nextExecutionDate: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="activity-reviewDate">{STRINGS.activity.reviewDate}</Label>
+                <Input
+                  id="activity-reviewDate"
+                  type="date"
+                  value={a.reviewDate}
+                  onChange={(e) => setA({ ...a, reviewDate: e.target.value })}
+                />
+              </div>
             </div>
           </section>
 

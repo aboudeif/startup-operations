@@ -57,6 +57,8 @@ function activity(patch: Partial<Activity> = {}): Activity {
     productIds: [],
     sopIds: [],
     flowSteps: [],
+    nextExecutionDate: "",
+    reviewDate: "",
     ...patch,
   };
 }
@@ -91,7 +93,7 @@ const execution: ExecutionRecord = {
 
 describe("schema v10 migration", () => {
   it("is current and pre-v10 data migrates losslessly to no improvements", () => {
-    expect(STORAGE_SCHEMA.current).toBe(12);
+    expect(STORAGE_SCHEMA.current).toBe(13);
     const migrated = sanitizeState({
       types: [{ id: "t1", name: "Ops", color: "#000000" }],
       activities: [{ id: "a1", name: "Onboarding", typeId: "t1" }],

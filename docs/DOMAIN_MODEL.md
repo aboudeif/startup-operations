@@ -251,7 +251,7 @@ Product, Customer Segment, Product Pillar, Activity, Role, KPI, 5S
 improvement tasks. Planned entities and their relations land per
 milestone: Task + Execution Record (M14), Contact (M15), Improvement
 Action (M16, delivered), Historical Snapshot / audit events (M17, delivered), Roadmap
-initiatives/milestones/expected outcomes (M18, delivered), Calendar Event as a view over dated sources (M19). Each new
+initiatives/milestones/expected outcomes (M18, delivered), Calendar as a view over dated sources + standalone events (M19, delivered). Each new
 entity stores its relations once, on the child, with deletion
 semantics documented here when it lands.
 
@@ -324,3 +324,11 @@ dependency milestones, tasks link via `task.roadmapItemId`, expected
 outcomes carry target vs recorded actual. Progress and status are
 derived from the linked records by the user-chosen measurement rule
 — never stored copies. See `docs/ROADMAP_MODEL.md`.
+
+## Unified Calendar (M19, schema v13)
+
+`AppState.calendarEvents[]` holds standalone events only; every
+other calendar entry derives from its source record (task,
+execution/handoff, activity, improvement, 5S task, routine,
+contact, roadmap, SOP, startup). Rescheduling edits the source.
+See `docs/CALENDAR_MODEL.md`.

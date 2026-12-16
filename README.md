@@ -116,6 +116,10 @@ chain planner with operational discipline tools in one local-first app:
   pillars, products, activities, tasks, improvements, and expected
   outcomes, with progress/status derived live from the real work,
   timeline, and planned-vs-actual tracking.
+- **Unified calendar** — every module's dates in monthly/weekly/
+  daily/agenda/timeline views; dragging an entry edits its source
+  record, with recurrence, local reminders, time zones, and `.ics`
+  export. No copies, no external calendar dependency.
 - **Product pillars** — pick the value dimensions that matter to your
   customers (Functionality, Usability, Reliability, Performance, and
   more) and keep them visible in the header.

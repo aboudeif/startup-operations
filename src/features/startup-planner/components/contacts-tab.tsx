@@ -846,6 +846,15 @@ function ContactEditor({
               onChange={(e) => patch({ address: e.target.value })}
             />,
           )}
+          {field(
+            C.fields.nextFollowUpDate,
+            <Input
+              type="date"
+              value={draft.nextFollowUpDate}
+              aria-label={C.fields.nextFollowUpDate}
+              onChange={(e) => patch({ nextFollowUpDate: e.target.value })}
+            />,
+          )}
           <div className="sm:col-span-2">
             {field(
               C.fields.notes,

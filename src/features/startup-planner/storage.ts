@@ -17,6 +17,9 @@ import {
   DEFAULT_IMPROVEMENT_SOURCE_KIND,
   DEFAULT_IMPROVEMENT_STATUS,
   INTERACTION_KINDS,
+  CALENDAR_EVENT_KINDS,
+  CALENDAR_LIMITS,
+  DEFAULT_CALENDAR_EVENT_KIND,
   ROADMAP_LIMITS,
   ROADMAP_MEASUREMENT_RULES,
   DEFAULT_TASK_PRIORITY,
@@ -52,6 +55,7 @@ import {
   type ImprovementSourceKind,
   type ImprovementStatus,
   type InteractionKind,
+  type CalendarEventKind,
   type RoadmapMeasurementRule,
   type FlowStepKind,
   type IndustryId,
@@ -98,6 +102,7 @@ import type {
   OperationalTask,
   Product,
   ProductPillar,
+  CalendarEvent,
   ExpectedOutcome,
   RoadmapInitiative,
   RoadmapMilestone,
@@ -137,6 +142,7 @@ export function sanitizeSettings(settings: unknown): WorkspaceSettings {
     currency,
     bottleneck: sanitizeBottleneckSettings(raw.bottleneck),
     myRoleId: typeof raw.myRoleId === "string" && raw.myRoleId ? raw.myRoleId : null,
+    calendarTimeZone: sanitizeTimeZone(raw.calendarTimeZone),
   };
 }
 
@@ -229,6 +235,8 @@ function sanitizeSops(value: unknown): Sop[] {
     title: sanitizeName(sop.title, "Untitled SOP"),
     purpose: sanitizeText(sop.purpose),
     steps: sanitizeText(sop.steps),
+    reviewDate: sanitizeIsoDate(sop.reviewDate),
+    ownerRoleId: sanitizeNullableId(sop.ownerRoleId),
   }));
 }
 
@@ -516,6 +524,7 @@ function sanitizeContacts(value: unknown): Contact[] {
             activityId: sanitizeNullableId(interaction.activityId),
           }))
         : [],
+      nextFollowUpDate: sanitizeIsoDate(contact.nextFollowUpDate),
       createdAt: sanitizeTimestamp(contact.createdAt),
       updatedAt: sanitizeTimestamp(contact.updatedAt),
     };
@@ -746,6 +755,70 @@ function sanitizeExpectedOutcomes(value: unknown): ExpectedOutcome[] {
   }));
 }
 
+/** IANA time zone name or "" (device local); invalid zones clear. */
+export function sanitizeTimeZone(value: unknown): string {
+  if (typeof value !== "string" || !value) return "";
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: value });
+    return value;
+  } catch {
+    return "";
+  }
+}
+
+/** Standalone calendar events (M19); pre-v13 data migrates to none. */
+function sanitizeCalendarEvents(value: unknown): CalendarEvent[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((item) => {
+    const allDay = item.allDay === true;
+    const startAt = allDay ? sanitizeIsoDate(item.startAt) : sanitizeTimestamp(item.startAt);
+    const endAt = allDay ? sanitizeIsoDate(item.endAt) : sanitizeTimestamp(item.endAt);
+    const interval =
+      typeof item.recurrenceInterval === "number" && Number.isFinite(item.recurrenceInterval)
+        ? Math.min(
+            CALENDAR_LIMITS.recurrenceInterval.max,
+            Math.max(CALENDAR_LIMITS.recurrenceInterval.min, Math.round(item.recurrenceInterval)),
+          )
+        : CALENDAR_LIMITS.recurrenceInterval.default;
+    return {
+      id: typeof item.id === "string" && item.id ? item.id : uid(),
+      title: sanitizeName(item.title, "Untitled Event"),
+      description: sanitizeText(item.description),
+      kind: CALENDAR_EVENT_KINDS.includes(item.kind as CalendarEventKind)
+        ? (item.kind as CalendarEventKind)
+        : DEFAULT_CALENDAR_EVENT_KIND,
+      startAt,
+      endAt: endAt || startAt,
+      allDay,
+      timeZone: sanitizeTimeZone(item.timeZone),
+      location: sanitizeText(item.location),
+      activityIds: sanitizeIdList(item.activityIds),
+      roleIds: sanitizeIdList(item.roleIds),
+      contactIds: sanitizeIdList(item.contactIds),
+      productIds: sanitizeIdList(item.productIds),
+      roadmapMilestoneId: sanitizeNullableId(item.roadmapMilestoneId),
+      recurrence: TASK_RECURRENCES.includes(item.recurrence as TaskRecurrence)
+        ? (item.recurrence as TaskRecurrence)
+        : "none",
+      recurrenceInterval: interval,
+      recurrenceEndDate: sanitizeIsoDate(item.recurrenceEndDate),
+      reminderMinutesBefore:
+        typeof item.reminderMinutesBefore === "number" &&
+        Number.isFinite(item.reminderMinutesBefore)
+          ? Math.min(
+              CALENDAR_LIMITS.reminderMinutesBefore.max,
+              Math.max(
+                CALENDAR_LIMITS.reminderMinutesBefore.min,
+                Math.round(item.reminderMinutesBefore),
+              ),
+            )
+          : null,
+      createdAt: sanitizeTimestamp(item.createdAt),
+      updatedAt: sanitizeTimestamp(item.updatedAt),
+    };
+  });
+}
+
 /**
  * Coerce untrusted data (imported JSON, older storage) into a valid
  * AppState: names are trimmed, invalid metrics are clamped or replaced
@@ -846,6 +919,8 @@ export function sanitizeState(data: unknown): AppState {
           productIds: sanitizeIdList(activity.productIds),
           sopIds: sanitizeIdList(activity.sopIds),
           flowSteps: sanitizeFlowSteps(activity.flowSteps, id),
+          nextExecutionDate: sanitizeIsoDate(activity.nextExecutionDate),
+          reviewDate: sanitizeIsoDate(activity.reviewDate),
         } satisfies Activity;
       })
     : [];
@@ -873,6 +948,7 @@ export function sanitizeState(data: unknown): AppState {
     roadmapInitiatives: sanitizeInitiatives(raw.roadmapInitiatives),
     roadmapMilestones: sanitizeMilestones(raw.roadmapMilestones),
     expectedOutcomes: sanitizeExpectedOutcomes(raw.expectedOutcomes),
+    calendarEvents: sanitizeCalendarEvents(raw.calendarEvents),
   };
 }
 

@@ -129,6 +129,8 @@ describe("repairWorkspace", () => {
           productIds: [],
           sopIds: [],
           flowSteps: [],
+          nextExecutionDate: "",
+          reviewDate: "",
         },
       ],
     };

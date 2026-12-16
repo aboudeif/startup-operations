@@ -66,6 +66,8 @@ function activity(patch: Partial<Activity> = {}): Activity {
     productIds: [],
     sopIds: [],
     flowSteps: [],
+    nextExecutionDate: "",
+    reviewDate: "",
     ...patch,
   };
 }
@@ -118,7 +120,7 @@ function seeded(): AppState {
 
 describe("schema v12 migration", () => {
   it("is current and pre-v12 data migrates losslessly to an empty roadmap", () => {
-    expect(STORAGE_SCHEMA.current).toBe(12);
+    expect(STORAGE_SCHEMA.current).toBe(13);
     const migrated = sanitizeState({
       types: [{ id: "t1", name: "Ops", color: "#000000" }],
       activities: [],
