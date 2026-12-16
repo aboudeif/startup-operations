@@ -48,10 +48,17 @@ unlinks children, never leaves dangling references, and never deletes
 unrelated work (activities survive product/outcome/pillar deletion;
 KPIs become startup-wide).
 
-## Planned integration (per roadmap)
+| Improvement (M20) | Root cause (recorded text) | `improvement.rootCause` | Reports root-cause analysis (grouped, recurrence) |
+| Dashboard/Reports (M20)| Every module above | derived on read, nothing stored | Health score, KPIs, intelligence reports |
 
-Task <-> calendar (M19; task dates already stored once, M14),
-roadmap progress from activities/tasks (M18; `roadmap-milestone`
-audit kind is ready). Each lands with
-the same rule: one stored relation, derived views, deletion semantics
-documented here and in DOMAIN_MODEL.md.
+## Cross-module contract (§4)
+
+All twelve mandatory examples are explicit tests in
+`cross-module.test.ts`: activity↔product/role/SOP; task from
+activity in calendar; improvement from activity in 5S tracking;
+contact↔role/activity with holder change editing the contact only;
+execution updating history; flow change creating a snapshot;
+activity update moving roadmap progress; milestone in calendar;
+calendar date change updating the source task; startup-switching
+isolation; performance from historical executions; deleting a linked
+source without losing history or leaving orphans.

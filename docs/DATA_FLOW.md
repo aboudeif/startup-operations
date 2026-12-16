@@ -58,3 +58,11 @@ into memory, decrypt metadata to list files. Upload: encrypt bytes +
 metadata, store ciphertext in IndexedDB. Download: decrypt to a
 Blob. Lock: drop the DEK. Export/import move ciphertext + wrapped
 keys only. See `docs/SECURITY_MODEL.md`.
+
+## Analytics flow (M20)
+
+Dashboard and Reports derive every figure from the loaded planner +
+5S documents on read (`intelligence.ts`, pure functions). Nothing
+is written back; the only M20 stored field is
+`improvement.rootCause`, saved through the normal planner commit
+path (audited like any improvement edit). See `docs/REPORTING.md`.

@@ -567,6 +567,7 @@ function sanitizeImprovements(value: unknown): ImprovementAction[] {
       ? (action.fiveSSection as FiveSSectionKey)
       : null,
     problem: sanitizeText(action.problem),
+    rootCause: sanitizeText(action.rootCause),
     objective: sanitizeText(action.objective),
     proposedAction: sanitizeText(action.proposedAction),
     ownerRoleId: sanitizeNullableId(action.ownerRoleId),

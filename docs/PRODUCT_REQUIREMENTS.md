@@ -1,7 +1,10 @@
 # Product Requirements — Startup Operations
 
-Baseline v1.1.2; M11 delivered the startup-context requirements
-below. The authoritative milestone list is `docs/MASTER_ROADMAP.md`.
+Baseline v1.1.2; completed at v2.0.0 (M20, Release G). Every
+milestone M10–M20 is delivered; the authoritative list with
+acceptance criteria is `docs/MASTER_ROADMAP.md`, and the definition
+of done (§10) is verified by the final comprehensive test pass
+(`docs/TESTING_STRATEGY.md`).
 
 ## Delivered through M10
 
@@ -37,9 +40,12 @@ internal document storage (WebCrypto, master password + recovery
 code), protected backups, device-transfer recovery, documented
 threat model. Local-first throughout: no backend, no accounts.
 
-## Later milestones
+## M13–M20 (delivered)
 
 M13 activity/role documentation, M14 tasks/execution, M15 contacts,
-M16 5S integration, M17 history/audit, M18 live roadmap, M19 unified
-calendar, M20 operational intelligence (local rule-based analytics).
-See MASTER_ROADMAP for acceptance criteria per milestone.
+M16 5S & continuous improvement, M17 history/audit, M18 live
+roadmap, M19 unified calendar, M20 operational intelligence &
+reporting with Dashboard (local rule-based analytics, no AI, no
+invented indicators; `docs/REPORTING.md`). See MASTER_ROADMAP for
+acceptance criteria per milestone and RELEASE_NOTES.md for the
+release mapping.

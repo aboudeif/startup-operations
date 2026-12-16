@@ -36,6 +36,7 @@ import { formatMoney, round2 } from "../helpers";
 import type { Activity, AppState, ImprovementAction } from "../types";
 import { ImprovementDialog } from "./improvements-panel";
 import { improvementFromBottleneck, improvementFromPerformance } from "../improvements";
+import { IntelligenceReports } from "./intelligence-reports";
 import { EmptyState, KpiCard } from "./shared";
 
 // Lazy so the map code stays out of the initial bundle; it lives at
@@ -223,8 +224,13 @@ export function ReportsTab({
   const manualRiskActivities = state.activities.filter((activity) => activity.warning !== "green");
   const [improvementDraft, setImprovementDraft] = useState<ImprovementAction | null>(null);
 
+  const hasIntelligenceData =
+    state.tasks.length > 0 ||
+    state.executions.length > 0 ||
+    state.improvements.length > 0 ||
+    state.roadmapInitiatives.length > 0;
   if (state.activities.length === 0) {
-    if (fiveSSummary.total === 0) {
+    if (fiveSSummary.total === 0 && !hasIntelligenceData) {
       return (
         <EmptyState
           icon={<BarChart3 className="h-8 w-8" />}
@@ -250,6 +256,7 @@ export function ReportsTab({
           />
         </div>
         <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
+        <IntelligenceReports state={state} fiveSState={fiveSState} />
         <EmptyState
           icon={<BarChart3 className="h-8 w-8" />}
           title={STRINGS.reportsExtra.noActivitiesTitle}
@@ -688,6 +695,7 @@ export function ReportsTab({
           <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
         </div>
       </div>
+      <IntelligenceReports state={state} fiveSState={fiveSState} />
       <ImprovementDialog
         state={state}
         draft={improvementDraft}

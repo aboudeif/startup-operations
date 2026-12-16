@@ -1,18 +1,18 @@
 # Testing — Startup Operations
 
-M8 (E2E & Quality Engineering, stabilization plan Phase 8) is the
-single final verification pass for the stabilization programme. This
-document describes the suites, how to run them, and what CI enforces.
+Strategy: `docs/TESTING_STRATEGY.md`. This document describes the
+suites, how to run them, and what CI enforces. The final
+comprehensive verification ran at M20 (v2.0.0) — counts below.
 The app is local-first: no test needs a backend, an account, or
 network access (Playwright's browser download in CI aside).
 
 ## Suites
 
-| Suite                   | Command                    | What it covers                                                                                             |
-| ----------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Unit                    | `npm test`                 | All Vitest tests beside the domain logic in `src/features/startup-planner/*.test.ts`                       |
-| Integration + migration | `npm run test:integration` | The seven cross-module scenarios + schema migration tests (subset of the unit run, named separately in CI) |
-| E2E + accessibility     | `npm run test:e2e`         | Playwright against the desktop SPA bundle, incl. axe-core scans and a mobile-viewport smoke test           |
+| Suite                   | Command                    | What it covers                                                                                                            |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Unit                    | `npm test`                 | All Vitest tests beside the domain logic in `src/features/startup-planner/*.test.ts`                                      |
+| Integration + migration | `npm run test:integration` | Cross-module scenarios (§4 contract + M8 seven) + schema migration chain (subset of the unit run, named separately in CI) |
+| E2E + accessibility     | `npm run test:e2e`         | Playwright against the desktop SPA bundle, incl. axe-core scans and a mobile-viewport smoke test                          |
 
 ### Unit coverage by area
 
@@ -27,9 +27,16 @@ network access (Playwright's browser download in CI aside).
   state. `e2e/hydration.spec.ts` guards B-26 (no page/console errors
   on load, empty/legacy/corrupt storage).
 - **Migration** — `migration.test.ts`: every supported schema version
-  (v1 raw, v2/v3/v4 envelopes) loads losslessly with defaults filled
-  in; v5 round-trips exactly; newer schemas are unsupported, never
+  (v1 raw, v2–v13 envelopes) loads losslessly into v14 with defaults
+  filled in (incl. v13 improvement → unrecorded root cause); current
+  schema round-trips exactly; newer schemas are unsupported, never
   mangled. See `docs/STORAGE_SCHEMA.md`.
+- **Cross-module (§4)** — `cross-module.test.ts`: all twelve
+  MASTER_ROADMAP §4 examples. **Intelligence (M20)** —
+  `intelligence.test.ts`: health-score renormalization, no invented
+  indicators, task/execution/role/improvement analytics, root-cause
+  grouping/recurrence, periods/trends/historical comparison,
+  dashboard aggregation.
 - **Validation** — `validation.test.ts`: metric sanitizers, editor
   validation boundaries, blank-subtask blocking.
 - **Domain rules / RACI** — `domain.test.ts`, `domain-rules.test.ts`,
@@ -81,9 +88,15 @@ localStorage in its own browser context.
 10. Export backup → reset → restore from file
 11. Corrupted-storage recovery UI (restore the good backup)
 12. Mobile viewport smoke (Pixel 7: all tabs, no horizontal overflow)
-13. Accessibility: axe-core (WCAG 2.0/2.1 A+AA) on Planner, Reports,
-    5S, Setup, and the activity editor — zero critical/serious
+13. Accessibility: axe-core (WCAG 2.0/2.1 A+AA) on Dashboard
+    (empty + populated), Planner, Reports (incl. intelligence), 5S,
+    Setup, and the activity editor — zero critical/serious
     violations is the gate; lesser findings are logged.
+14. Dashboard landing + intelligence reports + realistic large
+    workspace render (200 activities / 300 tasks / 300 executions)
+    in `dashboard.spec.ts`; multi-startup isolation + vault,
+    calendar, contacts, roadmap, tasks/executions, documentation,
+    startup context, flow-map interactions, hydration.
 
 First run locally: `npx playwright install chromium` (the pinned
 `@playwright/test` version determines the browser revision).
@@ -103,7 +116,23 @@ First run locally: `npx playwright install chromium` (the pinned
   TanStack requires Vite 8 — a separate migration), and
   `cross-spawn` is forced to ^8 via `overrides`.
 
-## Final verification (M8, re-verified for the v1.1.0 release in M9)
+## Final verification (M20, v2.0.0)
+
+Local final pass: **359 unit tests (36 files)** including the
+37-test integration/migration/cross-module subset, **42 Playwright
+E2E tests** (desktop + mobile projects, axe zero critical/serious),
+typecheck clean, lint 0 errors (7 pre-existing vendored-ui
+warnings), Prettier clean on changed files, web build + desktop
+bundle build with entry checks, dependency audit in CI (the local
+VM audit endpoint is policy-blocked; CI is the audit evidence).
+Areas verified: migration chain v1→v14, vault encryption/recovery,
+multi-startup isolation, calendar-source sync, §4 cross-module
+contract, data integrity/storage failure/backup-restore, drag &
+drop, flow interactions, desktop external links/icons config,
+responsive, large-workspace render. Human/device checks remain in
+`docs/RELEASE_2.0.0.md`.
+
+## Earlier verification (M8, re-verified for the v1.1.0 release in M9)
 
 The M8 pass verified, locally and headlessly: 168 unit/integration
 tests, 14 Playwright E2E tests (including axe scans with zero

@@ -141,3 +141,9 @@ them with no extra document.
 Completing stamps `completedAt`, reopening clears it, other edits
 preserve it. Older app versions classify v5 data as unsupported and
 preserve it (see `docs/STORAGE_SCHEMA.md`).
+
+Improvement Actions also carry a recorded `rootCause` (M20, schema
+v14): why the problem happens. Reports groups actions by cause
+(recurrence, affected activities/roles, corrective actions,
+measured effect); actions without one are counted as unrecorded —
+a cause is never guessed. See `docs/REPORTING.md`.

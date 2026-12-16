@@ -34,7 +34,7 @@ const task = (patch: Partial<OperationalTask>): OperationalTask => ({
 
 describe("schema v8 migration", () => {
   it("is the current schema and pre-v8 data migrates losslessly", () => {
-    expect(STORAGE_SCHEMA.current).toBe(13);
+    expect(STORAGE_SCHEMA.current).toBe(14);
     const migrated = sanitizeState({
       types: [{ id: "t1", name: "Ops", color: "#000000" }],
       roles: [{ id: "r1", name: "Founder", summary: "" }],

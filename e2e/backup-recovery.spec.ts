@@ -107,9 +107,11 @@ test("corrupted storage shows the recovery panel and restores the good backup", 
   await expect(restore).toBeEnabled();
   await restore.click();
 
+  await goToTab(page, "Planner"); // M20: Dashboard is the landing tab
   await expect(activityCard(page, "Kept activity")).toBeVisible();
   // The damaged payload was not silently replaced before the choice,
   // and the restored workspace now persists across reload.
   await page.reload();
+  await goToTab(page, "Planner");
   await expect(activityCard(page, "Kept activity")).toBeVisible();
 });

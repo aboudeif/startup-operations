@@ -1,6 +1,6 @@
 # Domain Model — Startup Operations
 
-Entities and relations as implemented at v1.1.2 + M11 (storage schema v6;
+Entities and relations as implemented at v2.0.0 (M20, storage schema v14;
 M0 baseline in `docs/TECHNICAL_BASELINE.md`, M1 integrity enforcement,
 M2 domain model, M3 bottleneck settings, M5 5S completion history noted
 where they landed). Core rules live in the
@@ -332,3 +332,12 @@ other calendar entry derives from its source record (task,
 execution/handoff, activity, improvement, 5S task, routine,
 contact, roadmap, SOP, startup). Rescheduling edits the source.
 See `docs/CALENDAR_MODEL.md`.
+
+## Operational Intelligence (M20, schema v14)
+
+No new entity: `improvement.rootCause` links a problem to its
+recorded cause, and every metric (health score, activity health,
+task/execution/role/bottleneck/5S/roadmap analytics, trends,
+historical comparison, root-cause groups) derives from the
+entities above on read. Missing data yields unavailable metrics,
+never invented values. See `docs/REPORTING.md`.

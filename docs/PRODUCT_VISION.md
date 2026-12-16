@@ -31,3 +31,7 @@ truth (MASTER_ROADMAP §2.3); views never fork the data they display.
 
 Full plan: `docs/MASTER_ROADMAP.md`. Requirements:
 `docs/PRODUCT_REQUIREMENTS.md`.
+
+Status: delivered at v2.0.0 (M20, Release G) — the full workspace
+above is implemented local-first; AI-powered intelligence remains
+the future independent Intelligence Studio, by design.

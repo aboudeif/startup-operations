@@ -49,13 +49,21 @@ async function expectNoSeriousViolations(page: Page, surface: string): Promise<v
   ).toEqual([]);
 }
 
-test("axe: planner, reports, 5S, and setup tabs", async ({ page }) => {
+test("axe: dashboard, planner, reports, 5S, and setup tabs", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
+  await expectNoSeriousViolations(page, "dashboard-empty");
   await gotoApp(page);
   await addActivity(page, "Operations", "Fulfil order");
   await expectNoSeriousViolations(page, "planner");
 
+  await goToTab(page, "Dashboard");
+  await expect(page.getByText("Operational health score")).toBeVisible();
+  await expectNoSeriousViolations(page, "dashboard");
+
   await goToTab(page, "Reports");
   await expect(page.getByRole("heading", { name: "Detected bottlenecks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Operational intelligence" })).toBeVisible();
   await expectNoSeriousViolations(page, "reports");
 
   await goToTab(page, "5S Management");

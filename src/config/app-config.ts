@@ -13,7 +13,7 @@ export const APP_CONFIG = {
   name: "Startup Planner",
   /** Repository / desktop product name. */
   productName: "Startup Operations",
-  version: "1.6.0",
+  version: "2.0.0",
   author: "Abdallah Aboudeif",
   description:
     "Startup Planner helps solo founders design operations, assign roles, manage responsibilities, and transfer how the business runs.",
@@ -230,10 +230,15 @@ export const WORKSPACE_RESTORE = {
  * events) plus dated source fields (activity execution/review, SOP
  * review, contact follow-up, calendar time zone). All other calendar
  * entries are derived views over source records — never copies.
+ * Version 14 (M20) adds `rootCause` to Improvement Actions so a
+ * problem can be linked to its recorded cause for root-cause
+ * reporting; pre-v14 actions migrate with an empty (unrecorded)
+ * cause — never an invented one. Operational intelligence itself
+ * stores nothing: every M20 metric is derived from source records.
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 13,
+  current: 14,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -944,3 +949,50 @@ export const CALENDAR_FALLBACK_TIME_ZONES = [
   "Asia/Dubai",
   "Asia/Riyadh",
 ] as const;
+
+/**
+ * Operational Intelligence & Reporting (M20, docs/REPORTING.md).
+ * Local rule-based analytics only — no AI, no invented indicators:
+ * a component with no source data reports null and the health score
+ * renormalizes over the components that do have data. Weights are
+ * the published formula; the UI and docs show them verbatim.
+ */
+export const ANALYTICS = {
+  /** Report period presets, in days back from today (inclusive). */
+  periodPresetsDays: [30, 90, 365],
+  /** Monthly trend buckets shown in Reports. */
+  trendMonths: 6,
+  /** Dashboard list caps (full lists live in their own tabs). */
+  dashboardListLimit: 5,
+  /** A root cause / source counts as recurring at this many actions. */
+  recurringMinCount: 2,
+  /**
+   * Operational health score component weights (sum 100). Each
+   * component is a 0-100 rate derived from source records; missing
+   * components are excluded and the rest renormalized.
+   */
+  healthWeights: {
+    activityHealth: 25,
+    taskCompletion: 20,
+    executionSuccess: 20,
+    improvementProgress: 10,
+    fiveSCompletion: 10,
+    roadmapProgress: 10,
+    handoffReadiness: 5,
+  },
+  /**
+   * Per-activity health weights (sum 100): manual risk status,
+   * self-assessed efficiency, handoff readiness, subtask completion
+   * (excluded + renormalized when an activity has no subtasks).
+   */
+  activityHealthWeights: {
+    riskStatus: 30,
+    efficiency: 25,
+    handoffReadiness: 25,
+    subtaskCompletion: 20,
+  },
+  /** Manual risk status as a 0-100 health component. */
+  riskStatusScore: { green: 100, yellow: 50, red: 0 },
+} as const;
+
+export type HealthComponentKey = keyof typeof ANALYTICS.healthWeights;
