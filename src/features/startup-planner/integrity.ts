@@ -89,7 +89,18 @@ export type IntegrityIssueCode =
   | "execution-missing-role"
   | "routine-missing-activity"
   | "routine-missing-role"
-  | "settings-missing-my-role";
+  | "settings-missing-my-role"
+  | "duplicate-contact-id"
+  | "contact-missing-role"
+  | "contact-missing-activity"
+  | "contact-missing-product"
+  | "contact-missing-organization"
+  | "contact-missing-company"
+  | "contact-self-company"
+  | "interaction-missing-task"
+  | "interaction-missing-activity"
+  | "task-missing-contact"
+  | "execution-missing-contact";
 
 export interface IntegrityIssue {
   code: IntegrityIssueCode;
@@ -339,6 +350,53 @@ export function validateWorkspace(planner: AppState, fiveS?: FiveSState): Integr
     push("settings-missing-my-role", undefined, planner.settings.myRoleId);
   }
 
+  // Contacts & relationships (M15). Task/execution contact IDs,
+  // stored opaquely in M14, are validated references now.
+  for (const id of duplicateIds(planner.contacts.map((contact) => contact.id))) {
+    push("duplicate-contact-id", id);
+  }
+  const contactIds = new Set(planner.contacts.map((contact) => contact.id));
+  for (const contact of planner.contacts) {
+    for (const roleId of contact.roleIds) {
+      if (!roleIds.has(roleId)) push("contact-missing-role", contact.id, roleId);
+    }
+    for (const activityId of contact.activityIds) {
+      if (!activityIds.has(activityId)) push("contact-missing-activity", contact.id, activityId);
+    }
+    for (const productId of contact.productIds) {
+      if (!productIds.has(productId)) push("contact-missing-product", contact.id, productId);
+    }
+    if (contact.organizationContactId === contact.id) {
+      push("contact-self-company", contact.id, contact.id);
+    } else if (contact.organizationContactId && !contactIds.has(contact.organizationContactId)) {
+      push("contact-missing-organization", contact.id, contact.organizationContactId);
+    }
+    for (const companyId of contact.relatedCompanyIds) {
+      if (companyId === contact.id) push("contact-self-company", contact.id, companyId);
+      else if (!contactIds.has(companyId)) {
+        push("contact-missing-company", contact.id, companyId);
+      }
+    }
+    for (const interaction of contact.interactions) {
+      if (interaction.taskId && !taskIds.has(interaction.taskId)) {
+        push("interaction-missing-task", interaction.id, interaction.taskId);
+      }
+      if (interaction.activityId && !activityIds.has(interaction.activityId)) {
+        push("interaction-missing-activity", interaction.id, interaction.activityId);
+      }
+    }
+  }
+  for (const task of planner.tasks) {
+    if (task.contactId && !contactIds.has(task.contactId)) {
+      push("task-missing-contact", task.id, task.contactId);
+    }
+  }
+  for (const record of planner.executions) {
+    if (record.executorContactId && !contactIds.has(record.executorContactId)) {
+      push("execution-missing-contact", record.id, record.executorContactId);
+    }
+  }
+
   if (fiveS) {
     const tasks = FIVE_S_SECTION_KEYS.flatMap((key) => fiveS[key]);
     for (const id of duplicateIds(tasks.map((task) => task.id))) {
@@ -517,6 +575,37 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     };
   });
 
+  // Contacts repair (M15): dangling role/activity/product/company
+  // links clear or drop; contacts themselves are kept.
+  const dedupedContacts = dedupeIds(planner.contacts);
+  const contactIdSet = new Set(dedupedContacts.map((contact) => contact.id));
+  const contacts = dedupedContacts.map((contact) => ({
+    ...contact,
+    roleIds: [...new Set(contact.roleIds)].filter((id) => roleIds.has(id)),
+    activityIds: [...new Set(contact.activityIds)].filter((id) => activityIds.has(id)),
+    productIds: [...new Set(contact.productIds)].filter((id) => productIdSet.has(id)),
+    organizationContactId:
+      contact.organizationContactId &&
+      contact.organizationContactId !== contact.id &&
+      contactIdSet.has(contact.organizationContactId)
+        ? contact.organizationContactId
+        : null,
+    relatedCompanyIds: [...new Set(contact.relatedCompanyIds)].filter(
+      (id) => id !== contact.id && contactIdSet.has(id),
+    ),
+    interactions: contact.interactions.map((interaction) => ({
+      ...interaction,
+      taskId:
+        interaction.taskId && planner.tasks.some((task) => task.id === interaction.taskId)
+          ? interaction.taskId
+          : null,
+      activityId:
+        interaction.activityId && activityIds.has(interaction.activityId)
+          ? interaction.activityId
+          : null,
+    })),
+  }));
+
   // Tasks / executions / routines repair (M14): dangling links clear,
   // records themselves are kept (execution history survives activity
   // deletion via its name snapshot). Dependency cycles are broken
@@ -529,6 +618,7 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
       task.assignedRoleId && roleIds.has(task.assignedRoleId) ? task.assignedRoleId : null,
     activityId: task.activityId && activityIds.has(task.activityId) ? task.activityId : null,
     productId: task.productId && productIdSet.has(task.productId) ? task.productId : null,
+    contactId: task.contactId && contactIdSet.has(task.contactId) ? task.contactId : null,
     dependencyTaskIds: [...new Set(task.dependencyTaskIds)].filter(
       (id) => id !== task.id && taskIdSet.has(id),
     ),
@@ -547,6 +637,10 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     ...record,
     activityId: record.activityId && activityIds.has(record.activityId) ? record.activityId : null,
     taskId: record.taskId && taskIdSet.has(record.taskId) ? record.taskId : null,
+    executorContactId:
+      record.executorContactId && contactIdSet.has(record.executorContactId)
+        ? record.executorContactId
+        : null,
     executorRoleId:
       record.executorRoleId && roleIds.has(record.executorRoleId) ? record.executorRoleId : null,
     handoffs: record.handoffs.map((handoff) => ({
@@ -584,6 +678,7 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     tasks,
     executions,
     routines,
+    contacts,
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };

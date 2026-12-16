@@ -1,6 +1,9 @@
 import type {
+  ContactKind,
+  ContactType,
   CurrencyCode,
   ExecutionOutcome,
+  InteractionKind,
   FlowStepKind,
   IndustryId,
   MeasurementPeriod,
@@ -14,8 +17,11 @@ import type {
 } from "../../config/app-config";
 
 export type {
+  ContactKind,
+  ContactType,
   CurrencyCode,
   ExecutionOutcome,
+  InteractionKind,
   FlowStepKind,
   IndustryId,
   MeasurementPeriod,
@@ -312,6 +318,8 @@ export interface AppState {
   executions: ExecutionRecord[];
   /** Daily/weekly routines (M14, schema v8). */
   routines: Routine[];
+  /** Contacts & relationships (M15, schema v9). */
+  contacts: Contact[];
 }
 
 /** One checklist line inside a task or routine (M14). */
@@ -439,6 +447,56 @@ export interface Routine {
   enabled: boolean;
   /** ISO calendar date of last completion, or "". */
   lastCompletedDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One interaction-history entry on a contact (M15). */
+export interface ContactInteraction {
+  id: string;
+  /** ISO timestamp of the interaction. */
+  at: string;
+  kind: InteractionKind;
+  summary: string;
+  notes: string;
+  /** Optional related task/activity (IDs into this workspace). */
+  taskId: string | null;
+  activityId: string | null;
+}
+
+/**
+ * A contact (M15, docs/CONTACT_MODEL.md): a person or organization
+ * the startup has a relationship with. Local data only — contacts
+ * are not user accounts and cannot sign in. Role vs Contact are
+ * separate: `roleIds` says which central Roles this contact holds;
+ * reassigning a holder edits contacts only, never the Role.
+ * `organizationContactId` links a person to their company contact;
+ * `relatedCompanyIds` links further companies. Related tasks and
+ * executions are derived from `task.contactId` /
+ * `execution.executorContactId` (single source of truth).
+ */
+export interface Contact {
+  id: string;
+  name: string;
+  kind: ContactKind;
+  type: ContactType;
+  /** Free-text label when type is "custom". */
+  customType: string;
+  /** Organization name as written (for people without a company contact). */
+  organization: string;
+  organizationContactId: string | null;
+  relatedCompanyIds: string[];
+  position: string;
+  email: string;
+  phone: string;
+  website: string;
+  address: string;
+  notes: string;
+  /** Central Roles this contact holds (can be several). */
+  roleIds: string[];
+  activityIds: string[];
+  productIds: string[];
+  interactions: ContactInteraction[];
   createdAt: string;
   updatedAt: string;
 }

@@ -65,7 +65,7 @@ function loadWith(plannerRaw: string, fiveSRaw: string) {
 
 describe("schema migrations v1 -> v7 (M8, M11, M13)", () => {
   it("current schema is v7", () => {
-    expect(STORAGE_SCHEMA.current).toBe(8);
+    expect(STORAGE_SCHEMA.current).toBe(9);
   });
 
   it("v1 raw planner + 5S (pre-envelope) migrate losslessly with defaults", () => {

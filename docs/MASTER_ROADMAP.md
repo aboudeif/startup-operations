@@ -5,7 +5,7 @@
 Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10, M11, M12, M13, M14 delivered (Release C = M13, v1.3.0; Release D = M14–M15 in progress)
+Status: In execution — M10–M15 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0)
 
 ---
 
@@ -185,7 +185,7 @@ Activity editor: description/objective/trigger/inputs/outputs/expected outcome/s
 
 General Task module independent of 5S (title/description/status/priority/start/due/completion/assignee/related activity/product/roadmap/contact/dependencies/recurrence/attachments/checklist/comments); views List/Board/Calendar/My Tasks/Overdue/Upcoming/By Activity/By Role/By Startup. Activity execution records (start/end/executor/actual duration/cost/outcome/blockers/notes/handoffs), definition vs executions separated. Daily/weekly routines, recurring activities, checklists, reminders.
 
-### M15 — Contacts & Relationship Management
+### M15 — Contacts & Relationship Management — DELIVERED (schema v9; Contacts tab with classification/search/profile/interaction history/Network Map, Role vs Contact separation; docs/CONTACT_MODEL.md)
 
 Contact types (customers, potential, suppliers, partners, investors, stakeholders, mentors, advisors, employees, contractors, professional, custom); profile (name/organization/position/contact info/type/notes/interaction history/related activities/roles/tasks/products/companies); Network Map; Role vs Contact separation, contact linked to roles, holder changeable; local contacts are data, not login users.
 

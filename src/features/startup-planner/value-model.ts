@@ -147,6 +147,11 @@ export function deleteProduct(state: AppState, productId: string): AppState {
     tasks: state.tasks.map((task) =>
       task.productId === productId ? { ...task, productId: null } : task,
     ),
+    // M15: contacts keep existing, only the product link clears.
+    contacts: state.contacts.map((contact) => ({
+      ...contact,
+      productIds: contact.productIds.filter((id) => id !== productId),
+    })),
   };
 }
 

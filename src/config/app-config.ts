@@ -214,11 +214,13 @@ export const WORKSPACE_RESTORE = {
  * in the storage layer (docs/STORAGE_SCHEMA.md). Version 8 (M14) adds
  * operational tasks, activity execution records, and daily/weekly
  * routines, plus `settings.myRoleId` (the role "My Tasks" filters by);
- * pre-v8 data migrates to empty collections.
+ * pre-v8 data migrates to empty collections. Version 9 (M15) adds
+ * contacts with interaction history and role/activity/product/company
+ * links; task/execution contact IDs become validated references.
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 8,
+  current: 9,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -608,3 +610,50 @@ export const ROUTINE_CADENCES = ["daily", "weekly"] as const;
 export type RoutineCadence = (typeof ROUTINE_CADENCES)[number];
 /** Weekday index (0 = Sunday, JS Date convention) for weekly routines. */
 export const WEEKDAY_INDEX = { min: 0, max: 6, default: 1 } as const;
+
+/**
+ * Contacts & Relationships (M15, docs/CONTACT_MODEL.md). Contacts are
+ * local relationship data inside one startup workspace — never login
+ * accounts. A contact can hold several Roles; the Role definition is
+ * separate, so changing a holder never changes the role. Labels in
+ * i18n-en.ts.
+ */
+export const CONTACT_TYPES = [
+  "customer",
+  "potential-customer",
+  "supplier",
+  "partner",
+  "investor",
+  "stakeholder",
+  "mentor",
+  "advisor",
+  "employee",
+  "contractor",
+  "professional",
+  "custom",
+] as const;
+export type ContactType = (typeof CONTACT_TYPES)[number];
+export const DEFAULT_CONTACT_TYPE: ContactType = "professional";
+
+/** A contact is a person or an organization/company. */
+export const CONTACT_KINDS = ["person", "organization"] as const;
+export type ContactKind = (typeof CONTACT_KINDS)[number];
+export const DEFAULT_CONTACT_KIND: ContactKind = "person";
+
+/** Interaction-history entry kinds (M15). */
+export const INTERACTION_KINDS = ["meeting", "call", "email", "message", "note", "other"] as const;
+export type InteractionKind = (typeof INTERACTION_KINDS)[number];
+export const DEFAULT_INTERACTION_KIND: InteractionKind = "note";
+
+/** Network Map layout (M15): deterministic radial SVG, no physics. */
+export const NETWORK_MAP = {
+  width: 900,
+  height: 560,
+  /** Radius of the ring contact/organization nodes sit on. */
+  ringRadius: 210,
+  nodeRadius: 26,
+  roleNodeRadius: 20,
+  activityNodeRadius: 20,
+  /** Cap rendered nodes so the map stays readable; list shows all. */
+  maxNodes: 60,
+} as const;

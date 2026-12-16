@@ -205,6 +205,14 @@ collections, `myRoleId: null`). Task `contactId` (M15) and
 `roadmapItemId` (M18) are opaque IDs preserved verbatim. See
 `docs/TASK_MODEL.md`.
 
+## Schema v9 (M15)
+
+The planner gains `contacts[]` with interaction history and
+role/activity/product/company links. Pre-v9 payloads migrate
+losslessly (no contacts). Task `contactId` and execution
+`executorContactId` (stored opaquely since v8) become validated
+references. See `docs/CONTACT_MODEL.md`.
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:
@@ -244,6 +252,9 @@ warn before confirming:
 - **Delete task / execution / routine (M14)** — task deletion removes
   dependency links and unlinks executions; execution/routine deletion
   removes only that record.
+- **Delete contact (M15)** — removes the contact and its interaction
+  history; tasks/executions and other contacts' company links are
+  unlinked and kept; roles it held keep existing.
 - **Delete subtask** — unlinks 5S tasks sourced from it (including
   subtasks removed in the editor draft and then saved).
 
