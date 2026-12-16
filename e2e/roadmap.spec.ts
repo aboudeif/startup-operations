@@ -6,7 +6,7 @@ import { goToTab, gotoApp } from "./helpers";
 test("creates an initiative and milestone on the roadmap", async ({ page }) => {
   await gotoApp(page);
   await goToTab(page, "Roadmap");
-  await expect(page.getByRole("heading", { name: "Live Roadmap" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Live Roadmap", level: 2 })).toBeVisible();
 
   await page.getByRole("button", { name: "Add initiative" }).first().click();
   await page.locator("main input").first().fill("Grow activation");
