@@ -124,7 +124,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recovery now preserves the damaged payload instead of the in-memory
   defaults (B-21). Accessibility defects found by axe-core — toast/badge/
   destructive text contrast below WCAG AA and activity-card
-  label-in-name — are fixed (B-22). See `docs/BUG_REGISTER.md`.
+  label-in-name — are fixed (B-22), as are a zero-width 5S task title
+  (B-23), clipped Reports KPI labels (B-24), and the critical/high
+  dependency vulnerabilities found by the first `npm audit` (B-25;
+  TanStack pinned to the first patched Vite-7-compatible releases).
+  See `docs/BUG_REGISTER.md`.
 
 - Data integrity and recovery (M1): stored/exported data now uses a
   versioned envelope (`schemaVersion`/`appVersion`/`exportedAt`/`data`)

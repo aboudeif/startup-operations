@@ -355,10 +355,7 @@ export function fiveSDaysOverdue(task: FiveSTask, today: string): number {
 }
 
 export type FiveSTaskValidationError =
-  | "title-required"
-  | "due-date-invalid"
-  | "owner-unknown"
-  | "priority-invalid";
+  "title-required" | "due-date-invalid" | "owner-unknown" | "priority-invalid";
 
 /**
  * Validate a task edit before saving, so bad input is explained in the

@@ -89,9 +89,13 @@ First run locally: `npx playwright install chromium` (the pinned
   bundle build + entry check.
 - **e2e** — Playwright E2E + axe accessibility (Chromium installed
   with system deps); the HTML report is uploaded on failure.
-- **audit** — `npm audit` full report for the record, and the job
-  fails on high/critical vulnerabilities so they are fixed or
-  explicitly triaged rather than silently shipped.
+- **audit** — `npm audit` with findings printed as PR annotations
+  (`scripts/check-audit.mjs`); the job fails on high/critical
+  vulnerabilities so they are fixed or explicitly triaged rather
+  than silently shipped. Note: TanStack packages are pinned exact
+  to the first patched releases that still support Vite 7 (newer
+  TanStack requires Vite 8 — a separate migration), and
+  `cross-spawn` is forced to ^8 via `overrides`.
 
 ## Final verification (M8)
 

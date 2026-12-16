@@ -504,6 +504,10 @@ export const STRINGS = {
     loading: (label: string) => `Loading ${label}…`,
     skipToContent: "Skip to main content",
     primaryNavigation: "Primary",
+    errorTitle: "Something went wrong",
+    errorDescription: "An unexpected error occurred. Please try again.",
+    tryAgain: "Try again",
+    goHome: "Go home",
   },
   undo: {
     action: "Undo",

@@ -119,8 +119,7 @@ export function parsePayload(
 }
 
 export type SaveResult =
-  | { ok: true }
-  | { ok: false; reason: "quota" | "unavailable" | "unknown"; error: unknown };
+  { ok: true } | { ok: false; reason: "quota" | "unavailable" | "unknown"; error: unknown };
 
 /** Legacy DOMException codes for storage-quota failures (WebKit / Firefox). */
 const QUOTA_ERROR_CODES = { webkit: 22, firefox: 1014 } as const;
