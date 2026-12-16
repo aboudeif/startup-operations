@@ -21,6 +21,7 @@ import {
   ThumbsDown,
   ThumbsUp,
   Upload,
+  Users2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ import {
   deleteActivity,
   deleteLane,
   deleteRole,
+  deleteSop,
   unlinkFiveSForRemovedSubtasks,
   type DeletionResult,
 } from "./deletions";
@@ -90,7 +92,7 @@ import {
   type WorkspaceBackupResult,
 } from "./storage-service";
 import { deleteVault } from "./vault-store";
-import type { Activity, AppState } from "./types";
+import type { Activity, AppState, Sop } from "./types";
 import { createUndoSnapshot, restoreUndoSnapshot, type UndoSnapshot } from "./undo";
 import profileImage from "/aaboudeif.png";
 
@@ -111,6 +113,9 @@ const ProfileTab = lazy(() =>
 );
 const ProductsTab = lazy(() =>
   import("./components/products-tab").then((module) => ({ default: module.ProductsTab })),
+);
+const RolesTab = lazy(() =>
+  import("./components/roles-tab").then((module) => ({ default: module.RolesTab })),
 );
 const DocumentsTab = lazy(() =>
   import("./components/documents-tab").then((module) => ({ default: module.DocumentsTab })),
@@ -146,6 +151,11 @@ export function StartupPlannerPage() {
   const [fiveSState, setFiveSState] = useState<FiveSState>(createEmptyFiveSState);
   const [tab, setTab] = useState("chain");
   const [editing, setEditing] = useState<Activity | null>(null);
+  // Editor visibility is separate from the draft (M13): navigating from
+  // the editor to a role's documentation keeps the unsaved draft, and
+  // opening that activity from the role returns to the same draft.
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [dark, setDark] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -586,10 +596,30 @@ export function StartupPlannerPage() {
     editorOpenerRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setEditing(activity);
+    setEditorOpen(true);
+  };
+
+  /** Open an activity by ID (Roles tab); a kept draft wins over stored. */
+  const openActivityById = (activityId: string) => {
+    if (editing?.id === activityId) {
+      setEditorOpen(true);
+      return;
+    }
+    const activity = state.activities.find((item) => item.id === activityId);
+    if (activity) openActivity(activity);
+  };
+
+  /** Activity -> role navigation (M13): keep the draft, show the role. */
+  const openRoleFromEditor = (roleId: string, draft: Activity) => {
+    setEditing(draft);
+    setEditorOpen(false);
+    setSelectedRoleId(roleId);
+    setTab("roles");
   };
 
   const closeActivity = () => {
     setEditing(null);
+    setEditorOpen(false);
     const opener = editorOpenerRef.current;
     editorOpenerRef.current = null;
     requestAnimationFrame(() => {
@@ -1455,7 +1485,7 @@ export function StartupPlannerPage() {
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList
               aria-label={STRINGS.common.primaryNavigation}
-              className="grid h-auto w-full max-w-5xl grid-cols-4 gap-1 rounded-3xl sm:grid-cols-7"
+              className="grid h-auto w-full max-w-5xl grid-cols-4 gap-1 rounded-3xl sm:grid-cols-8"
             >
               <TabsTrigger
                 value="profile"
@@ -1474,6 +1504,12 @@ export function StartupPlannerPage() {
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
                 <Layers aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.planner}
+              </TabsTrigger>
+              <TabsTrigger
+                value="roles"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <Users2 aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.roles}
               </TabsTrigger>
               <TabsTrigger
                 value="reports"
@@ -1524,6 +1560,21 @@ export function StartupPlannerPage() {
                 onEdit={openActivity}
                 onGoToSetup={() => setTab("setup")}
               />
+            </TabsContent>
+            <TabsContent value="roles" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.roles} />}>
+                <RolesTab
+                  state={state}
+                  fiveSState={fiveSState}
+                  selectedRoleId={selectedRoleId}
+                  onSelectRole={setSelectedRoleId}
+                  update={update}
+                  onOpenActivity={openActivityById}
+                  onDeleteSop={(id) =>
+                    applyDeletion(deleteSop(workspace, id), STRINGS.feedback.sopRemoved)
+                  }
+                />
+              </Suspense>
             </TabsContent>
             <TabsContent value="five-s" className="mt-0">
               <Suspense fallback={<TabFallback label={STRINGS.nav.fiveS} />}>
@@ -1610,7 +1661,7 @@ export function StartupPlannerPage() {
         )}
       </main>
 
-      {editing && (
+      {editing && editorOpen && (
         <Suspense fallback={null}>
           <ActivityModal
             activity={editing}
@@ -1618,9 +1669,11 @@ export function StartupPlannerPage() {
             fiveSState={fiveSState}
             fiveSUnavailable={fiveSRecovery !== null}
             onClose={closeActivity}
-            onSave={(activity) => {
+            onOpenRole={openRoleFromEditor}
+            onSave={(activity: Activity, sops: Sop[]) => {
               const nextPlanner = {
                 ...state,
+                sops,
                 activities: state.activities.map((item) =>
                   item.id === activity.id ? activity : item,
                 ),

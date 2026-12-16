@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createRole } from "./documentation";
 import { sanitizeState } from "./storage";
 import { hasValidationErrors, validateActivity } from "./validation";
 
@@ -27,7 +28,7 @@ describe("sanitizeState", () => {
     });
 
     expect(state.types[0].name).toBe("Operations");
-    expect(state.roles[0]).toEqual({ id: "r1", name: "Founder", summary: "Owns it." });
+    expect(state.roles[0]).toEqual(createRole("r1", "Founder", "Owns it."));
     expect(state.pillars).toEqual(["Quality"]);
     const activity = state.activities[0];
     expect(activity.name).toBe("Ship orders");

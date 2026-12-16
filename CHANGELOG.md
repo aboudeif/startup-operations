@@ -6,6 +6,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
+Release C of `docs/MASTER_ROADMAP.md` (M13).
+
+### Added
+
+- M13 Activity & Role Documentation (storage schema v7): activity
+  editor reorganized into navigable sections (overview/objective/
+  trigger/inputs/outputs/expected outcome/execution steps/subtasks/
+  metrics/risk/roles/related products/customer outcomes/SOPs/flow
+  map/dependencies/linked work) with a fixed full-width bottom bar —
+  Save/Cancel always reachable, no overlap at any size. Central Role
+  Documentation in a new Roles tab (purpose/responsibilities/skills/
+  authority/reporting/KPIs/SOPs; related activities, inputs/outputs,
+  and handoffs derived), automatic role description generated from
+  responsibilities/RACI/subtasks/flow steps/handoffs/outputs with the
+  source shown per line and the manual description preserved.
+  Activity Flow Map (start/action/decision/handoff/end steps with
+  responsible roles, inputs/outputs, dependencies) linked to the
+  activity and roles; Operations Flow Map stays on Reports. Minimal
+  central SOP records linked from activities and roles; linked 5S
+  tasks shown in the activity (general tasks M14, improvement
+  actions M16). Bidirectional activity <-> role navigation keeping
+  the unsaved editor draft. Lossless migration; multi-startup
+  isolation preserved.
+
 ## [1.2.0] - 2026-12-16
 
 Release B of `docs/MASTER_ROADMAP.md` (M11 + M12).

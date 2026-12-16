@@ -1,6 +1,7 @@
 import { DEFAULT_LANE_COLOR, type IndustryId } from "../../config/app-config";
 import { PALETTE } from "./constants";
 import { createActivity } from "./domain";
+import { createRole } from "./documentation";
 import { uid } from "./helpers";
 import type { AppState } from "./types";
 
@@ -747,7 +748,7 @@ export function applyIndustryTemplate(
       skipped += 1;
       continue;
     }
-    roles.push({ id: uid(), name: role.name, summary: role.summary });
+    roles.push(createRole(uid(), role.name, role.summary));
     roleNames.add(normalizeName(role.name));
     added.roles += 1;
   }

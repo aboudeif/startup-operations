@@ -13,7 +13,7 @@ export const APP_CONFIG = {
   name: "Startup Planner",
   /** Repository / desktop product name. */
   productName: "Startup Operations",
-  version: "1.2.0",
+  version: "1.3.0",
   author: "Abdallah Aboudeif",
   description:
     "Startup Planner helps solo founders design operations, assign roles, manage responsibilities, and transfer how the business runs.",
@@ -207,12 +207,15 @@ export const WORKSPACE_RESTORE = {
  * thresholds to workspace settings. Version 5 (M5) adds
  * `completedAt` to 5S tasks (completion history for trend reporting);
  * legacy completed tasks migrate with their `updatedAt` as the
- * completion estimate. Bump `current` only together with a migration
+ * completion estimate. Version 7 (M13) adds activity objective,
+ * related-product and SOP links, per-activity flow steps, central
+ * role documentation, and SOP records. Bump `current` only together
+ * with a migration
  * in the storage layer (docs/STORAGE_SCHEMA.md).
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 6,
+  current: 7,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -494,4 +497,32 @@ export type ProductKind = (typeof PRODUCT_KINDS)[number];
 export const LOGO_LIMITS = {
   maxBytes: 256 * 1024,
   mimeTypes: ["image/png", "image/jpeg", "image/webp", "image/svg+xml", "image/gif"],
+} as const;
+
+/**
+ * Activity & Role Documentation (M13, docs/ACTIVITY_MODEL.md and
+ * docs/ROLE_MODEL.md). Flow-step kinds are the nodes of one activity's
+ * own flow map; labels live in i18n-en.ts. Editor section IDs drive
+ * the activity editor's section navigation (anchor targets).
+ */
+export const FLOW_STEP_KINDS = ["start", "action", "decision", "handoff", "end"] as const;
+export type FlowStepKind = (typeof FLOW_STEP_KINDS)[number];
+
+export const ACTIVITY_EDITOR_SECTIONS = [
+  "overview",
+  "inputs-outputs",
+  "execution",
+  "metrics",
+  "roles",
+  "products",
+  "sops",
+  "flow-map",
+  "links",
+] as const;
+export type ActivityEditorSection = (typeof ACTIVITY_EDITOR_SECTIONS)[number];
+
+/** Textarea row counts for documentation fields (M13 editor + Roles). */
+export const DOCUMENTATION_LAYOUT = {
+  shortRows: 2,
+  longRows: 4,
 } as const;

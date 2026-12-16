@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { INDUSTRIES } from "../../config/app-config";
 import { DEFAULT_STATE } from "./constants";
 import { createActivity } from "./domain";
+import { createRole } from "./documentation";
 import {
   INDUSTRY_TEMPLATES,
   applyIndustryTemplate,
@@ -151,7 +152,7 @@ describe("industry templates (M11)", () => {
   it("respects the selection and never overwrites existing work", () => {
     const state = base();
     state.profile.businessModel = "My own model";
-    state.roles = [{ id: "rX", name: "product manager", summary: "Mine" }];
+    state.roles = [createRole("rX", "product manager", "Mine")];
     const template = templateForIndustry("saas");
     const result = applyIndustryTemplate(state, template, {
       processes: [],

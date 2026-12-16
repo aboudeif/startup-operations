@@ -1,6 +1,7 @@
 import { DEFAULT_LANE_COLOR } from "../../config/app-config";
 import { STRINGS } from "../../config/i18n-en";
 import { FIVE_S_SECTION_KEYS, type FiveSState, type FiveSTask } from "./five-s-types";
+import { reportingCreatesCycle } from "./documentation";
 import { uid } from "./helpers";
 import type { Activity, AppState } from "./types";
 
@@ -60,7 +61,19 @@ export type IntegrityIssueCode =
   | "product-missing-segment"
   | "kpi-missing-product"
   | "activity-missing-outcome"
-  | "activity-missing-product-pillar";
+  | "activity-missing-product-pillar"
+  | "duplicate-sop-id"
+  | "duplicate-flow-step-id"
+  | "activity-missing-product"
+  | "activity-missing-sop"
+  | "flow-step-missing-role"
+  | "flow-step-missing-dependency"
+  | "flow-step-self-dependency"
+  | "role-missing-reports-to"
+  | "role-reports-to-self"
+  | "role-reporting-cycle"
+  | "role-missing-kpi"
+  | "role-missing-sop";
 
 export interface IntegrityIssue {
   code: IntegrityIssueCode;
@@ -204,6 +217,52 @@ export function validateWorkspace(planner: AppState, fiveS?: FiveSState): Integr
     }
   }
 
+  // Activity & role documentation (M13).
+  for (const id of duplicateIds(planner.sops.map((sop) => sop.id))) {
+    push("duplicate-sop-id", id);
+  }
+  for (const id of duplicateIds(
+    planner.activities.flatMap((activity) => activity.flowSteps.map((step) => step.id)),
+  )) {
+    push("duplicate-flow-step-id", id);
+  }
+  const sopIds = new Set(planner.sops.map((sop) => sop.id));
+  const kpiIds = new Set(planner.kpis.map((kpi) => kpi.id));
+  for (const activity of planner.activities) {
+    for (const productId of activity.productIds) {
+      if (!productIds.has(productId)) push("activity-missing-product", activity.id, productId);
+    }
+    for (const sopId of activity.sopIds) {
+      if (!sopIds.has(sopId)) push("activity-missing-sop", activity.id, sopId);
+    }
+    for (const step of activity.flowSteps) {
+      if (step.roleId && !roleIds.has(step.roleId)) {
+        push("flow-step-missing-role", step.id, step.roleId);
+      }
+      for (const dependencyId of step.dependencyActivityIds) {
+        if (dependencyId === activity.id) {
+          push("flow-step-self-dependency", step.id, dependencyId);
+        } else if (!activityIds.has(dependencyId)) {
+          push("flow-step-missing-dependency", step.id, dependencyId);
+        }
+      }
+    }
+  }
+  for (const role of planner.roles) {
+    if (role.reportsToRoleId === role.id) push("role-reports-to-self", role.id, role.id);
+    else if (role.reportsToRoleId && !roleIds.has(role.reportsToRoleId)) {
+      push("role-missing-reports-to", role.id, role.reportsToRoleId);
+    } else if (reportingCreatesCycle(planner, role.id, role.reportsToRoleId)) {
+      push("role-reporting-cycle", role.id, role.reportsToRoleId ?? undefined);
+    }
+    for (const kpiId of role.kpiIds) {
+      if (!kpiIds.has(kpiId)) push("role-missing-kpi", role.id, kpiId);
+    }
+    for (const sopId of role.sopIds) {
+      if (!sopIds.has(sopId)) push("role-missing-sop", role.id, sopId);
+    }
+  }
+
   if (fiveS) {
     const tasks = FIVE_S_SECTION_KEYS.flatMap((key) => fiveS[key]);
     for (const id of duplicateIds(tasks.map((task) => task.id))) {
@@ -306,8 +365,31 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     ...planner.profile,
     objectives: dedupeIds(planner.profile.objectives),
   };
+  // Documentation repair (M13): dedupe SOPs; role links cleaned below
+  // once KPI/SOP sets exist; reporting cycles broken deterministically
+  // by clearing the link that closes the cycle, in workspace order.
+  const sops = dedupeIds(planner.sops);
+  const sopIdSet = new Set(sops.map((sop) => sop.id));
+  const kpiIdSet = new Set(kpis.map((kpi) => kpi.id));
+  const repairedRoles = roles.map((role) => ({
+    ...role,
+    reportsToRoleId:
+      role.reportsToRoleId && role.reportsToRoleId !== role.id && roleIds.has(role.reportsToRoleId)
+        ? role.reportsToRoleId
+        : null,
+    kpiIds: [...new Set(role.kpiIds)].filter((id) => kpiIdSet.has(id)),
+    sopIds: [...new Set(role.sopIds)].filter((id) => sopIdSet.has(id)),
+  }));
+  for (const role of repairedRoles) {
+    if (
+      reportingCreatesCycle({ ...planner, roles: repairedRoles }, role.id, role.reportsToRoleId)
+    ) {
+      role.reportsToRoleId = null;
+    }
+  }
 
   const seenSubtaskIds = new Set<string>();
+  const seenFlowStepIds = new Set<string>();
   const activities: Activity[] = dedupedActivities.map((activity) => {
     const assignedRoles = new Set<string>();
     const assignments = activity.roles.filter((assignment) => {
@@ -342,12 +424,26 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
         outcomeIdSet.has(id),
       ),
       productPillarIds: [...new Set(activity.productPillarIds)].filter((id) => pillarIdSet.has(id)),
+      productIds: [...new Set(activity.productIds)].filter((id) => productIdSet.has(id)),
+      sopIds: [...new Set(activity.sopIds)].filter((id) => sopIdSet.has(id)),
+      flowSteps: activity.flowSteps.map((step) => {
+        const withUniqueId = seenFlowStepIds.has(step.id) ? { ...step, id: uid() } : step;
+        seenFlowStepIds.add(withUniqueId.id);
+        return {
+          ...withUniqueId,
+          roleId:
+            withUniqueId.roleId && roleIds.has(withUniqueId.roleId) ? withUniqueId.roleId : null,
+          dependencyActivityIds: [...new Set(withUniqueId.dependencyActivityIds)].filter(
+            (id) => id !== activity.id && activityIds.has(id),
+          ),
+        };
+      }),
     };
   });
 
   const repairedPlanner: AppState = {
     types: repairedTypes,
-    roles,
+    roles: repairedRoles,
     pillars: [...new Set(planner.pillars)],
     activities,
     settings: planner.settings,
@@ -357,6 +453,7 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     customerOutcomes,
     productPillars,
     kpis,
+    sops,
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };

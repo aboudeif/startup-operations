@@ -1,5 +1,6 @@
 import { DEFAULT_WORKSPACE_SETTINGS, STORAGE_KEYS } from "../../config/app-config";
 import { STRINGS } from "../../config/i18n-en";
+import { createRole } from "./documentation";
 import type { AppState, ResponsibilityLevel, SubtaskStatus, WarningLevel, WasteKey } from "./types";
 
 export const WASTE_LABELS: Record<WasteKey, string> = STRINGS.labels.wastes;
@@ -99,18 +100,10 @@ export const DEFAULT_STATE: AppState = {
     { id: "t5", name: "Service", color: "#8b5cf6" },
   ],
   roles: [
-    { id: "r1", name: "Founder", summary: "Owns strategy, decisions, and handoff clarity." },
-    { id: "r2", name: "Product Lead", summary: "Shapes the offer, roadmap, and customer value." },
-    {
-      id: "r3",
-      name: "Growth Lead",
-      summary: "Runs acquisition, conversion, and revenue learning.",
-    },
-    {
-      id: "r4",
-      name: "Operations Lead",
-      summary: "Keeps delivery, systems, and reliability on track.",
-    },
+    createRole("r1", "Founder", "Owns strategy, decisions, and handoff clarity."),
+    createRole("r2", "Product Lead", "Shapes the offer, roadmap, and customer value."),
+    createRole("r3", "Growth Lead", "Runs acquisition, conversion, and revenue learning."),
+    createRole("r4", "Operations Lead", "Keeps delivery, systems, and reliability on track."),
   ],
   pillars: [],
   activities: [],
@@ -132,6 +125,7 @@ export const DEFAULT_STATE: AppState = {
   customerOutcomes: [],
   productPillars: [],
   kpis: [],
+  sops: [],
   settings: {
     ...DEFAULT_WORKSPACE_SETTINGS,
     bottleneck: { ...DEFAULT_WORKSPACE_SETTINGS.bottleneck },

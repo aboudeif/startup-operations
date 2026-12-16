@@ -189,6 +189,14 @@ the original is preserved in the backup slot before the upgraded
 document is saved. Logo data URLs are validated (image type + size
 cap) on sanitize. See `docs/MIGRATION_STRATEGY.md`.
 
+## Schema v7 (M13)
+
+Activities gain `objective`, `productIds`, `sopIds`, `flowSteps`;
+roles gain central documentation fields; the planner gains `sops`.
+Pre-v7 payloads migrate losslessly through the sanitizers (empty
+documentation defaults); integrity repair covers dangling
+product/SOP/KPI/reporting/flow-step references and reporting cycles.
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:
@@ -217,7 +225,10 @@ warn before confirming:
 - **Delete activity** — cleans incoming flow links; unlinks sourced 5S
   tasks.
 - **Delete role** — unassigns the role from activities, clears subtask
-  owners, clears 5S task owners (unassigned).
+  owners, flow-step roles, and reporting lines, clears 5S task owners
+  (unassigned).
+- **Delete SOP** — unlinks it from activities and roles (counted in the
+  impact warning); linked entities are kept.
 - **Delete subtask** — unlinks 5S tasks sourced from it (including
   subtasks removed in the editor draft and then saved).
 

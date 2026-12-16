@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { APP_CONFIG, STORAGE_KEYS, STORAGE_SCHEMA } from "../../config/app-config";
 import { createEmptyFiveSState, loadFiveS, loadFiveSBackup, saveFiveSState } from "./5sService";
 import { DEFAULT_STATE } from "./constants";
+import { createRole } from "./documentation";
 import { serializeEnvelope } from "./envelope";
 import sampleWorkspace from "./fixtures/sample-workspace.json";
 import {
@@ -35,7 +36,9 @@ describe("planner storage envelope + migration (M1)", () => {
       sampleWorkspace.planner.activities.map((a) => a.id),
     );
     expect(result.state.types).toEqual(sampleWorkspace.planner.types);
-    expect(result.state.roles).toEqual(sampleWorkspace.planner.roles);
+    expect(result.state.roles).toEqual(
+      sampleWorkspace.planner.roles.map((role) => createRole(role.id, role.name, role.summary)),
+    );
     // Original raw payload preserved before autosave upgrades it.
     expect(storage.dump()[STORAGE_KEYS.plannerBackup]).toBe(legacyPlannerRaw);
     // Main key untouched by load itself.
@@ -138,6 +141,7 @@ describe("planner storage envelope + migration (M1)", () => {
           name: "Broken refs",
           typeId: "missing-lane",
           description: "",
+          objective: "",
           trigger: "",
           inputs: "",
           outputs: "",
@@ -167,6 +171,9 @@ describe("planner storage envelope + migration (M1)", () => {
           ],
           customerOutcomeIds: [],
           productPillarIds: [],
+          productIds: [],
+          sopIds: [],
+          flowSteps: [],
         },
       ],
     };

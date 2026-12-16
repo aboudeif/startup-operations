@@ -17,8 +17,8 @@ import { FIVE_S_SECTION_KEYS, type FiveSState } from "./five-s-types";
 const allTasks = (state: FiveSState) => FIVE_S_SECTION_KEYS.flatMap((key) => state[key]);
 
 describe("completedAt history (schema v5 migration)", () => {
-  it("is schema version 5", () => {
-    expect(STORAGE_SCHEMA.current).toBe(6);
+  it("keeps the shared schema current (v7 since M13)", () => {
+    expect(STORAGE_SCHEMA.current).toBe(7);
   });
 
   it("migrates legacy completed tasks with updatedAt as the completion estimate", () => {

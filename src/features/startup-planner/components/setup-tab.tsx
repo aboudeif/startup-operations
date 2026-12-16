@@ -15,6 +15,7 @@ import {
 import { sanitizeBottleneckSettings } from "../bottleneck";
 import { STRINGS } from "../../../config/i18n-en";
 import { activitiesWithoutAccountable, roleDistribution } from "../domain";
+import { createRole } from "../documentation";
 import { ALL_PILLARS, PALETTE } from "../constants";
 import { ConfirmDialog } from "./confirm-dialog";
 import { deleteLane, deleteRole, type DeletionImpact } from "../deletions";
@@ -79,14 +80,7 @@ export function SetupTab({
     setRoleNameAttempted(false);
     update(
       {
-        roles: [
-          ...state.roles,
-          {
-            id: uid(),
-            name: roleName.trim(),
-            summary: roleSummary.trim(),
-          },
-        ],
+        roles: [...state.roles, createRole(uid(), roleName.trim(), roleSummary.trim())],
       },
       STRINGS.feedback.roleAdded,
     );

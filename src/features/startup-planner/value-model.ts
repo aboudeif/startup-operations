@@ -141,6 +141,7 @@ export function deleteProduct(state: AppState, productId: string): AppState {
       ...activity,
       customerOutcomeIds: activity.customerOutcomeIds.filter((id) => !outcomeIds.has(id)),
       productPillarIds: activity.productPillarIds.filter((id) => !pillarIds.has(id)),
+      productIds: activity.productIds.filter((id) => id !== productId),
     })),
   };
 }

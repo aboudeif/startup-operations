@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STRINGS } from "../../config/i18n-en";
 import { createActivity } from "./domain";
+import { createRole } from "./documentation";
 import {
   formatMoney,
   getPrimaryRoleAssignment,
@@ -29,7 +30,7 @@ describe("formatMoney", () => {
 });
 
 describe("getRoleName", () => {
-  const roles = [{ id: "r1", name: "Founder", summary: "" }];
+  const roles = [createRole("r1", "Founder")];
   it("resolves known roles and falls back to Unassigned", () => {
     expect(getRoleName(roles, "r1")).toBe("Founder");
     expect(getRoleName(roles, "missing")).toBe(STRINGS.common.unassigned);
