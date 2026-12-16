@@ -5,7 +5,7 @@ linked to roles, find bottlenecks, see the operations flow map, and run
 5S management — with all data saved on your device.
 
 **Live app:** https://startup.opensaashub.com/ (branded **Startup
-Planner**) · **Version:** 1.3.0 · **User guide:**
+Planner**) · **Version:** 1.4.0 · **User guide:**
 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 ![Startup Operations — planner board with operating lanes](docs/images/planner-desktop.png)
@@ -54,6 +54,22 @@ chain planner with operational discipline tools in one local-first app:
   preserved manual description; bidirectional activity <-> role
   navigation. See [docs/ACTIVITY_MODEL.md](docs/ACTIVITY_MODEL.md) and
   [docs/ROLE_MODEL.md](docs/ROLE_MODEL.md).
+- **Operational tasks & execution** — a general task module
+  independent of 5S (status/priority/dates/assignee/related activity,
+  product, and contact/dependencies/recurrence/attachments/checklist/
+  comments) with List, Board, Calendar, My Tasks, Overdue, Upcoming,
+  By Activity, By Role, and By Startup views; activity execution
+  records (actual duration/cost/outcome/blockers/handoffs) kept
+  separate from the activity definition with planned-vs-actual
+  comparison; daily/weekly routines with local reminders. See
+  [docs/TASK_MODEL.md](docs/TASK_MODEL.md).
+- **Contacts & relationships** — customers, suppliers, partners,
+  investors, mentors, team members, and custom types, as people or
+  organizations, with profiles, interaction history, linked
+  activities/roles/tasks/products/companies, and a Network Map.
+  Contacts are local data, not user accounts; a contact can hold
+  several roles and holder changes never edit the role. See
+  [docs/CONTACT_MODEL.md](docs/CONTACT_MODEL.md).
 - **Activity analysis linked to roles** — every activity gets a RACI
   assignment (Accountable, Responsible, Consulted, Informed) with
   warnings when ownership is missing or ambiguous, and documented
