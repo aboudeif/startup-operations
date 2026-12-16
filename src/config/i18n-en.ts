@@ -66,6 +66,8 @@ export const STRINGS = {
   activity: {
     purpose: "Purpose / description",
     purposePlaceholder: "Why does this activity exist? What does it protect or produce?",
+    objective: "Objective",
+    objectivePlaceholder: "The measurable aim this activity serves",
     trigger: "Trigger",
     triggerPlaceholder:
       "What starts it? e.g. New order received, every Monday, stock below threshold",
@@ -490,6 +492,10 @@ export const STRINGS = {
     laneRemoved: "Lane removed",
     roleAdded: "Role added",
     roleRemoved: "Role removed",
+    roleUpdated: "Role documentation updated",
+    sopAdded: "SOP added",
+    sopUpdated: "SOP updated",
+    sopRemoved: "SOP removed",
     taskAdded: (section: string) => `${section} task added`,
     taskUpdated: "Task updated",
     taskDeleted: "Task deleted",
@@ -506,6 +512,8 @@ export const STRINGS = {
       `${count} 5S task${count === 1 ? "" : "s"} owned by this role will become unassigned.`,
     roleAssignmentsRemoved: (count: number) =>
       `It is assigned to ${count} activit${count === 1 ? "y" : "ies"} and will be unassigned from them.`,
+    sopLinksRemoved: (count: number) =>
+      `${count} link${count === 1 ? "" : "s"} to this SOP will be removed; the linked activities and roles are kept.`,
     subtasksRemoved: (count: number) =>
       `Its ${count} subtask${count === 1 ? "" : "s"} will also be removed.`,
     fiveSUnavailable:
@@ -548,6 +556,7 @@ export const STRINGS = {
     fiveS: "5S Management",
     fiveSShort: "5S",
     documents: "Documents",
+    roles: "Roles",
     setup: "Setup",
   },
   header: {
@@ -612,6 +621,60 @@ export const STRINGS = {
     connectsTo: (name: string, lane: string) => `Connects to ${name} (${lane})`,
     saveChanges: "Save Changes",
     thisActivity: "This activity",
+    sectionsLabel: "Activity editor sections",
+    sections: {
+      overview: "Overview",
+      "inputs-outputs": "Inputs & outputs",
+      execution: "Execution",
+      metrics: "Metrics & risk",
+      roles: "Roles",
+      products: "Products & outcomes",
+      sops: "SOPs",
+      "flow-map": "Flow map",
+      links: "Dependencies & links",
+    },
+    openRole: (name: string) => `Open ${name} role documentation`,
+    openRoleHint: "Role documentation (your edits here are kept)",
+    relatedProducts: "Related products & services",
+    noProducts: "No products defined yet. Add them in the Products tab.",
+    sopsTitle: "SOPs documenting this activity",
+    sopsDescription:
+      "Link a standard operating procedure, or create one here. SOPs are central records shared with roles.",
+    noSops: "No SOPs yet. Create the first one below.",
+    newSopTitle: "New SOP title",
+    newSopPlaceholder: "e.g. How to onboard a customer",
+    addSop: "Create & link SOP",
+    linkSop: (title: string) => `Link SOP ${title} to this activity`,
+    flowMapTitle: "Activity flow map",
+    flowMapDescription:
+      "The steps inside this activity, in order: start, actions, decisions, handoffs, and end — with the responsible role, inputs/outputs, and dependencies of each step.",
+    noFlowSteps: "No flow steps yet. Add the start step to map how this activity runs.",
+    addFlowStep: "Add flow step",
+    flowStepKind: "Step kind",
+    flowStepTitle: "Step title",
+    flowStepTitlePlaceholder: "What happens in this step?",
+    flowStepDescription: "Step description",
+    flowStepRole: "Responsible role",
+    flowStepNoRole: "No role",
+    flowStepInputs: "Step inputs",
+    flowStepOutputs: "Step outputs",
+    flowStepDependencies: "Depends on / hands to",
+    removeFlowStep: (title: string) =>
+      title.trim() ? `Remove flow step ${title.trim()}` : "Remove flow step",
+    moveFlowStepUp: "Move step up",
+    moveFlowStepDown: "Move step down",
+    flowStepKinds: {
+      start: "Start",
+      action: "Action",
+      decision: "Decision",
+      handoff: "Handoff",
+      end: "End",
+    },
+    linkedWorkTitle: "Linked tasks & improvement actions",
+    linkedWorkDescription:
+      "5S improvement tasks linked to this activity are shown here. General tasks arrive with the Tasks module (M14) and improvement actions with M16 — until then this list is exactly the real linked 5S work, nothing invented.",
+    noLinkedWork: "No 5S tasks are linked to this activity yet.",
+    linkedWorkUnavailable: "5S data is unavailable right now, so linked work cannot be shown.",
   },
   setup: {
     lanesTitle: "Operating Lanes",
@@ -1046,6 +1109,101 @@ export const STRINGS = {
     passwordLossWarning:
       "If you lose both the master password and the recovery code, the documents cannot be recovered — by design, nobody can reset them for you.",
     fileSize: (kb: number) => `${kb} KB`,
+  },
+  roles: {
+    title: "Role Documentation",
+    description:
+      "Each role is defined once here and referenced by every activity, subtask, and flow step. Related activities, inputs/outputs, and handoffs are derived from the workspace, so they never drift from reality.",
+    selectRole: "Choose a role to document",
+    noRoles: "No roles yet. Add one in Setup, then document it here.",
+    name: "Role name",
+    summary: "One-line summary",
+    purpose: "Purpose",
+    purposePlaceholder: "Why does this role exist? What outcome does it own?",
+    responsibilities: "Responsibilities (one per line)",
+    responsibilitiesPlaceholder: "What this role is responsible for, one per line",
+    skills: "Skills",
+    skillsPlaceholder: "Skills and experience this role needs",
+    authority: "Authority",
+    authorityPlaceholder: "Decisions this role can make without approval, and limits",
+    reportsTo: "Reports to",
+    reportsToNone: "No one (top role / not set)",
+    reportsToCycle: "That choice would create a reporting cycle.",
+    directReports: "Direct reports",
+    relatedActivities: "Related activities",
+    noRelatedActivities: "This role is not assigned to any activity yet.",
+    openActivity: (name: string) => `Open activity ${name}`,
+    activityLinkDetail: (subtasks: number, flowSteps: number) =>
+      [
+        subtasks > 0 ? `${subtasks} owned subtask${subtasks === 1 ? "" : "s"}` : null,
+        flowSteps > 0 ? `${flowSteps} flow step${flowSteps === 1 ? "" : "s"}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    inputsTitle: "Inputs it consumes",
+    outputsTitle: "Outputs it produces",
+    noInputs: "No inputs recorded on its activities yet.",
+    noOutputs: "No outputs recorded on its activities yet.",
+    sourceActivity: (name: string) => `from ${name}`,
+    handoffsTitle: "Handoffs",
+    noHandoffs: "No handoffs yet. Link activities with Connects To or add handoff flow steps.",
+    handoffLine: (from: string, to: string) => `${from} → ${to}`,
+    kpisTitle: "KPIs",
+    noKpis: "No KPIs defined yet. Add them in the Products tab.",
+    linkKpi: (name: string) => `Link KPI ${name} to this role`,
+    sopsTitle: "SOPs for this role",
+    noSops: "No SOPs yet. Create one in the SOPs section below.",
+    linkSop: (title: string) => `Link SOP ${title} to this role`,
+    generatedTitle: "Generated role description",
+    generatedDescription:
+      "Built automatically from responsibilities, RACI assignments, subtasks, flow steps, handoffs, and outputs. Every line shows its source. Regenerating never touches your manual description.",
+    generatedEmpty:
+      "Nothing to generate yet: assign this role to activities or write responsibilities above.",
+    useGenerated: "Copy generated into manual description",
+    manualTitle: "Manual role description",
+    manualDescription:
+      "Your own wording. It is preserved exactly as written and is never overwritten by generation.",
+    manualPlaceholder: "Write the role description in your own words…",
+    generated: {
+      manual: (text: string) => text,
+      manualSource: "Source: responsibilities written above",
+      raci: (activity: string, level: string, outcome: string) =>
+        outcome
+          ? `${level} for ${activity} — expected outcome: ${outcome}`
+          : `${level} for ${activity}`,
+      raciSource: (activity: string) => `Source: RACI assignment on ${activity}`,
+      subtask: (title: string, activity: string, output: string) =>
+        output
+          ? `Executes “${title}” in ${activity}, producing ${output}`
+          : `Executes “${title}” in ${activity}`,
+      subtaskSource: (activity: string) => `Source: owned subtask in ${activity}`,
+      flowStep: (title: string, kind: string, activity: string) =>
+        `Responsible for the ${kind.toLowerCase()} step “${title}” in ${activity}`,
+      flowStepSource: (activity: string) => `Source: activity flow map of ${activity}`,
+      handoff: (from: string, to: string) => `Hands work from ${from} to ${to}`,
+      handoffSource: "Source: activity flow links / handoff steps",
+      output: (line: string, activity: string) => `Produces ${line} (${activity})`,
+      outputSource: (activity: string) => `Source: outputs of ${activity}`,
+    },
+  },
+  sops: {
+    title: "SOPs",
+    description:
+      "Standard operating procedures as central records. Link them from activities and roles; editing here updates every link.",
+    noSops: "No SOPs yet. Create the first one below.",
+    titleLabel: "SOP title",
+    titlePlaceholder: "e.g. How to onboard a customer",
+    purpose: "Purpose",
+    purposePlaceholder: "What this procedure guarantees",
+    steps: "Procedure steps (one per line)",
+    stepsPlaceholder: "Step 1…\nStep 2…",
+    add: "Add SOP",
+    linkedActivities: (count: number) => `${count} linked activit${count === 1 ? "y" : "ies"}`,
+    linkedRoles: (count: number) => `${count} linked role${count === 1 ? "" : "s"}`,
+    deleteTitle: "Remove this SOP?",
+    deleteDescription: (title: string) =>
+      `“${title}” will be removed and unlinked from activities and roles. You can undo right after deleting.`,
+    deleteConfirm: "Remove SOP",
   },
   backup: {
     title: "Backup & portability",

@@ -5,7 +5,7 @@
 Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10, M11, M12 delivered (Release B = M11–M12, v1.2.0)
+Status: In execution — M10, M11, M12, M13 delivered (Release C = M13, v1.3.0)
 
 ---
 
@@ -177,7 +177,7 @@ Startup Profile (name/logo/industry/business model/stage/founding date/descripti
 
 Create/open/edit/delete (with confirmation) /switch startups, current startup clear, no data mixing, per-startup backup/restore. Internal secure storage for business/financial/legal/contract/product/SOP/report files; encryption, master password/key management, keys not stored unprotected beside data, protected backups, device-transfer recovery, password-loss consequences, threat model review. Acceptance: multi-startup isolation, file store/retrieve, testable encryption, safe backup/restore, migration from current workspace.
 
-### M13 — Activity & Role Documentation
+### M13 — Activity & Role Documentation — DELIVERED (schema v7; sectioned activity editor with fixed bottom bar, central Roles tab + generated description with sources, activity flow steps, minimal SOP records; docs/ACTIVITY_MODEL.md, docs/ROLE_MODEL.md)
 
 Activity editor: description/objective/trigger/inputs/outputs/expected outcome/steps/metrics/related products/customer outcomes/roles/SOPs/tasks/flow map/dependencies/improvement actions; editor UX (sections, navigation, fixed bottom bar reaching available width, no overlap, save/cancel reachable all sizes). Central Role Documentation (name/purpose/responsibilities/skills/authority/reporting/related activities/inputs & outputs/handoffs/KPIs/SOPs); automatic role description generated from activities/responsibilities/flow maps/RACI/handoffs/outputs with source shown and manual edit. Activity Flow Map (start/end/actions/decisions/handoffs/inputs-outputs/responsible roles/dependencies) linked to activity/roles.
 

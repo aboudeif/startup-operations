@@ -5,7 +5,7 @@ linked to roles, find bottlenecks, see the operations flow map, and run
 5S management — with all data saved on your device.
 
 **Live app:** https://startup.opensaashub.com/ (branded **Startup
-Planner**) · **Version:** 1.2.0 · **User guide:**
+Planner**) · **Version:** 1.3.0 · **User guide:**
 [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
 ![Startup Operations — planner board with operating lanes](docs/images/planner-desktop.png)
@@ -45,6 +45,15 @@ chain planner with operational discipline tools in one local-first app:
   default), a Healthy / At Risk / Critical status, and Lean waste tags
   (the seven wastes: Transport, Inventory, Motion, Waiting,
   Overproduction, Overprocessing, Defects).
+- **Activity & role documentation** — sectioned activity editor
+  (objective, inputs/outputs, execution, metrics, RACI, related
+  products/outcomes, SOPs, an in-activity flow map, dependencies,
+  linked 5S work) with a fixed save bar; a central Roles tab
+  (purpose, responsibilities, skills, authority, reporting, KPIs,
+  SOPs) with a generated role description showing its sources and a
+  preserved manual description; bidirectional activity <-> role
+  navigation. See [docs/ACTIVITY_MODEL.md](docs/ACTIVITY_MODEL.md) and
+  [docs/ROLE_MODEL.md](docs/ROLE_MODEL.md).
 - **Activity analysis linked to roles** — every activity gets a RACI
   assignment (Accountable, Responsible, Consulted, Informed) with
   warnings when ownership is missing or ambiguous, and documented

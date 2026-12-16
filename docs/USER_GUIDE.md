@@ -170,6 +170,28 @@ and risk status as text (Healthy / At Risk / Critical).
 - On phones, lanes stack vertically and header actions (Export, Import,
   Reset, Meet Us) live under the **Actions** button.
 
+## Roles & SOPs
+
+The **Roles** tab is the central documentation for each role: purpose,
+responsibilities, skills, authority, who it reports to, linked KPIs
+and SOPs. Related activities, inputs/outputs, and handoffs are derived
+from your workspace — click an activity to open it. The **generated
+role description** is built from responsibilities, RACI assignments,
+subtasks, flow steps, handoffs, and outputs, with the source shown for
+every line; your **manual description** is kept exactly as written and
+is only replaced if you copy the generated text into it. SOP records
+(title/purpose/steps) are managed at the bottom of the Roles tab and
+linked from activities and roles.
+
+In the activity editor, use the section buttons at the top to jump
+between Overview, Inputs & outputs, Execution, Metrics & risk, Roles,
+Products & outcomes, SOPs, Flow map, and Dependencies & links. The
+**Flow map** section maps the steps inside the activity (start,
+actions, decisions, handoffs, end); the whole-operations Flow Map
+stays on Reports. Opening a role's documentation from the editor keeps
+your unsaved edits — go back through the role's related activities.
+Save/Cancel stay fixed at the bottom of the editor at every size.
+
 ## Reports
 
 Reports is read-only analysis computed from your planner and 5S data:

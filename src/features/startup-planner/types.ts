@@ -1,12 +1,20 @@
 import type {
   CurrencyCode,
+  FlowStepKind,
   IndustryId,
   MeasurementPeriod,
   ProductKind,
   StartupStage,
 } from "../../config/app-config";
 
-export type { CurrencyCode, IndustryId, MeasurementPeriod, ProductKind, StartupStage };
+export type {
+  CurrencyCode,
+  FlowStepKind,
+  IndustryId,
+  MeasurementPeriod,
+  ProductKind,
+  StartupStage,
+};
 
 export type WasteKey =
   | "transport"
@@ -57,12 +65,32 @@ export interface ActivityMetrics {
   measurementPeriod: MeasurementPeriod;
 }
 
+/**
+ * One node of an activity's own flow map (M13): start/end markers,
+ * actions, decisions, and handoffs, in execution order. Inputs/outputs
+ * are per-step (the activity-level fields summarize the whole), the
+ * responsible role is a central Role reference, and dependencies point
+ * at other activities this step waits on or hands to.
+ */
+export interface ActivityFlowStep {
+  id: string;
+  kind: FlowStepKind;
+  title: string;
+  description: string;
+  roleId: string | null;
+  inputs: string;
+  outputs: string;
+  dependencyActivityIds: string[];
+}
+
 export interface Activity {
   id: string;
   name: string;
   typeId: string;
   /** Purpose / description: why this activity exists. */
   description: string;
+  /** Objective (M13): the measurable aim this activity serves. */
+  objective: string;
   /** What starts the activity (event, schedule, request, threshold). */
   trigger: string;
   /** Inputs the activity consumes (free text, one per line). */
@@ -88,6 +116,12 @@ export interface Activity {
    */
   customerOutcomeIds: string[];
   productPillarIds: string[];
+  /** Related products/services directly (M13), beyond outcome links. */
+  productIds: string[];
+  /** SOP records documenting this activity (M13). */
+  sopIds: string[];
+  /** This activity's own flow map, in order (M13). */
+  flowSteps: ActivityFlowStep[];
 }
 
 export interface ChainType {
@@ -96,10 +130,44 @@ export interface ChainType {
   color: string;
 }
 
+/**
+ * A central role definition (M13, docs/ROLE_MODEL.md): defined once,
+ * referenced by every activity (RACI), subtask, and flow step.
+ * `summary` is the legacy one-liner (pre-v7); `purpose` is the fuller
+ * statement and falls back to `summary` when empty. Related
+ * activities, inputs/outputs, and handoffs are derived from the
+ * activities — never copied here — so they cannot drift.
+ * `manualDescription` is the user's own role description; the
+ * generated description is computed on demand and never overwrites it.
+ */
 export interface Role {
   id: string;
   name: string;
   summary: string;
+  purpose: string;
+  /** Manual responsibilities, one per line. */
+  responsibilities: string;
+  skills: string;
+  authority: string;
+  /** Role this role reports to, or null (top / not set). */
+  reportsToRoleId: string | null;
+  kpiIds: string[];
+  sopIds: string[];
+  manualDescription: string;
+}
+
+/**
+ * A standard operating procedure record (M13, minimal): the written
+ * procedure itself. Activities and roles link to it by ID; the full
+ * SOP & Knowledge module is a later milestone, so this record stays
+ * deliberately small (title/purpose/steps) without fake workflow.
+ */
+export interface Sop {
+  id: string;
+  title: string;
+  purpose: string;
+  /** Procedure steps, one per line. */
+  steps: string;
 }
 
 /** User-defined bottleneck thresholds (docs/BOTTLENECK_RULES.md). */
@@ -219,4 +287,6 @@ export interface AppState {
   customerOutcomes: CustomerOutcome[];
   productPillars: ProductPillar[];
   kpis: Kpi[];
+  /** SOP records (M13, schema v7). */
+  sops: Sop[];
 }

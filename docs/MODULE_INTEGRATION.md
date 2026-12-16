@@ -17,6 +17,10 @@ Relations are stored once; every other view derives from them.
 | Activity         | Customer outcomes / pillars | `activity.customerOutcomeIds[]`, `productPillarIds[]` | Activity editor, Products coverage                   |
 | KPI              | Product (optional)          | `kpi.productId`                                       | Products tab                                         |
 | Startup profile  | Industry template           | `profile.industry`                                    | Startup tab, header identity                         |
+| Activity         | Products / SOPs (M13)       | `activity.productIds[]`, `sopIds[]`                   | Editor Products & SOPs sections                      |
+| Activity         | Flow steps (M13)            | `activity.flowSteps[]` (role + dependency links)      | Editor Flow map section, role handoffs               |
+| Role             | KPIs / SOPs / reports-to    | `role.kpiIds[]`, `sopIds[]`, `reportsToRoleId`        | Roles tab (central documentation)                    |
+| Role             | Activities/IO/handoffs      | derived (RACI, subtasks, flow steps, flow links)      | Roles tab; generated description with sources        |
 
 Deletion cascades are centralized (`deletions.ts`, `value-model.ts`)
 and confirmed with impact warnings: deleting a parent cleans or

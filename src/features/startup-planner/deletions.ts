@@ -27,6 +27,8 @@ export interface DeletionImpact {
   fiveSTasksUnlinked: number;
   /** 5S tasks whose owner role was cleared to unassigned. */
   fiveSOwnersCleared: number;
+  /** Activity/role links to a deleted SOP that were removed (M13). */
+  sopLinksRemoved: number;
 }
 
 export interface DeletionResult {
@@ -43,6 +45,7 @@ const emptyImpact = (): DeletionImpact => ({
   subtaskOwnersCleared: 0,
   fiveSTasksUnlinked: 0,
   fiveSOwnersCleared: 0,
+  sopLinksRemoved: 0,
 });
 
 function mapFiveSTasks(
@@ -99,7 +102,16 @@ function removeActivities(workspace: Workspace, removedIds: Set<string>): Deleti
     .map((activity) => {
       const flow = activity.flow.filter((targetId) => !removedIds.has(targetId));
       impact.flowLinksRemoved += activity.flow.length - flow.length;
-      return flow.length === activity.flow.length ? activity : { ...activity, flow };
+      const flowSteps = activity.flowSteps.map((step) => {
+        const dependencyActivityIds = step.dependencyActivityIds.filter(
+          (targetId) => !removedIds.has(targetId),
+        );
+        impact.flowLinksRemoved += step.dependencyActivityIds.length - dependencyActivityIds.length;
+        return dependencyActivityIds.length === step.dependencyActivityIds.length
+          ? step
+          : { ...step, dependencyActivityIds };
+      });
+      return { ...activity, flow, flowSteps };
     });
 
   return {
@@ -158,7 +170,10 @@ export function deleteRole(workspace: Workspace, roleId: string): DeletionResult
       impact.subtaskOwnersCleared += 1;
       return { ...subtask, ownerRoleId: null };
     });
-    return { ...activity, roles, subtasks };
+    const flowSteps = activity.flowSteps.map((step) =>
+      step.roleId === roleId ? { ...step, roleId: null } : step,
+    );
+    return { ...activity, roles, subtasks, flowSteps };
   });
 
   const fiveS = mapFiveSTasks(workspace.fiveS, (task) => {
@@ -171,7 +186,11 @@ export function deleteRole(workspace: Workspace, roleId: string): DeletionResult
     workspace: {
       planner: {
         ...workspace.planner,
-        roles: workspace.planner.roles.filter((role) => role.id !== roleId),
+        roles: workspace.planner.roles
+          .filter((role) => role.id !== roleId)
+          .map((role) =>
+            role.reportsToRoleId === roleId ? { ...role, reportsToRoleId: null } : role,
+          ),
         activities,
       },
       fiveS,
@@ -221,4 +240,39 @@ export function unlinkFiveSForRemovedSubtasks(
   const impact = emptyImpact();
   const next = unlinkFiveSSources(fiveS, new Set(), removedSubtaskIds, impact);
   return { fiveS: next, unlinked: impact.fiveSTasksUnlinked };
+}
+
+/**
+ * Delete an SOP record (M13): activities and roles keep existing and
+ * simply lose the link — the procedure text is the only thing removed,
+ * and the impact count says how many links pointed at it.
+ */
+export function deleteSop(workspace: Workspace, sopId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.sops.some((sop) => sop.id === sopId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  const activities = workspace.planner.activities.map((activity) => {
+    const sopIds = activity.sopIds.filter((id) => id !== sopId);
+    impact.sopLinksRemoved += activity.sopIds.length - sopIds.length;
+    return sopIds.length === activity.sopIds.length ? activity : { ...activity, sopIds };
+  });
+  const roles = workspace.planner.roles.map((role) => {
+    const sopIds = role.sopIds.filter((id) => id !== sopId);
+    impact.sopLinksRemoved += role.sopIds.length - sopIds.length;
+    return sopIds.length === role.sopIds.length ? role : { ...role, sopIds };
+  });
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        sops: workspace.planner.sops.filter((sop) => sop.id !== sopId),
+        activities,
+        roles,
+      },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
 }

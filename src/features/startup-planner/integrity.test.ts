@@ -105,6 +105,7 @@ describe("repairWorkspace", () => {
           name: "Orphan",
           typeId: "",
           description: "",
+          objective: "",
           trigger: "",
           inputs: "",
           outputs: "",
@@ -125,6 +126,9 @@ describe("repairWorkspace", () => {
           subtasks: [],
           customerOutcomeIds: [],
           productPillarIds: [],
+          productIds: [],
+          sopIds: [],
+          flowSteps: [],
         },
       ],
     };

@@ -13,6 +13,7 @@ export function createActivity(
 ): Activity {
   return {
     description: "",
+    objective: "",
     trigger: "",
     inputs: "",
     outputs: "",
@@ -26,6 +27,9 @@ export function createActivity(
     subtasks: [],
     customerOutcomeIds: [],
     productPillarIds: [],
+    productIds: [],
+    sopIds: [],
+    flowSteps: [],
     ...partial,
   };
 }

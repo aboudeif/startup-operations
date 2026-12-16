@@ -1,5 +1,6 @@
 import {
   CURRENCIES,
+  FLOW_STEP_KINDS,
   DEFAULT_CURRENCY,
   DEFAULT_LANE_COLOR,
   INDUSTRIES,
@@ -9,6 +10,7 @@ import {
   STARTUP_STAGES,
   STORAGE_KEYS,
   type CurrencyCode,
+  type FlowStepKind,
   type IndustryId,
   type ProductKind,
   type StartupStage,
@@ -32,12 +34,15 @@ import { repairWorkspace } from "./integrity";
 import { sanitizeMetrics, sanitizeName } from "./validation";
 import type {
   Activity,
+  ActivityFlowStep,
   AppState,
   CustomerOutcome,
   CustomerSegment,
   Kpi,
   Product,
   ProductPillar,
+  Role,
+  Sop,
   StartupProfile,
   WorkspaceSettings,
   ResponsibilityLevel,
@@ -128,6 +133,58 @@ function sanitizeIdList(value: unknown): string[] {
     : [];
 }
 
+function sanitizeNullableId(value: unknown): string | null {
+  return typeof value === "string" && value ? value : null;
+}
+
+/** Central role documentation (M13); pre-v7 roles keep name/summary. */
+function sanitizeRoles(value: unknown, fallback: Role[]): Role[] {
+  if (!Array.isArray(value)) return fallback;
+  return value.filter(isRecord).map((role) => ({
+    id: typeof role.id === "string" && role.id ? role.id : uid(),
+    name: sanitizeName(role.name, "New Role"),
+    summary: typeof role.summary === "string" ? role.summary.trim() : "",
+    purpose: sanitizeText(role.purpose),
+    responsibilities: sanitizeText(role.responsibilities),
+    skills: sanitizeText(role.skills),
+    authority: sanitizeText(role.authority),
+    reportsToRoleId: sanitizeNullableId(role.reportsToRoleId),
+    kpiIds: sanitizeIdList(role.kpiIds),
+    sopIds: sanitizeIdList(role.sopIds),
+    manualDescription: sanitizeText(role.manualDescription),
+  }));
+}
+
+/** SOP records (M13); pre-v7 data migrates to none. */
+function sanitizeSops(value: unknown): Sop[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((sop) => ({
+    id: typeof sop.id === "string" && sop.id ? sop.id : uid(),
+    title: sanitizeName(sop.title, "Untitled SOP"),
+    purpose: sanitizeText(sop.purpose),
+    steps: sanitizeText(sop.steps),
+  }));
+}
+
+/** One activity's flow-map steps (M13); unknown kinds become actions. */
+function sanitizeFlowSteps(value: unknown, activityId: string): ActivityFlowStep[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((step) => ({
+    id: typeof step.id === "string" && step.id ? step.id : uid(),
+    kind: FLOW_STEP_KINDS.includes(step.kind as FlowStepKind)
+      ? (step.kind as FlowStepKind)
+      : "action",
+    title: sanitizeText(step.title),
+    description: sanitizeText(step.description),
+    roleId: sanitizeNullableId(step.roleId),
+    inputs: sanitizeText(step.inputs),
+    outputs: sanitizeText(step.outputs),
+    dependencyActivityIds: sanitizeIdList(step.dependencyActivityIds).filter(
+      (id) => id !== activityId,
+    ),
+  }));
+}
+
 function sanitizeProducts(value: unknown): Product[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isRecord).map((product) => ({
@@ -201,13 +258,7 @@ export function sanitizeState(data: unknown): AppState {
       }))
     : DEFAULT_STATE.types;
 
-  const roles = Array.isArray(raw.roles)
-    ? raw.roles.filter(isRecord).map((role) => ({
-        id: typeof role.id === "string" && role.id ? role.id : uid(),
-        name: sanitizeName(role.name, "New Role"),
-        summary: typeof role.summary === "string" ? role.summary.trim() : "",
-      }))
-    : DEFAULT_STATE.roles;
+  const roles = sanitizeRoles(raw.roles, DEFAULT_STATE.roles);
 
   const pillars = Array.isArray(raw.pillars)
     ? raw.pillars.filter(
@@ -229,6 +280,7 @@ export function sanitizeState(data: unknown): AppState {
               ? activity.typeId
               : (types[0]?.id ?? ""),
           description: sanitizeText(activity.description),
+          objective: sanitizeText(activity.objective),
           // Schema v3 documentation fields; pre-v3 data migrates to "".
           trigger: sanitizeText(activity.trigger),
           inputs: sanitizeText(activity.inputs),
@@ -286,6 +338,10 @@ export function sanitizeState(data: unknown): AppState {
           // Schema v6 value-model links; pre-v6 data migrates to [].
           customerOutcomeIds: sanitizeIdList(activity.customerOutcomeIds),
           productPillarIds: sanitizeIdList(activity.productPillarIds),
+          // Schema v7 documentation links + flow map; pre-v7 -> empty.
+          productIds: sanitizeIdList(activity.productIds),
+          sopIds: sanitizeIdList(activity.sopIds),
+          flowSteps: sanitizeFlowSteps(activity.flowSteps, id),
         } satisfies Activity;
       })
     : [];
@@ -302,6 +358,7 @@ export function sanitizeState(data: unknown): AppState {
     customerOutcomes: sanitizeOutcomes(raw.customerOutcomes),
     productPillars: sanitizeProductPillars(raw.productPillars),
     kpis: sanitizeKpis(raw.kpis),
+    sops: sanitizeSops(raw.sops),
   };
 }
 

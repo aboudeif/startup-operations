@@ -265,3 +265,16 @@ ciphertext; file metadata exists in plaintext only while unlocked
 (`docs/SECURITY_MODEL.md`). Deleting a startup deletes its documents,
 backups, and vault after explicit confirmation; deleting the last
 startup creates a fresh empty one.
+
+## Activity & role documentation (M13, schema v7)
+
+Activities gain `objective`, `productIds[]`, `sopIds[]`, and
+`flowSteps[]` (start/action/decision/handoff/end nodes with
+responsible role, inputs/outputs, dependency activities). Roles gain
+central documentation fields (purpose, responsibilities, skills,
+authority, `reportsToRoleId`, `kpiIds[]`, `sopIds[]`,
+`manualDescription`); related activities/inputs/outputs/handoffs and
+the generated description are derived in `documentation.ts`, never
+stored. `AppState.sops[]` holds minimal SOP records linked from
+activities and roles. See `docs/ACTIVITY_MODEL.md` and
+`docs/ROLE_MODEL.md`.
