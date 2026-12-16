@@ -20,6 +20,10 @@ import type { Activity, AppState } from "./types";
  *   owner cleared to null (unassigned).
  * - Flow links that are self-referencing, duplicated, or point at a
  *   missing activity: dropped.
+ * - Value-model references (M11): duplicate IDs re-IDed; an outcome
+ *   whose product is gone (or a pillar whose outcome is gone) is
+ *   dropped with its children and activity links cleaned; segment /
+ *   KPI product references to missing entities clear to null / drop.
  * - 5S source references to missing activities/subtasks: unlinked
  *   (task kept). A source subtask without a source activity is
  *   re-linked to the subtask's activity when it exists.
@@ -43,7 +47,20 @@ export type IntegrityIssueCode =
   | "five-s-missing-owner"
   | "five-s-missing-source-activity"
   | "five-s-missing-source-subtask"
-  | "five-s-source-subtask-mismatch";
+  | "five-s-source-subtask-mismatch"
+  | "duplicate-product-id"
+  | "duplicate-segment-id"
+  | "duplicate-outcome-id"
+  | "duplicate-product-pillar-id"
+  | "duplicate-kpi-id"
+  | "duplicate-objective-id"
+  | "outcome-missing-product"
+  | "outcome-missing-segment"
+  | "pillar-missing-outcome"
+  | "product-missing-segment"
+  | "kpi-missing-product"
+  | "activity-missing-outcome"
+  | "activity-missing-product-pillar";
 
 export interface IntegrityIssue {
   code: IntegrityIssueCode;
@@ -132,6 +149,61 @@ export function validateWorkspace(planner: AppState, fiveS?: FiveSState): Integr
     }
   }
 
+  // Value model (M11).
+  for (const id of duplicateIds(planner.products.map((product) => product.id))) {
+    push("duplicate-product-id", id);
+  }
+  for (const id of duplicateIds(planner.customerSegments.map((segment) => segment.id))) {
+    push("duplicate-segment-id", id);
+  }
+  for (const id of duplicateIds(planner.customerOutcomes.map((outcome) => outcome.id))) {
+    push("duplicate-outcome-id", id);
+  }
+  for (const id of duplicateIds(planner.productPillars.map((pillar) => pillar.id))) {
+    push("duplicate-product-pillar-id", id);
+  }
+  for (const id of duplicateIds(planner.kpis.map((kpi) => kpi.id))) push("duplicate-kpi-id", id);
+  for (const id of duplicateIds(planner.profile.objectives.map((objective) => objective.id))) {
+    push("duplicate-objective-id", id);
+  }
+  const productIds = new Set(planner.products.map((product) => product.id));
+  const segmentIds = new Set(planner.customerSegments.map((segment) => segment.id));
+  const outcomeIds = new Set(planner.customerOutcomes.map((outcome) => outcome.id));
+  const pillarIds = new Set(planner.productPillars.map((pillar) => pillar.id));
+  for (const product of planner.products) {
+    for (const segmentId of product.segmentIds) {
+      if (!segmentIds.has(segmentId)) push("product-missing-segment", product.id, segmentId);
+    }
+  }
+  for (const outcome of planner.customerOutcomes) {
+    if (!productIds.has(outcome.productId)) {
+      push("outcome-missing-product", outcome.id, outcome.productId);
+    }
+    if (outcome.segmentId && !segmentIds.has(outcome.segmentId)) {
+      push("outcome-missing-segment", outcome.id, outcome.segmentId);
+    }
+  }
+  for (const pillar of planner.productPillars) {
+    if (!outcomeIds.has(pillar.outcomeId)) {
+      push("pillar-missing-outcome", pillar.id, pillar.outcomeId);
+    }
+  }
+  for (const kpi of planner.kpis) {
+    if (kpi.productId && !productIds.has(kpi.productId)) {
+      push("kpi-missing-product", kpi.id, kpi.productId);
+    }
+  }
+  for (const activity of planner.activities) {
+    for (const outcomeId of activity.customerOutcomeIds) {
+      if (!outcomeIds.has(outcomeId)) push("activity-missing-outcome", activity.id, outcomeId);
+    }
+    for (const pillarId of activity.productPillarIds) {
+      if (!pillarIds.has(pillarId)) {
+        push("activity-missing-product-pillar", activity.id, pillarId);
+      }
+    }
+  }
+
   if (fiveS) {
     const tasks = FIVE_S_SECTION_KEYS.flatMap((key) => fiveS[key]);
     for (const id of duplicateIds(tasks.map((task) => task.id))) {
@@ -205,6 +277,36 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
   const laneIds = new Set(repairedTypes.map((type) => type.id));
   const fallbackLaneId = repairedTypes[0]?.id ?? "";
 
+  // Value model repair (M11): dedupe IDs, drop orphans with children.
+  const products = dedupeIds(planner.products);
+  const productIdSet = new Set(products.map((product) => product.id));
+  const customerSegments = dedupeIds(planner.customerSegments);
+  const segmentIdSet = new Set(customerSegments.map((segment) => segment.id));
+  const repairedProducts = products.map((product) => ({
+    ...product,
+    segmentIds: [...new Set(product.segmentIds)].filter((id) => segmentIdSet.has(id)),
+  }));
+  const customerOutcomes = dedupeIds(planner.customerOutcomes)
+    .filter((outcome) => productIdSet.has(outcome.productId))
+    .map((outcome) => ({
+      ...outcome,
+      segmentId:
+        outcome.segmentId && segmentIdSet.has(outcome.segmentId) ? outcome.segmentId : null,
+    }));
+  const outcomeIdSet = new Set(customerOutcomes.map((outcome) => outcome.id));
+  const productPillars = dedupeIds(planner.productPillars).filter((pillar) =>
+    outcomeIdSet.has(pillar.outcomeId),
+  );
+  const pillarIdSet = new Set(productPillars.map((pillar) => pillar.id));
+  const kpis = dedupeIds(planner.kpis).map((kpi) => ({
+    ...kpi,
+    productId: kpi.productId && productIdSet.has(kpi.productId) ? kpi.productId : null,
+  }));
+  const profile = {
+    ...planner.profile,
+    objectives: dedupeIds(planner.profile.objectives),
+  };
+
   const seenSubtaskIds = new Set<string>();
   const activities: Activity[] = dedupedActivities.map((activity) => {
     const assignedRoles = new Set<string>();
@@ -236,6 +338,10 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
       roles: assignments,
       flow,
       subtasks,
+      customerOutcomeIds: [...new Set(activity.customerOutcomeIds)].filter((id) =>
+        outcomeIdSet.has(id),
+      ),
+      productPillarIds: [...new Set(activity.productPillarIds)].filter((id) => pillarIdSet.has(id)),
     };
   });
 
@@ -245,6 +351,12 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     pillars: [...new Set(planner.pillars)],
     activities,
     settings: planner.settings,
+    profile,
+    products: repairedProducts,
+    customerSegments,
+    customerOutcomes,
+    productPillars,
+    kpis,
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };

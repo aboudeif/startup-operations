@@ -86,6 +86,14 @@ export function ActivityModal({
         : [...current.wastes, waste],
     }));
 
+  const toggleValueLink = (field: "customerOutcomeIds" | "productPillarIds", id: string) =>
+    setA((current) => ({
+      ...current,
+      [field]: current[field].includes(id)
+        ? current[field].filter((item) => item !== id)
+        : [...current[field], id],
+    }));
+
   const toggleFlow = (id: string) =>
     setA((current) => ({
       ...current,
@@ -681,6 +689,78 @@ export function ActivityModal({
                 );
               })}
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="flex items-center gap-1.5 text-xs">
+              <BriefcaseBusiness aria-hidden="true" className="h-3.5 w-3.5" />{" "}
+              {STRINGS.activityValueLinks.title}
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              {STRINGS.activityValueLinks.description}
+            </p>
+            {state.customerOutcomes.length === 0 && state.productPillars.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {STRINGS.activityValueLinks.noneDefined}
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <fieldset className="space-y-1.5">
+                  <legend className="text-xs font-medium">
+                    {STRINGS.activityValueLinks.outcomes}
+                  </legend>
+                  {state.customerOutcomes.map((outcome) => {
+                    const product = state.products.find((item) => item.id === outcome.productId);
+                    const label = STRINGS.activityValueLinks.outcomeOption(
+                      product?.name ?? "",
+                      outcome.title,
+                    );
+                    return (
+                      <label
+                        key={outcome.id}
+                        className="flex min-h-9 cursor-pointer items-center gap-2 text-xs"
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 shrink-0 accent-primary"
+                          checked={a.customerOutcomeIds.includes(outcome.id)}
+                          onChange={() => toggleValueLink("customerOutcomeIds", outcome.id)}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+                <fieldset className="space-y-1.5">
+                  <legend className="text-xs font-medium">
+                    {STRINGS.activityValueLinks.pillars}
+                  </legend>
+                  {state.productPillars.map((pillar) => {
+                    const outcome = state.customerOutcomes.find(
+                      (item) => item.id === pillar.outcomeId,
+                    );
+                    const label = STRINGS.activityValueLinks.pillarOption(
+                      outcome?.title ?? "",
+                      pillar.name,
+                    );
+                    return (
+                      <label
+                        key={pillar.id}
+                        className="flex min-h-9 cursor-pointer items-center gap-2 text-xs"
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 shrink-0 accent-primary"
+                          checked={a.productPillarIds.includes(pillar.id)}
+                          onChange={() => toggleValueLink("productPillarIds", pillar.id)}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">

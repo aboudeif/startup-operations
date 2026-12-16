@@ -16,6 +16,16 @@ Startup Operations helps a solo founder design how the business runs,
 assign who owns what, and hand it off clearly. It combines a value
 chain planner with operational discipline tools in one local-first app:
 
+- **Startup profile & industry templates** — name, logo, industry,
+  business model, stage, founding date, vision/mission, value
+  proposition, and objectives; nine industry templates (SaaS,
+  E-commerce, Marketplace, Software Agency, Manufacturing,
+  Professional Services, Education, Media & Content, Other) suggest
+  processes, roles, activities, and KPIs you add selectively —
+  templates never overwrite your work.
+- **Products & value model** — products/services with value
+  propositions, customer segments, customer outcomes, and product
+  pillars, linked to the activities that serve them, plus KPIs.
 - **Planner (value chain board)** — organize activities into operating
   lanes (Inbound Logistics, Operations, Outbound Logistics, Marketing &
   Sales, and Service by default; fully editable in Setup). Each activity
@@ -110,9 +120,15 @@ Download a backup first anyway — it takes one click.
 
 - [User guide](docs/USER_GUIDE.md) — how to use every tab and feature.
 - [Backup, restore, and portability](docs/BACKUP_RESTORE.md)
+- [Product vision](docs/PRODUCT_VISION.md) ·
+  [Product requirements](docs/PRODUCT_REQUIREMENTS.md) ·
+  [Master roadmap](docs/MASTER_ROADMAP.md)
 - [Domain model](docs/DOMAIN_MODEL.md) ·
-  [Storage schema, migration, and recovery](docs/STORAGE_SCHEMA.md) ·
-  [Data flow](docs/DATA_FLOW.md)
+  [Architecture](docs/ARCHITECTURE.md) ·
+  [Module integration](docs/MODULE_INTEGRATION.md)
+- [Storage schema, migration, and recovery](docs/STORAGE_SCHEMA.md) ·
+  [Data flow](docs/DATA_FLOW.md) ·
+  [Migration strategy](docs/MIGRATION_STRATEGY.md)
 - [Bottleneck rules](docs/BOTTLENECK_RULES.md) ·
   [Handoff readiness formula](docs/HANDOFF_READINESS.md) ·
   [Flow map](docs/FLOW_MAP.md) · [5S management](docs/FIVE_S.md)

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   BarChart3,
+  Building2,
   CheckCircle2,
   Command,
   Download,
@@ -11,6 +12,7 @@ import {
   Menu,
   MessageCircleCheck,
   Moon,
+  Package,
   Plane,
   RotateCcw,
   Settings2,
@@ -80,6 +82,12 @@ const ReportsTab = lazy(() =>
 );
 const SetupTab = lazy(() =>
   import("./components/setup-tab").then((module) => ({ default: module.SetupTab })),
+);
+const ProfileTab = lazy(() =>
+  import("./components/profile-tab").then((module) => ({ default: module.ProfileTab })),
+);
+const ProductsTab = lazy(() =>
+  import("./components/products-tab").then((module) => ({ default: module.ProductsTab })),
 );
 
 const meetUsProfile = {
@@ -846,17 +854,31 @@ export function StartupPlannerPage() {
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1680px] flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-3 sm:items-center">
-            <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
-              style={{ background: "#605d87ef" }}
-            >
-              <div className="h-6 w-6 bg-[white]/35 rounded-full">
-                <Plane className="h-4 w-4 border border-border/80 rounded-full p-0 shadow-[var(--shadow-soft)]" />
+            {state.profile.logoDataUrl ? (
+              <img
+                src={state.profile.logoDataUrl}
+                alt={state.profile.name || APP_CONFIG.name}
+                className="h-10 w-10 shrink-0 rounded-full border border-border object-contain"
+              />
+            ) : (
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
+                style={{ background: "#605d87ef" }}
+              >
+                <div className="h-6 w-6 bg-[white]/35 rounded-full">
+                  <Plane className="h-4 w-4 border border-border/80 rounded-full p-0 shadow-[var(--shadow-soft)]" />
+                </div>
               </div>
-            </div>
+            )}
             <div className="min-w-0 flex-1">
-              <h1 className="text-sm font-semibold">{APP_CONFIG.name}</h1>
-              <p className="text-[11px] text-muted-foreground">{APP_CONFIG.tagline}</p>
+              <h1 className="truncate text-sm font-semibold">
+                {state.profile.name || APP_CONFIG.name}
+              </h1>
+              <p className="text-[11px] text-muted-foreground">
+                {state.profile.name
+                  ? `${APP_CONFIG.productName} · ${APP_CONFIG.tagline}`
+                  : APP_CONFIG.tagline}
+              </p>
               <div className="mt-2 hidden flex-wrap items-center gap-2 md:flex">
                 {visibleHeaderPillars.map((pillar) => (
                   <Badge
@@ -1143,8 +1165,20 @@ export function StartupPlannerPage() {
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList
               aria-label={STRINGS.common.primaryNavigation}
-              className="grid h-auto w-full max-w-2xl grid-cols-4 gap-1 rounded-3xl"
+              className="grid h-auto w-full max-w-4xl grid-cols-3 gap-1 rounded-3xl sm:grid-cols-6"
             >
+              <TabsTrigger
+                value="profile"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <Building2 aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.profile}
+              </TabsTrigger>
+              <TabsTrigger
+                value="products"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <Package aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.products}
+              </TabsTrigger>
               <TabsTrigger
                 value="chain"
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
@@ -1173,6 +1207,20 @@ export function StartupPlannerPage() {
               </TabsTrigger>
             </TabsList>
 
+            <TabsContent value="profile" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.profile} />}>
+                <ProfileTab state={state} update={update} />
+              </Suspense>
+            </TabsContent>
+            <TabsContent value="products" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.products} />}>
+                <ProductsTab
+                  state={state}
+                  update={update}
+                  commitState={(next, message) => commitPlanner(next, message)}
+                />
+              </Suspense>
+            </TabsContent>
             <TabsContent value="chain" className="mt-0">
               <ChainTab
                 state={state}

@@ -27,18 +27,50 @@ app — both are the same app.
 
 A new workspace starts with five operating lanes (Inbound Logistics,
 Operations, Outbound Logistics, Marketing & Sales, Service) and a few
-starter roles, and no activities. The four tabs are **Planner**,
-**Reports**, **5S Management** (shown as "5S" on phones), and **Setup**.
+starter roles, and no activities. The tabs are **Startup**,
+**Products**, **Planner**, **Reports**, **5S Management** (shown as
+"5S" on phones), and **Setup**.
 
 A practical order:
 
-1. **Setup** — rename/add lanes to match your business, define roles,
+1. **Startup** — fill in your startup profile, or start from an
+   industry template and add only the suggestions you want.
+2. **Products** — define products/services, customer segments,
+   customer outcomes, product pillars, and KPIs.
+3. **Setup** — rename/add lanes to match your business, define roles,
    pick product pillars, set your currency.
-2. **Planner** — add activities to lanes; open each activity to document
-   it, assign RACI roles, add subtasks, and link "Connects To".
-3. **Reports** — check bottlenecks, handoff readiness, and the flow map.
-4. **5S Management** — run workplace-improvement tasks through Sort →
+4. **Planner** — add activities to lanes; open each activity to document
+   it, assign RACI roles, add subtasks, link "Connects To", and link
+   the customer outcomes/pillars it serves.
+5. **Reports** — check bottlenecks, handoff readiness, and the flow map.
+6. **5S Management** — run workplace-improvement tasks through Sort →
    Sustain.
+
+## Startup profile & industry templates
+
+The **Startup** tab holds your startup's identity: name and logo
+(shown in the header), industry, business model, stage, founding
+date, description, vision, mission, value proposition, and
+objectives. Edits save with **Save profile**.
+
+**Industry Templates** suggest processes (lanes), roles, activities,
+and KPIs for nine industries. Tick exactly what to add, then apply:
+templates only add, they never overwrite or delete your work, and
+applying the same template twice adds nothing the second time.
+Everything added can be edited or deleted like anything you created.
+
+## Products & value model
+
+The **Products** tab connects what you sell to why it matters:
+Product/Service -> Value Proposition -> Customer Outcome -> Product
+Pillar -> Activities. Add customer segments, products/services with
+their value proposition and target segments, outcomes under each
+product, and pillars under each outcome. Link activities to outcomes
+and pillars in the activity editor (**Customer Value Links**); the
+Products tab then shows which activities serve each outcome/pillar
+and flags outcomes nobody serves yet. KPIs (optionally per product)
+live here too. Deleting a product/outcome/pillar asks first and
+unlinks activities instead of deleting them.
 
 ## Setup
 

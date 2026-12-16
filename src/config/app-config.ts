@@ -78,7 +78,10 @@ export const WORKSPACE_RESTORE = {
  * Storage envelope schema versions. Version 1 is the implicit legacy
  * format (raw state JSON, no envelope) written by v1.0.0 and earlier;
  * version 2 wraps data in { schemaVersion, appVersion, exportedAt, data };
- * version 3 (M2) adds activity documentation fields, subtask expected
+ * version 6 (M11) adds the startup profile, products/services,
+ * customer segments/outcomes, product pillars, KPIs, and activity ->
+ * customer-outcome / product-pillar links. Version 3 (M2) adds
+ * activity documentation fields, subtask expected
  * output, extended metrics, and workspace settings (currency). Older
  * payloads migrate losslessly through the sanitizers, which fill the new
  * fields with defaults. Version 4 (M3) adds user-defined bottleneck
@@ -90,7 +93,7 @@ export const WORKSPACE_RESTORE = {
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 5,
+  current: 6,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -326,4 +329,50 @@ export const EXTERNAL_LINKS = {
   protocols: ["https:", "http:", "mailto:", "tel:"],
   /** tauri-plugin-opener command invoked through the Tauri IPC bridge. */
   openerCommand: "plugin:opener|open_url",
+} as const;
+
+/**
+ * Startup context (M11, docs/DOMAIN_MODEL.md). Industries double as the
+ * industry-template IDs (src/features/startup-planner/industry-templates.ts);
+ * labels live in i18n-en.ts. "other" is the custom/none-of-these choice —
+ * templates suggest, they never force.
+ */
+export const INDUSTRIES = [
+  "saas",
+  "ecommerce",
+  "marketplace",
+  "software-agency",
+  "manufacturing",
+  "professional-services",
+  "education",
+  "media-content",
+  "other",
+] as const;
+export type IndustryId = (typeof INDUSTRIES)[number];
+
+/** Startup stages offered in the profile (labels in i18n-en.ts). */
+export const STARTUP_STAGES = [
+  "idea",
+  "validation",
+  "mvp",
+  "early-revenue",
+  "growth",
+  "scale",
+  "mature",
+] as const;
+export type StartupStage = (typeof STARTUP_STAGES)[number];
+
+/** A product or a service — the head of the Product & Value Model. */
+export const PRODUCT_KINDS = ["product", "service"] as const;
+export type ProductKind = (typeof PRODUCT_KINDS)[number];
+
+/**
+ * Startup logo limits. The logo is stored inline (data URL) inside the
+ * planner document so it travels with backups; the cap keeps the
+ * localStorage document small. Only raster/vector image types the
+ * browser can render in an <img> are accepted.
+ */
+export const LOGO_LIMITS = {
+  maxBytes: 256 * 1024,
+  mimeTypes: ["image/png", "image/jpeg", "image/webp", "image/svg+xml", "image/gif"],
 } as const;

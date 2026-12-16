@@ -14,12 +14,12 @@ schema versions are centralized in `src/config/app-config.ts`.
 
 ## Documents and keys
 
-| Document                | Main key                | Legacy keys             | Backup key                     |
-| ----------------------- | ----------------------- | ----------------------- | ------------------------------ |
-| Planner (`AppState`)    | `startup-planner-v2`    | `value-chain-studio-v1` | `startup-planner-v2-backup`    |
-| 5S board (`FiveSState`) | `startup-planner-5s-v1` | —                       | `startup-planner-5s-v1-backup` |
-| Theme                   | `startup-planner-theme` | —                       | — (best-effort)                |
-| Restore transaction     | `startup-planner-restore-manifest` + staging/rollback keys | — | Removed on commit/rollback (B-28) |
+| Document                | Main key                                                   | Legacy keys             | Backup key                        |
+| ----------------------- | ---------------------------------------------------------- | ----------------------- | --------------------------------- |
+| Planner (`AppState`)    | `startup-planner-v2`                                       | `value-chain-studio-v1` | `startup-planner-v2-backup`       |
+| 5S board (`FiveSState`) | `startup-planner-5s-v1`                                    | —                       | `startup-planner-5s-v1-backup`    |
+| Theme                   | `startup-planner-theme`                                    | —                       | — (best-effort)                   |
+| Restore transaction     | `startup-planner-restore-manifest` + staging/rollback keys | —                       | Removed on commit/rollback (B-28) |
 
 ## Envelope (schema version 5, current)
 
@@ -89,12 +89,12 @@ Every stored and exported document is wrapped:
 
 Each document load returns exactly one of:
 
-| State         | Meaning                                       | App behavior                                                                             |
-| ------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `none`        | No payload stored                             | Start from defaults/empty; autosave on                                                   |
-| `valid`       | Payload parsed, sanitized, integrity-repaired | Use it; toast if migrated or repaired; autosave on (writes current envelope)             |
+| State         | Meaning                                       | App behavior                                                                                                                                                   |
+| ------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `none`        | No payload stored                             | Start from defaults/empty; autosave on                                                                                                                         |
+| `valid`       | Payload parsed, sanitized, integrity-repaired | Use it; toast if migrated or repaired; autosave on (writes current envelope)                                                                                   |
 | `corrupt`     | Unparseable or wrong-shape payload            | **Autosave off for that document**; original preserved (backup slot only when empty, so a restorable backup is never overwritten — B-20); recovery panel shown |
-| `unsupported` | `schemaVersion` newer than this app           | Same as corrupt, with an update-the-app message                                          |
+| `unsupported` | `schemaVersion` newer than this app           | Same as corrupt, with an update-the-app message                                                                                                                |
 
 The first present key wins (current before legacy): a corrupt current
 payload goes to recovery instead of silently falling back to older legacy
@@ -153,10 +153,21 @@ only when both the planner and the 5S board's latest saves succeeded,
 names failed documents otherwise, and shows pending/recovery honestly
 instead of a default "Saved" (B-29).
 
+## Schema v6 (M11)
+
+The planner document gains `profile`, `products`,
+`customerSegments`, `customerOutcomes`, `productPillars`, and `kpis`,
+and activities gain `customerOutcomeIds` / `productPillarIds`.
+Pre-v6 payloads migrate through the sanitizers with empty context;
+the original is preserved in the backup slot before the upgraded
+document is saved. Logo data URLs are validated (image type + size
+cap) on sanitize. See `docs/MIGRATION_STRATEGY.md`.
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:
-duplicate lane/role/activity/subtask/5S-task IDs and pillars (first keeps
+duplicate lane/role/activity/subtask/5S-task IDs, pillars, and M11
+value-model IDs (first keeps
 the ID, later duplicates get fresh IDs — entities are never dropped);
 activities in missing lanes (moved to the first lane, or a "Recovered
 lane" is created when no lanes exist); role assignments to missing roles

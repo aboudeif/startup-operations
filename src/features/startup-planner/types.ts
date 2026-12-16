@@ -1,6 +1,12 @@
-import type { CurrencyCode, MeasurementPeriod } from "../../config/app-config";
+import type {
+  CurrencyCode,
+  IndustryId,
+  MeasurementPeriod,
+  ProductKind,
+  StartupStage,
+} from "../../config/app-config";
 
-export type { CurrencyCode, MeasurementPeriod };
+export type { CurrencyCode, IndustryId, MeasurementPeriod, ProductKind, StartupStage };
 
 export type WasteKey =
   | "transport"
@@ -75,6 +81,13 @@ export interface Activity {
   flow: string[];
   roles: ActivityRoleAssignment[];
   subtasks: Subtask[];
+  /**
+   * Product & Value Model links (M11): the customer outcomes this
+   * activity exists to produce, and the product pillars it supports.
+   * Empty for pre-v6 data and for internal activities.
+   */
+  customerOutcomeIds: string[];
+  productPillarIds: string[];
 }
 
 export interface ChainType {
@@ -106,10 +119,104 @@ export interface WorkspaceSettings {
   bottleneck: BottleneckSettings;
 }
 
+/** One strategic objective of the startup (M11; roadmap link in M18). */
+export interface StartupObjective {
+  id: string;
+  title: string;
+  description: string;
+}
+
+/**
+ * Startup Profile (M11): the business context every other module reads.
+ * All fields are optional in practice — a half-filled profile is still
+ * data — and pre-v6 workspaces migrate to the empty profile.
+ */
+export interface StartupProfile {
+  name: string;
+  /** Inline data URL (LOGO_LIMITS in app-config), or null when unset. */
+  logoDataUrl: string | null;
+  /** Industry template ID, or "" when not chosen yet. */
+  industry: IndustryId | "";
+  /** Free text, e.g. "Subscription", "Commission", "Project fees". */
+  businessModel: string;
+  stage: StartupStage | "";
+  /** ISO calendar date (YYYY-MM-DD), or "" when unset. */
+  foundingDate: string;
+  description: string;
+  vision: string;
+  mission: string;
+  /** The startup-level value proposition (per-product ones live on Product). */
+  valueProposition: string;
+  objectives: StartupObjective[];
+}
+
+/** A customer segment the startup serves (M11). */
+export interface CustomerSegment {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/**
+ * A product or service (M11). Head of the value chain:
+ * Product/Service -> Value Proposition -> Customer Outcome ->
+ * Product Pillar -> Activities (docs/DOMAIN_MODEL.md).
+ */
+export interface Product {
+  id: string;
+  name: string;
+  kind: ProductKind;
+  description: string;
+  valueProposition: string;
+  /** Target customer segments (CustomerSegment IDs). */
+  segmentIds: string[];
+}
+
+/** The result a customer gets from a product (M11). */
+export interface CustomerOutcome {
+  id: string;
+  productId: string;
+  title: string;
+  description: string;
+  /** Segment this outcome is for, or null for all of the product's. */
+  segmentId: string | null;
+}
+
+/**
+ * A product pillar (M11): a capability/theme under one customer
+ * outcome that activities support. Distinct from the legacy planning
+ * pillars (`AppState.pillars`, selected labels shown as header badges).
+ */
+export interface ProductPillar {
+  id: string;
+  outcomeId: string;
+  name: string;
+  description: string;
+}
+
+/** A key performance indicator (M11; suggested by industry templates). */
+export interface Kpi {
+  id: string;
+  name: string;
+  /** How it is measured — a KPI without a definition is a slogan. */
+  definition: string;
+  target: string;
+  unit: string;
+  /** Product it belongs to, or null for a startup-wide KPI. */
+  productId: string | null;
+}
+
 export interface AppState {
   types: ChainType[];
   roles: Role[];
   pillars: string[];
   activities: Activity[];
   settings: WorkspaceSettings;
+  /** Startup context (M11, schema v6). */
+  profile: StartupProfile;
+  products: Product[];
+  customerSegments: CustomerSegment[];
+  customerOutcomes: CustomerOutcome[];
+  productPillars: ProductPillar[];
+  kpis: Kpi[];
 }

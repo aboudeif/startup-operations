@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyFiveSState, createFiveSTask } from "./5sService";
 import sampleWorkspace from "./fixtures/sample-workspace.json";
+import { DEFAULT_STATE } from "./constants";
 import { repairWorkspace, validateWorkspace } from "./integrity";
 import { sanitizeState } from "./storage";
 import { sanitizeFiveSState } from "./5sService";
@@ -94,13 +95,10 @@ describe("repairWorkspace", () => {
 
   it("creates a recovered lane when activities exist but no lanes do", () => {
     const orphan: AppState = {
+      ...structuredClone(DEFAULT_STATE),
       types: [],
       roles: [],
       pillars: [],
-      settings: {
-        currency: "EGP",
-        bottleneck: { lowEfficiencyPercent: 50, highTimeFactor: 1.5, absoluteTimeHours: null },
-      },
       activities: [
         {
           id: "a1",
@@ -125,6 +123,8 @@ describe("repairWorkspace", () => {
           flow: [],
           roles: [],
           subtasks: [],
+          customerOutcomeIds: [],
+          productPillarIds: [],
         },
       ],
     };

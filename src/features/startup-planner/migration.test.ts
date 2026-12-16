@@ -63,9 +63,9 @@ function loadWith(plannerRaw: string, fiveSRaw: string) {
   return createStorageService(storage).load();
 }
 
-describe("schema migrations v1 -> v5 (M8)", () => {
-  it("current schema is v5", () => {
-    expect(STORAGE_SCHEMA.current).toBe(5);
+describe("schema migrations v1 -> v6 (M8, M11)", () => {
+  it("current schema is v6", () => {
+    expect(STORAGE_SCHEMA.current).toBe(6);
   });
 
   it("v1 raw planner + 5S (pre-envelope) migrate losslessly with defaults", () => {
@@ -92,6 +92,11 @@ describe("schema migrations v1 -> v5 (M8)", () => {
     // v3 currency + v4 bottleneck thresholds default in.
     expect(planner.state.settings.currency).toBe("EGP");
     expect(planner.state.settings.bottleneck.lowEfficiencyPercent).toBeGreaterThan(0);
+    // v6 startup context defaults in empty; old work is untouched.
+    expect(planner.state.profile.name).toBe("");
+    expect(planner.state.products).toEqual([]);
+    expect(activity.customerOutcomeIds).toEqual([]);
+    expect(activity.productPillarIds).toEqual([]);
     // v5 completedAt estimated from updatedAt; owner/due/priority default.
     expect(fiveS.state.sort[0]).toMatchObject({
       title: "Clear bench",
@@ -103,7 +108,7 @@ describe("schema migrations v1 -> v5 (M8)", () => {
     });
   });
 
-  it.each([2, 3, 4])("v%i envelope migrates and preserves entities", (version) => {
+  it.each([2, 3, 4, 5])("v%i envelope migrates and preserves entities", (version) => {
     const { planner, fiveS } = loadWith(
       envelope(version, legacyPlanner),
       envelope(version, legacyFiveS),
@@ -117,7 +122,7 @@ describe("schema migrations v1 -> v5 (M8)", () => {
     expect(fiveS.state.sort.map((t) => t.id)).toEqual(["task1"]);
   });
 
-  it("v5 envelope loads without migration and round-trips exactly", () => {
+  it("current envelope loads without migration and round-trips exactly", () => {
     const storage = createMemoryStorage();
     const service = createStorageService(storage);
     const first = loadWith(JSON.stringify(legacyPlanner), JSON.stringify(legacyFiveS));
