@@ -22,6 +22,8 @@ export async function goToTab(
     | "Roles"
     | "Tasks"
     | "Contacts"
+    | "History"
+    | "Roadmap"
     | "Reports"
     | "5S Management"
     | "Documents"

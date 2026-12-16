@@ -5,7 +5,7 @@
 Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10–M17 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0; Release E = M16–M17, v1.5.0)
+Status: In execution — M10–M18 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0; Release E = M16–M17, v1.5.0; M18 schema v12, Release F with M19)
 
 ---
 
@@ -197,7 +197,7 @@ Keep Sort/Set in Order/Shine/Standardize/Sustain + UI quality. Improvement Actio
 
 Per-activity history (creation/documentation/flow versions/role changes/execution/performance/task/improvement/handoff); execution history (who/when/result/duration/problems/handoff receiver/status); historical snapshots on important changes; startup timeline; historical performance (actual vs expected, trends, improvement results); snapshots immutable, audit events vs execution records separated, unified timestamps with local display, event source, duplicate/incomplete handling. Executor identity is recorded data, not authentication.
 
-### M18 — Live Roadmap & Business Alignment
+### M18 — Live Roadmap & Business Alignment — DELIVERED (schema v12; Roadmap tab with initiatives/milestones/expected outcomes, derived progress/status by user-chosen measurement rule, timeline, planned vs actual, M17 audit history; docs/ROADMAP_MODEL.md)
 
 Objectives → Pillars → Products → Initiatives → Milestones → Activities → Tasks → Improvement Actions → Outcomes; live status from real data; timeline/milestones/progress/dependencies/planned vs actual/delayed/blocked/completed/history; progress rules linked to activities/tasks/outcomes with user-chosen measurement.
 

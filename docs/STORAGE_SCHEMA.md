@@ -231,6 +231,15 @@ the first change after upgrade, no invented backfill). Audit
 references are historical and are never cleared by deletion or
 repair. See `docs/HISTORY_MODEL.md`.
 
+## Schema v12 (M18)
+
+The planner gains `roadmapInitiatives[]`, `roadmapMilestones[]`, and
+`expectedOutcomes[]` (Live Roadmap: links to objectives/pillars/
+products/activities/improvements, planned/actual dates, measurement
+rule; task links reuse `task.roadmapItemId`). Pre-v12 payloads
+migrate losslessly (empty roadmap). Progress/status are derived from
+linked records, never stored. See `docs/ROADMAP_MODEL.md`.
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:
@@ -275,6 +284,10 @@ warn before confirming:
 - **Delete contact (M15)** — removes the contact and its interaction
   history; tasks/executions and other contacts' company links are
   unlinked and kept; roles it held keep existing.
+- **Delete roadmap initiative / milestone / expected outcome (M18)**
+  — milestones, outcomes, dependents, and tasks are unlinked and
+  kept; deleting an activity/improvement/product/pillar removes
+  roadmap links to it. Audit history is never deleted.
 - **Delete subtask** — unlinks 5S tasks sourced from it (including
   subtasks removed in the editor draft and then saved).
 

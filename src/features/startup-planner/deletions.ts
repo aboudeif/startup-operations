@@ -44,6 +44,8 @@ export interface DeletionImpact {
   improvementsUnlinked: number;
   /** Improvement Actions whose owner role was cleared (M16). */
   improvementsOwnersCleared: number;
+  /** Roadmap items unlinked from a deleted source (M18). */
+  roadmapLinksRemoved: number;
 }
 
 export interface DeletionResult {
@@ -68,6 +70,7 @@ const emptyImpact = (): DeletionImpact => ({
   contactsUnlinked: 0,
   improvementsUnlinked: 0,
   improvementsOwnersCleared: 0,
+  roadmapLinksRemoved: 0,
 });
 
 function mapFiveSTasks(
@@ -190,6 +193,27 @@ function removeActivities(workspace: Workspace, removedIds: Set<string>): Deleti
         routines,
         contacts,
         improvements: preserved.improvements,
+        roadmapInitiatives: workspace.planner.roadmapInitiatives.map((initiative) => {
+          const activityIds = initiative.activityIds.filter((id) => !removedIds.has(id));
+          impact.roadmapLinksRemoved += initiative.activityIds.length - activityIds.length;
+          return activityIds.length === initiative.activityIds.length
+            ? initiative
+            : { ...initiative, activityIds };
+        }),
+        roadmapMilestones: workspace.planner.roadmapMilestones.map((milestone) => {
+          const activityIds = milestone.activityIds.filter((id) => !removedIds.has(id));
+          impact.roadmapLinksRemoved += milestone.activityIds.length - activityIds.length;
+          return activityIds.length === milestone.activityIds.length
+            ? milestone
+            : { ...milestone, activityIds };
+        }),
+        expectedOutcomes: workspace.planner.expectedOutcomes.map((outcome) => {
+          const activityIds = outcome.activityIds.filter((id) => !removedIds.has(id));
+          impact.roadmapLinksRemoved += outcome.activityIds.length - activityIds.length;
+          return activityIds.length === outcome.activityIds.length
+            ? outcome
+            : { ...outcome, activityIds };
+        }),
       },
       fiveS: unlinkFiveSSources(workspace.fiveS, removedIds, removedSubtaskIds, impact),
     },
@@ -464,6 +488,20 @@ export function deleteImprovement(workspace: Workspace, improvementId: string): 
         improvements: workspace.planner.improvements.filter(
           (action) => action.id !== improvementId,
         ),
+        roadmapInitiatives: workspace.planner.roadmapInitiatives.map((initiative) => {
+          const improvementIds = initiative.improvementIds.filter((id) => id !== improvementId);
+          impact.roadmapLinksRemoved += initiative.improvementIds.length - improvementIds.length;
+          return improvementIds.length === initiative.improvementIds.length
+            ? initiative
+            : { ...initiative, improvementIds };
+        }),
+        roadmapMilestones: workspace.planner.roadmapMilestones.map((milestone) => {
+          const improvementIds = milestone.improvementIds.filter((id) => id !== improvementId);
+          impact.roadmapLinksRemoved += milestone.improvementIds.length - improvementIds.length;
+          return improvementIds.length === milestone.improvementIds.length
+            ? milestone
+            : { ...milestone, improvementIds };
+        }),
       },
       fiveS: workspace.fiveS,
     },
@@ -530,6 +568,109 @@ export function deleteContact(workspace: Workspace, contactId: string): Deletion
   return {
     workspace: {
       planner: { ...workspace.planner, contacts, tasks, executions },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
+}
+
+/**
+ * Delete a roadmap initiative (M18): its milestones and expected
+ * outcomes survive unlinked, tasks pointing at it unlink. History
+ * (M17 audit) keeps the record readable after deletion.
+ */
+export function deleteInitiative(workspace: Workspace, initiativeId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.roadmapInitiatives.some((item) => item.id === initiativeId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  const tasks = workspace.planner.tasks.map((task) => {
+    if (task.roadmapItemId !== initiativeId) return task;
+    impact.tasksUnlinked += 1;
+    return { ...task, roadmapItemId: null };
+  });
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        roadmapInitiatives: workspace.planner.roadmapInitiatives.filter(
+          (item) => item.id !== initiativeId,
+        ),
+        roadmapMilestones: workspace.planner.roadmapMilestones.map((milestone) => {
+          if (milestone.initiativeId !== initiativeId) return milestone;
+          impact.roadmapLinksRemoved += 1;
+          return { ...milestone, initiativeId: null };
+        }),
+        expectedOutcomes: workspace.planner.expectedOutcomes.map((outcome) => {
+          if (outcome.initiativeId !== initiativeId) return outcome;
+          impact.roadmapLinksRemoved += 1;
+          return { ...outcome, initiativeId: null };
+        }),
+        tasks,
+      },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
+}
+
+/** Delete a roadmap milestone (M18): dependents/outcomes/tasks unlink. */
+export function deleteMilestone(workspace: Workspace, milestoneId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.roadmapMilestones.some((item) => item.id === milestoneId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  const tasks = workspace.planner.tasks.map((task) => {
+    if (task.roadmapItemId !== milestoneId) return task;
+    impact.tasksUnlinked += 1;
+    return { ...task, roadmapItemId: null };
+  });
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        roadmapMilestones: workspace.planner.roadmapMilestones
+          .filter((item) => item.id !== milestoneId)
+          .map((milestone) => {
+            const dependencyMilestoneIds = milestone.dependencyMilestoneIds.filter(
+              (id) => id !== milestoneId,
+            );
+            impact.roadmapLinksRemoved +=
+              milestone.dependencyMilestoneIds.length - dependencyMilestoneIds.length;
+            return dependencyMilestoneIds.length === milestone.dependencyMilestoneIds.length
+              ? milestone
+              : { ...milestone, dependencyMilestoneIds };
+          }),
+        expectedOutcomes: workspace.planner.expectedOutcomes.map((outcome) => {
+          if (outcome.milestoneId !== milestoneId) return outcome;
+          impact.roadmapLinksRemoved += 1;
+          return { ...outcome, milestoneId: null };
+        }),
+        tasks,
+      },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
+}
+
+/** Delete an expected outcome (M18); linked sources are untouched. */
+export function deleteExpectedOutcome(workspace: Workspace, outcomeId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.expectedOutcomes.some((item) => item.id === outcomeId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        expectedOutcomes: workspace.planner.expectedOutcomes.filter(
+          (item) => item.id !== outcomeId,
+        ),
+      },
       fiveS: workspace.fiveS,
     },
     impact,

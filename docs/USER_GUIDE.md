@@ -287,8 +287,8 @@ recorded automatically as you work:
 
 - **Startup timeline** — process and role changes, executions,
   improvements, achievements, tasks, and product changes, newest
-  first, filterable by category and activity. Roadmap milestones
-  will appear here when the roadmap module lands.
+  first, filterable by category and activity, including roadmap
+  initiative/milestone/outcome changes.
 - **Execution history** — who executed (recorded name/role, not an
   account), when, result, duration vs expected, problems, and who
   received each handoff.
@@ -300,6 +300,20 @@ recorded automatically as you work:
   into the live record; restoring snapshots the current version
   first and is itself recorded. Deleting an activity never deletes
   its history. Each activity's editor also has a History section.
+
+## Roadmap
+
+The **Roadmap** tab links strategic objectives → product pillars →
+products → initiatives → milestones → activities → tasks →
+improvement actions → expected outcomes. Add an initiative or
+milestone, link the real work, choose how progress is measured
+(weighted, tasks, activities, improvements, outcomes, or manual),
+and set planned dates: progress, status (planned / in progress /
+blocked / delayed / completed), planned-vs-actual variance, the
+timeline, and objective rollups update live from the linked records.
+Nothing is copied — completing a task in Tasks moves the roadmap.
+Changes are recorded in History. See
+[docs/ROADMAP_MODEL.md](ROADMAP_MODEL.md).
 
 ## Backup, restore, and moving data
 

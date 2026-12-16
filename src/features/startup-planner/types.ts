@@ -16,6 +16,7 @@ import type {
   SnapshotKind,
   ProductKind,
   RoutineCadence,
+  RoadmapMeasurementRule,
   RoutineKind,
   StartupStage,
   TaskPriority,
@@ -41,6 +42,7 @@ export type {
   MeasurementPeriod,
   ProductKind,
   RoutineCadence,
+  RoadmapMeasurementRule,
   RoutineKind,
   SnapshotKind,
   StartupStage,
@@ -341,6 +343,12 @@ export interface AppState {
   auditEvents: AuditEvent[];
   /** Immutable historical snapshots (M17, schema v11). */
   snapshots: HistoricalSnapshot[];
+  /** Live Roadmap initiatives (M18, schema v12). */
+  roadmapInitiatives: RoadmapInitiative[];
+  /** Live Roadmap milestones (M18, schema v12). */
+  roadmapMilestones: RoadmapMilestone[];
+  /** Expected outcomes measured against actuals (M18, schema v12). */
+  expectedOutcomes: ExpectedOutcome[];
 }
 
 /** One checklist line inside a task or routine (M14). */
@@ -638,4 +646,83 @@ export interface HistoricalSnapshot {
   /** Why it was taken: created / changed / deleted / restored. */
   reason: string;
   data: unknown;
+}
+
+/**
+ * One roadmap initiative (M18, docs/ROADMAP_MODEL.md): the planning
+ * layer between strategy and execution. It links — never copies —
+ * strategic objectives (profile), product pillars, products,
+ * activities and improvement actions; tasks link back through
+ * `task.roadmapItemId`. Progress/status are derived from the linked
+ * sources by `measurementRule`; `manualProgress` is read only when
+ * the user explicitly chooses the manual rule. Planned dates are the
+ * plan; actual dates are recorded when known and otherwise derived
+ * from linked executions/completions (see roadmap.ts).
+ */
+export interface RoadmapInitiative {
+  id: string;
+  title: string;
+  description: string;
+  objectiveIds: string[];
+  productPillarIds: string[];
+  productIds: string[];
+  activityIds: string[];
+  improvementIds: string[];
+  measurementRule: RoadmapMeasurementRule;
+  manualProgress: number;
+  /** ISO calendar dates (YYYY-MM-DD), or "" when unset. */
+  plannedStart: string;
+  plannedEnd: string;
+  actualStart: string;
+  actualEnd: string;
+  cancelled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * One roadmap milestone (M18): a dated checkpoint, optionally under
+ * an initiative. Tasks point at it via `task.roadmapItemId`;
+ * activities/improvements link directly; dependencies point at other
+ * milestones that must complete first (cycle-safe). Same derived
+ * progress/status rules as initiatives.
+ */
+export interface RoadmapMilestone {
+  id: string;
+  initiativeId: string | null;
+  title: string;
+  description: string;
+  activityIds: string[];
+  improvementIds: string[];
+  dependencyMilestoneIds: string[];
+  measurementRule: RoadmapMeasurementRule;
+  manualProgress: number;
+  plannedStart: string;
+  plannedEnd: string;
+  actualStart: string;
+  actualEnd: string;
+  cancelled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * An expected outcome (M18): what success looks like, measured.
+ * `actualValue` is the recorded actual (updated as results land, e.g.
+ * from executions); progress is actual/target, capped. Distinct from
+ * CustomerOutcome (the customer-facing value statement, M11).
+ */
+export interface ExpectedOutcome {
+  id: string;
+  initiativeId: string | null;
+  milestoneId: string | null;
+  title: string;
+  description: string;
+  metricName: string;
+  unit: string;
+  targetValue: number;
+  actualValue: number;
+  activityIds: string[];
+  createdAt: string;
+  updatedAt: string;
 }

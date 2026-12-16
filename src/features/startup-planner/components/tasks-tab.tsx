@@ -1181,11 +1181,23 @@ function TaskEditor({
             </select>
           </Field>
           <Field label={T.fields.roadmapItem}>
-            <Input
+            <select
+              className={selectClass}
               value={draft.roadmapItemId ?? ""}
-              placeholder={T.fields.roadmapItemPlaceholder}
               onChange={(e) => patch({ roadmapItemId: e.target.value || null })}
-            />
+            >
+              <option value="">{T.fields.none}</option>
+              {state.roadmapMilestones.map((milestone) => (
+                <option key={milestone.id} value={milestone.id}>
+                  {milestone.title}
+                </option>
+              ))}
+              {state.roadmapInitiatives.map((initiative) => (
+                <option key={initiative.id} value={initiative.id}>
+                  {initiative.title}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label={T.fields.recurrence}>
             <select

@@ -152,6 +152,12 @@ export function deleteProduct(state: AppState, productId: string): AppState {
       ...contact,
       productIds: contact.productIds.filter((id) => id !== productId),
     })),
+    // M18: roadmap initiatives keep existing, product/pillar links clear.
+    roadmapInitiatives: state.roadmapInitiatives.map((initiative) => ({
+      ...initiative,
+      productIds: initiative.productIds.filter((id) => id !== productId),
+      productPillarIds: initiative.productPillarIds.filter((id) => !pillarIds.has(id)),
+    })),
   };
 }
 
@@ -167,6 +173,10 @@ export function deleteCustomerOutcome(state: AppState, outcomeId: string): AppSt
       customerOutcomeIds: activity.customerOutcomeIds.filter((id) => id !== outcomeId),
       productPillarIds: activity.productPillarIds.filter((id) => !pillarIds.has(id)),
     })),
+    roadmapInitiatives: state.roadmapInitiatives.map((initiative) => ({
+      ...initiative,
+      productPillarIds: initiative.productPillarIds.filter((id) => !pillarIds.has(id)),
+    })),
   };
 }
 
@@ -178,6 +188,10 @@ export function deleteProductPillar(state: AppState, pillarId: string): AppState
     activities: state.activities.map((activity) => ({
       ...activity,
       productPillarIds: activity.productPillarIds.filter((id) => id !== pillarId),
+    })),
+    roadmapInitiatives: state.roadmapInitiatives.map((initiative) => ({
+      ...initiative,
+      productPillarIds: initiative.productPillarIds.filter((id) => id !== pillarId),
     })),
   };
 }

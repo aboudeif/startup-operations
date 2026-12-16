@@ -600,6 +600,123 @@ export function diffHistory(
       }),
   });
 
+  // Live Roadmap (M18): every create/change/delete is audited, so an
+  // item's historical changes survive in the M17 trail.
+  diffCollection(prev.roadmapInitiatives, next.roadmapInitiatives, {
+    created: (item) =>
+      event({
+        kind: "roadmap-initiative-created",
+        entityKind: "roadmap-initiative",
+        entityId: item.id,
+        entityNameSnapshot: item.title,
+      }),
+    deleted: (item) =>
+      event({
+        kind: "roadmap-initiative-deleted",
+        entityKind: "roadmap-initiative",
+        entityId: item.id,
+        entityNameSnapshot: item.title,
+      }),
+    changed: (before, after) =>
+      event({
+        kind: "roadmap-initiative-changed",
+        entityKind: "roadmap-initiative",
+        entityId: after.id,
+        entityNameSnapshot: after.title,
+        changedFields: changedFields(before, after, [
+          "title",
+          "description",
+          "objectiveIds",
+          "productPillarIds",
+          "productIds",
+          "activityIds",
+          "improvementIds",
+          "measurementRule",
+          "manualProgress",
+          "plannedStart",
+          "plannedEnd",
+          "actualStart",
+          "actualEnd",
+          "cancelled",
+        ]),
+      }),
+  });
+  diffCollection(prev.roadmapMilestones, next.roadmapMilestones, {
+    created: (item) =>
+      event({
+        kind: "roadmap-milestone-created",
+        entityKind: "roadmap-milestone",
+        entityId: item.id,
+        entityNameSnapshot: item.title,
+      }),
+    deleted: (item) =>
+      event({
+        kind: "roadmap-milestone-deleted",
+        entityKind: "roadmap-milestone",
+        entityId: item.id,
+        entityNameSnapshot: item.title,
+      }),
+    changed: (before, after) =>
+      event({
+        kind:
+          after.actualEnd && !before.actualEnd
+            ? "roadmap-milestone-completed"
+            : "roadmap-milestone-changed",
+        entityKind: "roadmap-milestone",
+        entityId: after.id,
+        entityNameSnapshot: after.title,
+        changedFields: changedFields(before, after, [
+          "title",
+          "description",
+          "initiativeId",
+          "activityIds",
+          "improvementIds",
+          "dependencyMilestoneIds",
+          "measurementRule",
+          "manualProgress",
+          "plannedStart",
+          "plannedEnd",
+          "actualStart",
+          "actualEnd",
+          "cancelled",
+        ]),
+      }),
+  });
+  diffCollection(prev.expectedOutcomes, next.expectedOutcomes, {
+    created: (item) =>
+      event({
+        kind: "expected-outcome-created",
+        entityKind: "expected-outcome",
+        entityId: item.id,
+        entityNameSnapshot: item.title,
+      }),
+    deleted: (item) =>
+      event({
+        kind: "expected-outcome-deleted",
+        entityKind: "expected-outcome",
+        entityId: item.id,
+        entityNameSnapshot: item.title,
+      }),
+    changed: (before, after) =>
+      event({
+        kind: "expected-outcome-changed",
+        entityKind: "expected-outcome",
+        entityId: after.id,
+        entityNameSnapshot: after.title,
+        changedFields: changedFields(before, after, [
+          "title",
+          "description",
+          "initiativeId",
+          "milestoneId",
+          "metricName",
+          "unit",
+          "targetValue",
+          "actualValue",
+          "activityIds",
+        ]),
+      }),
+  });
+
   if (!sameValue(prev.profile, next.profile)) {
     event({
       kind: "startup-profile-changed",
@@ -811,6 +928,16 @@ const CATEGORY_BY_KIND: Record<AuditEventKind, TimelineCategory> = {
   "product-deleted": "product",
   "startup-profile-changed": "product",
   "roadmap-milestone": "roadmap",
+  "roadmap-initiative-created": "roadmap",
+  "roadmap-initiative-changed": "roadmap",
+  "roadmap-initiative-deleted": "roadmap",
+  "roadmap-milestone-created": "roadmap",
+  "roadmap-milestone-changed": "roadmap",
+  "roadmap-milestone-deleted": "roadmap",
+  "roadmap-milestone-completed": "achievement",
+  "expected-outcome-created": "roadmap",
+  "expected-outcome-changed": "roadmap",
+  "expected-outcome-deleted": "roadmap",
   "history-restored": "process",
 };
 

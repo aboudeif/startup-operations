@@ -3,6 +3,7 @@ import { STRINGS } from "../../config/i18n-en";
 import { FIVE_S_SECTION_KEYS, type FiveSState, type FiveSTask } from "./five-s-types";
 import { reportingCreatesCycle } from "./documentation";
 import { dependencyCreatesCycle } from "./tasks";
+import { milestoneDependencyCreatesCycle } from "./roadmap";
 import { uid } from "./helpers";
 import type { Activity, AppState } from "./types";
 
@@ -106,7 +107,25 @@ export type IntegrityIssueCode =
   | "improvement-missing-execution"
   | "improvement-missing-owner"
   | "duplicate-audit-event-id"
-  | "duplicate-snapshot-id";
+  | "duplicate-snapshot-id"
+  | "duplicate-initiative-id"
+  | "duplicate-milestone-id"
+  | "duplicate-expected-outcome-id"
+  | "initiative-missing-objective"
+  | "initiative-missing-pillar"
+  | "initiative-missing-product"
+  | "initiative-missing-activity"
+  | "initiative-missing-improvement"
+  | "milestone-missing-initiative"
+  | "milestone-missing-activity"
+  | "milestone-missing-improvement"
+  | "milestone-missing-dependency"
+  | "milestone-self-dependency"
+  | "milestone-dependency-cycle"
+  | "outcome-missing-initiative"
+  | "outcome-missing-milestone"
+  | "outcome-missing-activity"
+  | "task-missing-roadmap-item";
 
 export interface IntegrityIssue {
   code: IntegrityIssueCode;
@@ -421,6 +440,63 @@ export function validateWorkspace(planner: AppState, fiveS?: FiveSState): Integr
     }
   }
 
+  // Live Roadmap (M18): links clear/drop, items themselves are kept.
+  for (const id of duplicateIds(planner.roadmapInitiatives.map((item) => item.id))) {
+    push("duplicate-initiative-id", id);
+  }
+  for (const id of duplicateIds(planner.roadmapMilestones.map((item) => item.id))) {
+    push("duplicate-milestone-id", id);
+  }
+  for (const id of duplicateIds(planner.expectedOutcomes.map((item) => item.id))) {
+    push("duplicate-expected-outcome-id", id);
+  }
+  const initiativeIds = new Set(planner.roadmapInitiatives.map((item) => item.id));
+  const milestoneIds = new Set(planner.roadmapMilestones.map((item) => item.id));
+  const objectiveIds = new Set(planner.profile.objectives.map((item) => item.id));
+  const improvementIdSet = new Set(planner.improvements.map((item) => item.id));
+  for (const initiative of planner.roadmapInitiatives) {
+    for (const id of initiative.objectiveIds)
+      if (!objectiveIds.has(id)) push("initiative-missing-objective", initiative.id, id);
+    for (const id of initiative.productPillarIds)
+      if (!pillarIds.has(id)) push("initiative-missing-pillar", initiative.id, id);
+    for (const id of initiative.productIds)
+      if (!productIds.has(id)) push("initiative-missing-product", initiative.id, id);
+    for (const id of initiative.activityIds)
+      if (!activityIds.has(id)) push("initiative-missing-activity", initiative.id, id);
+    for (const id of initiative.improvementIds)
+      if (!improvementIdSet.has(id)) push("initiative-missing-improvement", initiative.id, id);
+  }
+  for (const milestone of planner.roadmapMilestones) {
+    if (milestone.initiativeId && !initiativeIds.has(milestone.initiativeId))
+      push("milestone-missing-initiative", milestone.id, milestone.initiativeId);
+    for (const id of milestone.activityIds)
+      if (!activityIds.has(id)) push("milestone-missing-activity", milestone.id, id);
+    for (const id of milestone.improvementIds)
+      if (!improvementIdSet.has(id)) push("milestone-missing-improvement", milestone.id, id);
+    for (const id of milestone.dependencyMilestoneIds) {
+      if (id === milestone.id) push("milestone-self-dependency", milestone.id, id);
+      else if (!milestoneIds.has(id)) push("milestone-missing-dependency", milestone.id, id);
+    }
+    if (milestoneDependencyCreatesCycle(planner, milestone.id, milestone.dependencyMilestoneIds))
+      push("milestone-dependency-cycle", milestone.id);
+  }
+  for (const outcome of planner.expectedOutcomes) {
+    if (outcome.initiativeId && !initiativeIds.has(outcome.initiativeId))
+      push("outcome-missing-initiative", outcome.id, outcome.initiativeId);
+    if (outcome.milestoneId && !milestoneIds.has(outcome.milestoneId))
+      push("outcome-missing-milestone", outcome.id, outcome.milestoneId);
+    for (const id of outcome.activityIds)
+      if (!activityIds.has(id)) push("outcome-missing-activity", outcome.id, id);
+  }
+  for (const task of planner.tasks) {
+    if (
+      task.roadmapItemId &&
+      !initiativeIds.has(task.roadmapItemId) &&
+      !milestoneIds.has(task.roadmapItemId)
+    )
+      push("task-missing-roadmap-item", task.id, task.roadmapItemId);
+  }
+
   // History (M17): only duplicate IDs are integrity issues. Audit
   // entity/activity references are historical and must NOT be
   // cleared when the entity is deleted; snapshot data is immutable
@@ -702,6 +778,66 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
         : null,
     ownerRoleId: action.ownerRoleId && roleIds.has(action.ownerRoleId) ? action.ownerRoleId : null,
   }));
+  // Roadmap repair (M18): dedupe, clear dangling links, break
+  // dependency cycles deterministically in workspace order.
+  const objectiveIdSet = new Set(profile.objectives.map((item) => item.id));
+  const improvementIds = new Set(improvements.map((item) => item.id));
+  const roadmapInitiatives = dedupeIds(planner.roadmapInitiatives).map((initiative) => ({
+    ...initiative,
+    objectiveIds: [...new Set(initiative.objectiveIds)].filter((id) => objectiveIdSet.has(id)),
+    productPillarIds: [...new Set(initiative.productPillarIds)].filter((id) => pillarIdSet.has(id)),
+    productIds: [...new Set(initiative.productIds)].filter((id) => productIdSet.has(id)),
+    activityIds: [...new Set(initiative.activityIds)].filter((id) => activityIds.has(id)),
+    improvementIds: [...new Set(initiative.improvementIds)].filter((id) => improvementIds.has(id)),
+  }));
+  const initiativeIdSet = new Set(roadmapInitiatives.map((item) => item.id));
+  const dedupedMilestones = dedupeIds(planner.roadmapMilestones);
+  const milestoneIdSet = new Set(dedupedMilestones.map((item) => item.id));
+  const roadmapMilestones = dedupedMilestones.map((milestone) => ({
+    ...milestone,
+    initiativeId:
+      milestone.initiativeId && initiativeIdSet.has(milestone.initiativeId)
+        ? milestone.initiativeId
+        : null,
+    activityIds: [...new Set(milestone.activityIds)].filter((id) => activityIds.has(id)),
+    improvementIds: [...new Set(milestone.improvementIds)].filter((id) => improvementIds.has(id)),
+    dependencyMilestoneIds: [...new Set(milestone.dependencyMilestoneIds)].filter(
+      (id) => id !== milestone.id && milestoneIdSet.has(id),
+    ),
+  }));
+  for (const milestone of roadmapMilestones) {
+    milestone.dependencyMilestoneIds = milestone.dependencyMilestoneIds.filter(
+      (dependencyId) =>
+        !milestoneDependencyCreatesCycle(
+          {
+            ...planner,
+            roadmapMilestones: roadmapMilestones.map((item) =>
+              item.id === milestone.id ? { ...item, dependencyMilestoneIds: [] } : item,
+            ),
+          },
+          milestone.id,
+          [dependencyId],
+        ),
+    );
+  }
+  const expectedOutcomes = dedupeIds(planner.expectedOutcomes).map((outcome) => ({
+    ...outcome,
+    initiativeId:
+      outcome.initiativeId && initiativeIdSet.has(outcome.initiativeId)
+        ? outcome.initiativeId
+        : null,
+    milestoneId:
+      outcome.milestoneId && milestoneIdSet.has(outcome.milestoneId) ? outcome.milestoneId : null,
+    activityIds: [...new Set(outcome.activityIds)].filter((id) => activityIds.has(id)),
+  }));
+  const repairedTasks = tasks.map((task) => ({
+    ...task,
+    roadmapItemId:
+      task.roadmapItemId &&
+      (initiativeIdSet.has(task.roadmapItemId) || milestoneIdSet.has(task.roadmapItemId))
+        ? task.roadmapItemId
+        : null,
+  }));
   const settings = {
     ...planner.settings,
     myRoleId:
@@ -723,13 +859,16 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     productPillars,
     kpis,
     sops,
-    tasks,
+    tasks: repairedTasks,
     executions,
     routines,
     contacts,
     improvements,
     auditEvents: dedupeIds(planner.auditEvents),
     snapshots: dedupeIds(planner.snapshots),
+    roadmapInitiatives,
+    roadmapMilestones,
+    expectedOutcomes,
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };

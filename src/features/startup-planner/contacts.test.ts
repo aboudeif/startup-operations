@@ -32,7 +32,7 @@ const contact = (patch: Partial<Contact>): Contact => ({
 
 describe("schema v9 migration", () => {
   it("is current and pre-v9 data migrates losslessly", () => {
-    expect(STORAGE_SCHEMA.current).toBe(11);
+    expect(STORAGE_SCHEMA.current).toBe(12);
     const migrated = sanitizeState({
       types: [{ id: "t1", name: "Ops", color: "#000000" }],
       roles: [{ id: "r1", name: "Founder", summary: "" }],

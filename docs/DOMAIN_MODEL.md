@@ -250,8 +250,8 @@ Implemented today: Startup (profile + M12 multi-startup registry, isolated works
 Product, Customer Segment, Product Pillar, Activity, Role, KPI, 5S
 improvement tasks. Planned entities and their relations land per
 milestone: Task + Execution Record (M14), Contact (M15), Improvement
-Action (M16, delivered), Historical Snapshot / audit events (M17, delivered), Roadmap Item
-(M18), Calendar Event as a view over dated sources (M19). Each new
+Action (M16, delivered), Historical Snapshot / audit events (M17, delivered), Roadmap
+initiatives/milestones/expected outcomes (M18, delivered), Calendar Event as a view over dated sources (M19). Each new
 entity stores its relations once, on the child, with deletion
 semantics documented here when it lands.
 
@@ -285,8 +285,8 @@ activities and roles. See `docs/ACTIVITY_MODEL.md` and
 `AppState.executions[]` (actual activity runs; planning definition
 never overwritten by actuals), and `AppState.routines[]`
 (daily/weekly routines) live in the planner document of one startup.
-Relations are IDs stored once on the child; `contactId`/`roadmapItemId`
-are opaque until M15/M18. See `docs/TASK_MODEL.md`.
+Relations are IDs stored once on the child; `contactId` (M15) and
+`roadmapItemId` (M18) are validated references. See `docs/TASK_MODEL.md`.
 
 ## Improvement Actions (M16, schema v10)
 
@@ -314,3 +314,13 @@ or rewound by entity deletion or undo. See `docs/HISTORY_MODEL.md`.
 accounts), classified by type, with interaction history and links to
 roles held, activities, products, and companies. Role definitions
 stay separate from holders. See `docs/CONTACT_MODEL.md`.
+
+## Live Roadmap (M18, schema v12)
+
+`AppState.roadmapInitiatives[]` + `roadmapMilestones[]` +
+`expectedOutcomes[]`: initiatives link objectives/pillars/products/
+activities/improvements, milestones link activities/improvements and
+dependency milestones, tasks link via `task.roadmapItemId`, expected
+outcomes carry target vs recorded actual. Progress and status are
+derived from the linked records by the user-chosen measurement rule
+— never stored copies. See `docs/ROADMAP_MODEL.md`.
