@@ -1,4 +1,5 @@
 import { FIVE_S_SECTION_KEYS, type FiveSState } from "./five-s-types";
+import { preserveImprovementsAfterActivityDeletion } from "./improvements";
 import type { Workspace } from "./integrity";
 
 /**
@@ -39,6 +40,10 @@ export interface DeletionImpact {
   dependencyLinksRemoved: number;
   /** Contacts unlinked from a deleted role/activity (M15). */
   contactsUnlinked: number;
+  /** Improvement Actions unlinked but kept with history (M16). */
+  improvementsUnlinked: number;
+  /** Improvement Actions whose owner role was cleared (M16). */
+  improvementsOwnersCleared: number;
 }
 
 export interface DeletionResult {
@@ -61,6 +66,8 @@ const emptyImpact = (): DeletionImpact => ({
   routinesUnlinked: 0,
   dependencyLinksRemoved: 0,
   contactsUnlinked: 0,
+  improvementsUnlinked: 0,
+  improvementsOwnersCleared: 0,
 });
 
 function mapFiveSTasks(
@@ -164,9 +171,26 @@ function removeActivities(workspace: Workspace, removedIds: Set<string>): Deleti
     return { ...contact, activityIds, interactions };
   });
 
+  // M16: improvement history survives activity deletion — actions
+  // keep their snapshots and lose only the live source link.
+  const preserved = preserveImprovementsAfterActivityDeletion(
+    workspace.planner.improvements,
+    removedIds,
+    new Map(removed.map((activity) => [activity.id, activity.name])),
+  );
+  impact.improvementsUnlinked += preserved.unlinked;
+
   return {
     workspace: {
-      planner: { ...workspace.planner, activities, tasks, executions, routines, contacts },
+      planner: {
+        ...workspace.planner,
+        activities,
+        tasks,
+        executions,
+        routines,
+        contacts,
+        improvements: preserved.improvements,
+      },
       fiveS: unlinkFiveSSources(workspace.fiveS, removedIds, removedSubtaskIds, impact),
     },
     impact,
@@ -271,6 +295,11 @@ export function deleteRole(workspace: Workspace, roleId: string): DeletionResult
           if (!contact.roleIds.includes(roleId)) return contact;
           impact.contactsUnlinked += 1;
           return { ...contact, roleIds: contact.roleIds.filter((id) => id !== roleId) };
+        }),
+        improvements: workspace.planner.improvements.map((action) => {
+          if (action.ownerRoleId !== roleId) return action;
+          impact.improvementsOwnersCleared += 1;
+          return { ...action, ownerRoleId: null };
         }),
         settings: {
           ...workspace.planner.settings,
@@ -401,11 +430,40 @@ export function deleteExecution(workspace: Workspace, executionId: string): Dele
     return { workspace, impact };
   }
   impact.found = true;
+  // M16: improvements sourced from this execution keep their label
+  // snapshot and lose only the live link.
+  const improvements = workspace.planner.improvements.map((action) => {
+    if (action.sourceExecutionId !== executionId) return action;
+    impact.improvementsUnlinked += 1;
+    return { ...action, sourceExecutionId: null };
+  });
   return {
     workspace: {
       planner: {
         ...workspace.planner,
         executions: workspace.planner.executions.filter((record) => record.id !== executionId),
+        improvements,
+      },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
+}
+
+/** Delete one Improvement Action (M16); sources and 5S are untouched. */
+export function deleteImprovement(workspace: Workspace, improvementId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.improvements.some((action) => action.id === improvementId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        improvements: workspace.planner.improvements.filter(
+          (action) => action.id !== improvementId,
+        ),
       },
       fiveS: workspace.fiveS,
     },

@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useState } from "react";
 import {
   Activity as ActivityIcon,
   AlertTriangle,
@@ -33,7 +33,9 @@ import { WASTE_LABELS, warningStyles } from "../constants";
 import { metricTotalsByPeriod } from "../domain";
 import type { FiveSState } from "../five-s-types";
 import { formatMoney, round2 } from "../helpers";
-import type { Activity, AppState } from "../types";
+import type { Activity, AppState, ImprovementAction } from "../types";
+import { ImprovementDialog } from "./improvements-panel";
+import { improvementFromBottleneck, improvementFromPerformance } from "../improvements";
 import { EmptyState, KpiCard } from "./shared";
 
 // Lazy so the map code stays out of the initial bundle; it lives at
@@ -155,10 +157,12 @@ function FindingCard({
   finding,
   activity,
   highTimeFactor,
+  onCreateImprovement,
 }: {
   finding: BottleneckFinding;
   activity: Activity;
   highTimeFactor: number;
+  onCreateImprovement: (finding: BottleneckFinding, activity: Activity) => void;
 }) {
   return (
     <div className="rounded-lg border border-border border-l-4 border-l-destructive p-3">
@@ -178,6 +182,14 @@ function FindingCard({
       <p className="mt-1 text-[11px] text-muted-foreground">
         {STRINGS.bottleneck.investigations[finding.rule]}
       </p>
+      <Button
+        size="sm"
+        variant="outline"
+        className="mt-2 min-h-10 cursor-pointer"
+        onClick={() => onCreateImprovement(finding, activity)}
+      >
+        {STRINGS.improvements.createFromBottleneck}
+      </Button>
     </div>
   );
 }
@@ -188,8 +200,10 @@ export function ReportsTab({
   fiveSUnavailable = false,
   onGoToPlanner,
   onEdit,
+  update,
 }: {
   state: AppState;
+  update: (patch: Partial<AppState>, successMessage?: string) => boolean;
   fiveSState: FiveSState;
   fiveSUnavailable?: boolean;
   onGoToPlanner?: () => void;
@@ -207,6 +221,7 @@ export function ReportsTab({
   const singlePeriod = periodTotals.length === 1 ? periodTotals[0] : null;
   const activityById = new Map(state.activities.map((activity) => [activity.id, activity]));
   const manualRiskActivities = state.activities.filter((activity) => activity.warning !== "green");
+  const [improvementDraft, setImprovementDraft] = useState<ImprovementAction | null>(null);
 
   if (state.activities.length === 0) {
     if (fiveSSummary.total === 0) {
@@ -396,6 +411,18 @@ export function ReportsTab({
                     finding={finding}
                     activity={activity}
                     highTimeFactor={state.settings.bottleneck.highTimeFactor}
+                    onCreateImprovement={(item, source) =>
+                      setImprovementDraft(
+                        improvementFromBottleneck(
+                          source,
+                          {
+                            title: STRINGS.improvements.defaultTitles.bottleneck(source.name),
+                            problem: findingReason(item, state.settings.bottleneck.highTimeFactor),
+                          },
+                          new Date().toISOString(),
+                        ),
+                      )
+                    }
                   />
                 ) : null;
               })
@@ -474,6 +501,31 @@ export function ReportsTab({
                       row.variancePercent,
                     )}
                   </span>
+                  {row.varianceHours > 0 && activityById.get(row.activityId) && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-10 cursor-pointer"
+                      onClick={() => {
+                        const source = activityById.get(row.activityId)!;
+                        setImprovementDraft(
+                          improvementFromPerformance(
+                            source,
+                            {
+                              title: STRINGS.improvements.defaultTitles.performance(source.name),
+                              problem: STRINGS.improvements.performanceProblem(
+                                row.actualTime,
+                                row.expectedTime,
+                              ),
+                            },
+                            new Date().toISOString(),
+                          ),
+                        );
+                      }}
+                    >
+                      {STRINGS.improvements.createFromPerformance}
+                    </Button>
+                  )}
                 </div>
               ))
             )}
@@ -636,6 +688,16 @@ export function ReportsTab({
           <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
         </div>
       </div>
+      <ImprovementDialog
+        state={state}
+        draft={improvementDraft}
+        isNew
+        onClose={() => setImprovementDraft(null)}
+        onSave={(action) => {
+          update({ improvements: [...state.improvements, action] }, STRINGS.improvements.created);
+          setImprovementDraft(null);
+        }}
+      />
     </div>
   );
 }

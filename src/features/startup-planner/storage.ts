@@ -5,6 +5,12 @@ import {
   DEFAULT_CONTACT_KIND,
   DEFAULT_CONTACT_TYPE,
   DEFAULT_INTERACTION_KIND,
+  IMPROVEMENT_PRIORITIES,
+  IMPROVEMENT_SOURCE_KINDS,
+  IMPROVEMENT_STATUSES,
+  DEFAULT_IMPROVEMENT_PRIORITY,
+  DEFAULT_IMPROVEMENT_SOURCE_KIND,
+  DEFAULT_IMPROVEMENT_STATUS,
   INTERACTION_KINDS,
   DEFAULT_TASK_PRIORITY,
   DEFAULT_TASK_STATUS,
@@ -31,6 +37,9 @@ import {
   type ContactType,
   type CurrencyCode,
   type ExecutionOutcome,
+  type ImprovementPriority,
+  type ImprovementSourceKind,
+  type ImprovementStatus,
   type InteractionKind,
   type FlowStepKind,
   type IndustryId,
@@ -59,6 +68,7 @@ import { sanitizeBottleneckSettings } from "./bottleneck";
 import { uid } from "./helpers";
 import { repairWorkspace } from "./integrity";
 import { sanitizeMetrics, sanitizeName } from "./validation";
+import { FIVE_S_SECTION_KEYS, type FiveSSectionKey } from "./five-s-types";
 import type {
   Activity,
   ActivityFlowStep,
@@ -68,7 +78,9 @@ import type {
   ChecklistItem,
   Contact,
   ExecutionRecord,
+  ImprovementAction,
   Kpi,
+  MetricSnapshot,
   OperationalTask,
   Product,
   ProductPillar,
@@ -493,6 +505,63 @@ function sanitizeContacts(value: unknown): Contact[] {
   });
 }
 
+/** Metric snapshot (M16) from untrusted data; null when unusable. */
+function sanitizeMetricSnapshot(value: unknown): MetricSnapshot | null {
+  if (!isRecord(value)) return null;
+  const metrics = sanitizeMetrics(value);
+  return {
+    time: metrics.time,
+    expectedTime: metrics.expectedTime,
+    cost: metrics.cost,
+    efficiency: metrics.efficiency,
+    frequency: metrics.frequency,
+    measurementPeriod: metrics.measurementPeriod,
+    capturedAt: sanitizeTimestamp(value.capturedAt),
+  };
+}
+
+/** Improvement Actions (M16); pre-v10 data migrates to none. */
+function sanitizeImprovements(value: unknown): ImprovementAction[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((action) => ({
+    id: typeof action.id === "string" && action.id ? action.id : uid(),
+    title: sanitizeName(action.title, "Untitled Improvement"),
+    sourceKind: IMPROVEMENT_SOURCE_KINDS.includes(action.sourceKind as ImprovementSourceKind)
+      ? (action.sourceKind as ImprovementSourceKind)
+      : DEFAULT_IMPROVEMENT_SOURCE_KIND,
+    sourceActivityId: sanitizeNullableId(action.sourceActivityId),
+    sourceActivityNameSnapshot: sanitizeText(action.sourceActivityNameSnapshot),
+    sourceExecutionId: sanitizeNullableId(action.sourceExecutionId),
+    sourceExecutionLabelSnapshot: sanitizeText(action.sourceExecutionLabelSnapshot),
+    wasteKey:
+      typeof action.wasteKey === "string" && action.wasteKey in WASTE_LABELS
+        ? (action.wasteKey as WasteKey)
+        : null,
+    fiveSSection: FIVE_S_SECTION_KEYS.includes(action.fiveSSection as FiveSSectionKey)
+      ? (action.fiveSSection as FiveSSectionKey)
+      : null,
+    problem: sanitizeText(action.problem),
+    objective: sanitizeText(action.objective),
+    proposedAction: sanitizeText(action.proposedAction),
+    ownerRoleId: sanitizeNullableId(action.ownerRoleId),
+    ownerName: sanitizeText(action.ownerName),
+    priority: IMPROVEMENT_PRIORITIES.includes(action.priority as ImprovementPriority)
+      ? (action.priority as ImprovementPriority)
+      : DEFAULT_IMPROVEMENT_PRIORITY,
+    status: IMPROVEMENT_STATUSES.includes(action.status as ImprovementStatus)
+      ? (action.status as ImprovementStatus)
+      : DEFAULT_IMPROVEMENT_STATUS,
+    targetDate: sanitizeIsoDate(action.targetDate),
+    completedAt: sanitizeTimestamp(action.completedAt) || null,
+    expectedImpact: sanitizeText(action.expectedImpact),
+    actualImpact: sanitizeText(action.actualImpact),
+    metricsBefore: sanitizeMetricSnapshot(action.metricsBefore),
+    metricsAfter: sanitizeMetricSnapshot(action.metricsAfter),
+    createdAt: sanitizeTimestamp(action.createdAt),
+    updatedAt: sanitizeTimestamp(action.updatedAt),
+  }));
+}
+
 /**
  * Coerce untrusted data (imported JSON, older storage) into a valid
  * AppState: names are trimmed, invalid metrics are clamped or replaced
@@ -614,6 +683,7 @@ export function sanitizeState(data: unknown): AppState {
     executions: sanitizeExecutions(raw.executions),
     routines: sanitizeRoutines(raw.routines),
     contacts: sanitizeContacts(raw.contacts),
+    improvements: sanitizeImprovements(raw.improvements),
   };
 }
 

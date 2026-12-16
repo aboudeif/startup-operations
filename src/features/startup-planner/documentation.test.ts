@@ -97,7 +97,7 @@ function documentedState(): AppState {
 
 describe("schema v7 migration", () => {
   it("is the current schema", () => {
-    expect(STORAGE_SCHEMA.current).toBe(9);
+    expect(STORAGE_SCHEMA.current).toBe(10);
   });
 
   it("migrates pre-v7 roles/activities losslessly with empty documentation", () => {

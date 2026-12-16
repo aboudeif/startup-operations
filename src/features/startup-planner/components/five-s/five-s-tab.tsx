@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { SectionCard } from "./section-card";
+import { ImprovementsPanel } from "../improvements-panel";
 import { KpiCard, SummaryPill } from "../shared";
 
 const SECTION_META: FiveSSectionMeta[] = [
@@ -85,9 +86,12 @@ export function FiveSTab({
   state,
   onChange,
   onExport,
+  updatePlanner,
 }: {
   plannerState: AppState;
   state: FiveSState;
+  /** Improvement Actions live in the planner document (M16). */
+  updatePlanner: (patch: Partial<AppState>, successMessage?: string) => boolean;
   /** Persist-then-feedback commit owned by the page (M1). `undo`
    *  asks the page to offer Undo for a reversible deletion (M6). */
   onChange: (next: FiveSState, successMessage?: string, options?: { undo?: boolean }) => boolean;
@@ -391,6 +395,8 @@ export function FiveSTab({
           />
         ))}
       </div>
+
+      <ImprovementsPanel state={plannerState} update={updatePlanner} />
 
       <div className="rounded-2xl border border-border bg-muted/20 p-4">
         <p className="text-sm font-semibold">{STRINGS.fiveS.relationshipTitle}</p>

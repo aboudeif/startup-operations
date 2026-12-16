@@ -100,7 +100,11 @@ export type IntegrityIssueCode =
   | "interaction-missing-task"
   | "interaction-missing-activity"
   | "task-missing-contact"
-  | "execution-missing-contact";
+  | "execution-missing-contact"
+  | "duplicate-improvement-id"
+  | "improvement-missing-activity"
+  | "improvement-missing-execution"
+  | "improvement-missing-owner";
 
 export interface IntegrityIssue {
   code: IntegrityIssueCode;
@@ -397,6 +401,24 @@ export function validateWorkspace(planner: AppState, fiveS?: FiveSState): Integr
     }
   }
 
+  // Improvement Actions (M16): dangling source/owner links clear,
+  // the action and its snapshots are always kept.
+  for (const id of duplicateIds(planner.improvements.map((action) => action.id))) {
+    push("duplicate-improvement-id", id);
+  }
+  const executionIdSet = new Set(planner.executions.map((record) => record.id));
+  for (const action of planner.improvements) {
+    if (action.sourceActivityId && !activityIds.has(action.sourceActivityId)) {
+      push("improvement-missing-activity", action.id, action.sourceActivityId);
+    }
+    if (action.sourceExecutionId && !executionIdSet.has(action.sourceExecutionId)) {
+      push("improvement-missing-execution", action.id, action.sourceExecutionId);
+    }
+    if (action.ownerRoleId && !roleIds.has(action.ownerRoleId)) {
+      push("improvement-missing-owner", action.id, action.ownerRoleId);
+    }
+  }
+
   if (fiveS) {
     const tasks = FIVE_S_SECTION_KEYS.flatMap((key) => fiveS[key]);
     for (const id of duplicateIds(tasks.map((task) => task.id))) {
@@ -654,6 +676,19 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
       routine.activityId && activityIds.has(routine.activityId) ? routine.activityId : null,
     roleId: routine.roleId && roleIds.has(routine.roleId) ? routine.roleId : null,
   }));
+  const improvements = dedupeIds(planner.improvements).map((action) => ({
+    ...action,
+    sourceActivityId:
+      action.sourceActivityId && activityIds.has(action.sourceActivityId)
+        ? action.sourceActivityId
+        : null,
+    sourceExecutionId:
+      action.sourceExecutionId &&
+      executions.some((record) => record.id === action.sourceExecutionId)
+        ? action.sourceExecutionId
+        : null,
+    ownerRoleId: action.ownerRoleId && roleIds.has(action.ownerRoleId) ? action.ownerRoleId : null,
+  }));
   const settings = {
     ...planner.settings,
     myRoleId:
@@ -679,6 +714,7 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     executions,
     routines,
     contacts,
+    improvements,
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };
