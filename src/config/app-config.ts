@@ -13,7 +13,7 @@ export const APP_CONFIG = {
   name: "Startup Planner",
   /** Repository / desktop product name. */
   productName: "Startup Operations",
-  version: "1.5.0",
+  version: "1.6.0",
   author: "Abdallah Aboudeif",
   description:
     "Startup Planner helps solo founders design operations, assign roles, manage responsibilities, and transfer how the business runs.",
