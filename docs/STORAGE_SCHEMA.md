@@ -213,6 +213,15 @@ losslessly (no contacts). Task `contactId` and execution
 `executorContactId` (stored opaquely since v8) become validated
 references. See `docs/CONTACT_MODEL.md`.
 
+## Schema v10 (M16)
+
+The planner gains `improvements[]` (Improvement Actions with source
+kind/activity/execution links + name snapshots, problem/objective/
+proposed action, owner, priority, status, target/actual completion,
+expected/actual impact, before/after metric snapshots). Pre-v10
+payloads migrate losslessly (no improvements). The 5S document is
+unchanged. See `docs/FIVE_S.md`.
+
 ## Referential integrity
 
 `validateWorkspace(planner, fiveS)` reports, and `repairWorkspace` fixes:
@@ -252,6 +261,8 @@ warn before confirming:
 - **Delete task / execution / routine (M14)** — task deletion removes
   dependency links and unlinks executions; execution/routine deletion
   removes only that record.
+- **Delete activity/execution/role (M16)** — Improvement Actions are
+  unlinked (source/owner cleared, snapshots kept), never deleted.
 - **Delete contact (M15)** — removes the contact and its interaction
   history; tasks/executions and other contacts' company links are
   unlinked and kept; roles it held keep existing.

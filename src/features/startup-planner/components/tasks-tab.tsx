@@ -64,7 +64,15 @@ import {
   todayIso,
   toIsoDate,
 } from "../tasks";
-import type { AppState, ExecutionRecord, OperationalTask, Routine } from "../types";
+import type {
+  AppState,
+  ExecutionRecord,
+  ImprovementAction,
+  OperationalTask,
+  Routine,
+} from "../types";
+import { improvementFromExecution } from "../improvements";
+import { ImprovementDialog } from "./improvements-panel";
 import { ConfirmDialog } from "./confirm-dialog";
 import { EmptyState, SummaryPill } from "./shared";
 
@@ -99,6 +107,7 @@ export function TasksTab({
   const [view, setView] = useState<TaskView>(DEFAULT_TASK_VIEW);
   const [taskDraft, setTaskDraft] = useState<OperationalTask | null>(null);
   const [executionDraft, setExecutionDraft] = useState<ExecutionRecord | null>(null);
+  const [improvementDraft, setImprovementDraft] = useState<ImprovementAction | null>(null);
   const [routineDraft, setRoutineDraft] = useState<Routine | null>(null);
   const [pendingTaskDelete, setPendingTaskDelete] = useState<OperationalTask | null>(null);
   const [pendingExecutionDelete, setPendingExecutionDelete] = useState<ExecutionRecord | null>(
@@ -658,6 +667,34 @@ export function TasksTab({
                           </Button>
                           <Button
                             size="sm"
+                            variant="outline"
+                            className="min-h-10 cursor-pointer"
+                            onClick={() =>
+                              setImprovementDraft(
+                                improvementFromExecution(
+                                  record,
+                                  state.activities.find((a) => a.id === record.activityId) ?? null,
+                                  {
+                                    title:
+                                      STRINGS.improvements.defaultTitles.execution(activityName),
+                                    problem: STRINGS.improvements.executionProblem(
+                                      T.outcome[record.outcome],
+                                      record.blockers,
+                                    ),
+                                    sourceExecutionLabel: T.executionLine(
+                                      activityName,
+                                      T.outcome[record.outcome],
+                                    ),
+                                  },
+                                  new Date().toISOString(),
+                                ),
+                              )
+                            }
+                          >
+                            {STRINGS.improvements.createFromExecution}
+                          </Button>
+                          <Button
+                            size="sm"
                             variant="ghost"
                             className="min-h-10 cursor-pointer text-destructive"
                             aria-label={T.executionFields.delete}
@@ -874,6 +911,16 @@ export function TasksTab({
           onClose={() => setTaskDraft(null)}
         />
       )}
+      <ImprovementDialog
+        state={state}
+        draft={improvementDraft}
+        isNew
+        onClose={() => setImprovementDraft(null)}
+        onSave={(action) => {
+          update({ improvements: [...state.improvements, action] }, STRINGS.improvements.created);
+          setImprovementDraft(null);
+        }}
+      />
       {executionDraft && (
         <ExecutionEditor
           draft={executionDraft}

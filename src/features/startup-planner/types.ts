@@ -5,6 +5,9 @@ import type {
   ExecutionOutcome,
   InteractionKind,
   FlowStepKind,
+  ImprovementPriority,
+  ImprovementSourceKind,
+  ImprovementStatus,
   IndustryId,
   MeasurementPeriod,
   ProductKind,
@@ -15,6 +18,7 @@ import type {
   TaskRecurrence,
   TaskStatus,
 } from "../../config/app-config";
+import type { FiveSSectionKey } from "./five-s-types";
 
 export type {
   ContactKind,
@@ -23,6 +27,9 @@ export type {
   ExecutionOutcome,
   InteractionKind,
   FlowStepKind,
+  ImprovementPriority,
+  ImprovementSourceKind,
+  ImprovementStatus,
   IndustryId,
   MeasurementPeriod,
   ProductKind,
@@ -320,6 +327,8 @@ export interface AppState {
   routines: Routine[];
   /** Contacts & relationships (M15, schema v9). */
   contacts: Contact[];
+  /** Improvement Actions (M16, schema v10), independent of 5S tasks. */
+  improvements: ImprovementAction[];
 }
 
 /** One checklist line inside a task or routine (M14). */
@@ -497,6 +506,69 @@ export interface Contact {
   activityIds: string[];
   productIds: string[];
   interactions: ContactInteraction[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * A point-in-time copy of an activity's metrics (M16), captured when
+ * an Improvement Action is created ("before") and when it completes
+ * or the user re-captures ("after"), so improvement is measured
+ * against what the activity actually looked like — never against
+ * silently rewritten current values.
+ */
+export interface MetricSnapshot {
+  time: number;
+  expectedTime: number | null;
+  cost: number;
+  efficiency: number;
+  frequency: number | null;
+  measurementPeriod: MeasurementPeriod;
+  /** ISO timestamp of the capture. */
+  capturedAt: string;
+}
+
+/**
+ * One continuous-improvement action (M16, docs/FIVE_S.md). Created
+ * from an activity, an execution, a bottleneck finding, a Lean
+ * waste, a performance issue, or manually. The source links are IDs
+ * into this startup's workspace with name snapshots beside them:
+ * deleting the source activity/execution clears the link but keeps
+ * the snapshot, so the improvement history is never destroyed.
+ * `fiveSSection` optionally places the action under one 5S section
+ * for tracking in the 5S tab; the action itself is independent of
+ * the 5S board document (no auto-sync in either direction).
+ * Owner identity is recorded data (role and/or name), not an account.
+ */
+export interface ImprovementAction {
+  id: string;
+  title: string;
+  sourceKind: ImprovementSourceKind;
+  sourceActivityId: string | null;
+  /** Activity name at capture time; survives activity deletion. */
+  sourceActivityNameSnapshot: string;
+  sourceExecutionId: string | null;
+  /** Human label of the source execution; survives its deletion. */
+  sourceExecutionLabelSnapshot: string;
+  /** Lean waste this action addresses, when sourceKind is lean-waste. */
+  wasteKey: WasteKey | null;
+  /** 5S section the action is tracked under, or null. */
+  fiveSSection: FiveSSectionKey | null;
+  problem: string;
+  objective: string;
+  proposedAction: string;
+  ownerRoleId: string | null;
+  ownerName: string;
+  priority: ImprovementPriority;
+  status: ImprovementStatus;
+  /** ISO calendar date (YYYY-MM-DD), or "" when unset. */
+  targetDate: string;
+  /** ISO timestamp of actual completion, or null while not done. */
+  completedAt: string | null;
+  expectedImpact: string;
+  actualImpact: string;
+  metricsBefore: MetricSnapshot | null;
+  metricsAfter: MetricSnapshot | null;
   createdAt: string;
   updatedAt: string;
 }

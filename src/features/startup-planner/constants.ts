@@ -130,6 +130,7 @@ export const DEFAULT_STATE: AppState = {
   executions: [],
   routines: [],
   contacts: [],
+  improvements: [],
   settings: {
     ...DEFAULT_WORKSPACE_SETTINGS,
     bottleneck: { ...DEFAULT_WORKSPACE_SETTINGS.bottleneck },

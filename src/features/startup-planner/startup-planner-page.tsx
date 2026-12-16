@@ -1618,6 +1618,7 @@ export function StartupPlannerPage() {
                 ) : (
                   <FiveSTab
                     plannerState={state}
+                    updatePlanner={update}
                     state={fiveSState}
                     onChange={(next, message, options) =>
                       commitFiveS(next, message, {
@@ -1670,6 +1671,7 @@ export function StartupPlannerPage() {
               <Suspense fallback={<TabFallback label={STRINGS.nav.reports} />}>
                 <ReportsTab
                   state={state}
+                  update={update}
                   fiveSState={fiveSState}
                   fiveSUnavailable={fiveSRecovery !== null}
                   onGoToPlanner={() => setTab("chain")}
@@ -1721,6 +1723,7 @@ export function StartupPlannerPage() {
           <ActivityModal
             activity={editing}
             state={state}
+            updatePlanner={update}
             fiveSState={fiveSState}
             fiveSUnavailable={fiveSRecovery !== null}
             onClose={closeActivity}

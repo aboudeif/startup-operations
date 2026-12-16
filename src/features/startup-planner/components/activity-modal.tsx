@@ -48,6 +48,9 @@ import { FIVE_S_SECTION_KEYS, type FiveSState } from "../five-s-types";
 import { uid } from "../helpers";
 import { hasValidationErrors, validateActivity } from "../validation";
 import { ConfirmDialog } from "./confirm-dialog";
+import { ImprovementDialog, ImprovementsPanel } from "./improvements-panel";
+import { improvementFromWaste } from "../improvements";
+import type { ImprovementAction } from "../types";
 import type {
   Activity,
   ActivityFlowStep,
@@ -70,9 +73,12 @@ export function ActivityModal({
   onSave,
   onDelete,
   onOpenRole,
+  updatePlanner,
 }: {
   activity: Activity;
   state: AppState;
+  /** Improvement Actions commit immediately (M16), draft untouched. */
+  updatePlanner: (patch: Partial<AppState>, successMessage?: string) => boolean;
   fiveSState: FiveSState;
   fiveSUnavailable: boolean;
   onClose: () => void;
@@ -88,6 +94,7 @@ export function ActivityModal({
   const [newSopTitle, setNewSopTitle] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [pendingSubtaskId, setPendingSubtaskId] = useState<string | null>(null);
+  const [wasteDraft, setWasteDraft] = useState<ImprovementAction | null>(null);
   const errors = validateActivity(a);
   const saveBlocked = hasValidationErrors(errors);
   const pendingSubtask = a.subtasks.find((subtask) => subtask.id === pendingSubtaskId);
@@ -208,9 +215,8 @@ export function ActivityModal({
         : [...step.dependencyActivityIds, activityId],
     });
 
-  // Real linked work (M13): 5S improvement tasks sourced from this
-  // activity. General tasks (M14) / improvement actions (M16) will
-  // join this list when those modules exist — nothing is invented.
+  // Real linked work: 5S tasks sourced from this activity (M13).
+  // Improvement Actions (M16) have their own section below.
   const linkedWork = FIVE_S_SECTION_KEYS.flatMap((key) =>
     fiveSState[key].filter((task) => task.sourceActivityId === a.id),
   );
@@ -1289,6 +1295,44 @@ export function ActivityModal({
               )}
             </div>
           </section>
+
+          <section id="activity-section-improvements" className="scroll-mt-2 space-y-4">
+            <h3 className="text-base font-semibold">
+              {STRINGS.activityEditor.sections["improvements"]}
+            </h3>
+            {a.wastes.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {a.wastes.map((waste) => (
+                  <Button
+                    key={waste}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-10 cursor-pointer"
+                    onClick={() =>
+                      setWasteDraft(
+                        improvementFromWaste(
+                          a,
+                          waste,
+                          {
+                            title: STRINGS.improvements.defaultTitles.waste(
+                              WASTE_LABELS[waste],
+                              a.name,
+                            ),
+                            problem: STRINGS.improvements.wasteProblem(WASTE_LABELS[waste], a.name),
+                          },
+                          new Date().toISOString(),
+                        ),
+                      )
+                    }
+                  >
+                    {STRINGS.improvements.createFromWaste(WASTE_LABELS[waste])}
+                  </Button>
+                ))}
+              </div>
+            )}
+            <ImprovementsPanel state={state} update={updatePlanner} activityId={a.id} compact />
+          </section>
         </div>
 
         <DialogFooter className="w-full shrink-0 gap-2 border-t border-border bg-background px-4 py-3 sm:justify-between sm:px-6">
@@ -1350,6 +1394,19 @@ export function ActivityModal({
         confirmLabel={STRINGS.deleteActivity.confirm}
         cancelLabel={STRINGS.deleteActivity.cancel}
         onConfirm={() => onDelete(a.id)}
+      />
+      <ImprovementDialog
+        state={state}
+        draft={wasteDraft}
+        isNew
+        onClose={() => setWasteDraft(null)}
+        onSave={(action) => {
+          updatePlanner(
+            { improvements: [...state.improvements, action] },
+            STRINGS.improvements.created,
+          );
+          setWasteDraft(null);
+        }}
       />
       <ConfirmDialog
         open={pendingSubtaskId !== null}

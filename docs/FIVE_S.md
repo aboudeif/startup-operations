@@ -1,7 +1,8 @@
 # 5S Management — Startup Operations
 
-Implemented across v1.0.0 (board), M1 (integrity/deletions), and M5
-(stabilization Phase 5: reliability & UX). Code:
+Implemented across v1.0.0 (board), M1 (integrity/deletions), M5
+(stabilization Phase 5: reliability & UX), and M16 (Improvement
+Actions, schema v10). Code:
 `src/features/startup-planner/5sService.ts` (React-free service +
 reporting), `five-s-types.ts`, `components/five-s/*`. Reporting
 constants live in `FIVE_S_REPORT` in `src/config/app-config.ts`; all
@@ -89,6 +90,49 @@ These rules are also shown in the 5S tab:
   sections at top level (the file stays restorable as a 5S board)
   and adds a `report` block (generated timestamp, summary, overdue,
   priority distribution, trend).
+
+## Improvement Actions (M16, schema v10)
+
+Continuous-improvement actions are their own planner entity
+(`AppState.improvements[]`, domain logic in `improvements.ts`, UI in
+`components/improvements-panel.tsx`) — **not** 5S board tasks. The
+5S document stays independent: creating/completing an action never
+creates, moves, or completes a 5S task, and vice versa (no opaque
+auto-sync). An action may carry a `fiveSSection` tracking label so
+it shows under a 5S section in the 5S tab, where all actions are
+listed with their source; the same records are tracked from the
+activity editor's Improvements section.
+
+An action records: title, source kind (`activity`, `execution`,
+`bottleneck`, `lean-waste`, `performance`, `manual`), source
+activity/execution links **with name/label snapshots**, optional
+Lean waste key, problem, objective, proposed action, owner
+(role and/or recorded name — data, not an account), priority
+(task priority scale), status (`proposed`, `planned`,
+`in-progress`, `done`, `cancelled`), target date, actual completion
+timestamp, expected vs actual impact, and before/after activity
+metric snapshots.
+
+Creation entry points: 5S tab (manual), activity editor (activity
+and per-waste Lean waste), Tasks tab execution rows (execution),
+Reports bottleneck findings (bottleneck, problem prefilled with the
+finding reason) and actual-vs-expected rows over target
+(performance). Creating from an activity captures its current
+metrics as "before"; completing captures current metrics as "after"
+(or capture on demand). Before/after comparison
+(`compareImprovementMetrics`) uses only the snapshots — time/cost/
+expected-time down and efficiency up count as improvement;
+untracked metrics report no delta instead of an invented one. The
+before snapshot is never rewritten by edits.
+
+Deletion preserves history: deleting the source activity,
+execution, or owner role clears only the live link/owner — the
+action, its snapshots, and its problem/impact history stay
+(centralized in `deletions.ts`, counted in the impact report).
+Integrity repair dedupes action IDs and clears dangling
+source/owner links. Actions live in the planner document, so
+multi-startup isolation, backup/restore, and export/import cover
+them with no extra document.
 
 ## Migration (schema v5)
 

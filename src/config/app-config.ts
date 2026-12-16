@@ -217,10 +217,13 @@ export const WORKSPACE_RESTORE = {
  * pre-v8 data migrates to empty collections. Version 9 (M15) adds
  * contacts with interaction history and role/activity/product/company
  * links; task/execution contact IDs become validated references.
+ * Version 10 (M16) adds Improvement Actions: continuous-improvement
+ * records linked to their source activity/execution/bottleneck/Lean
+ * waste/performance issue, independent of the 5S board document.
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 9,
+  current: 10,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -523,6 +526,7 @@ export const ACTIVITY_EDITOR_SECTIONS = [
   "sops",
   "flow-map",
   "links",
+  "improvements",
 ] as const;
 export type ActivityEditorSection = (typeof ACTIVITY_EDITOR_SECTIONS)[number];
 
@@ -657,3 +661,42 @@ export const NETWORK_MAP = {
   /** Cap rendered nodes so the map stays readable; list shows all. */
   maxNodes: 60,
 } as const;
+
+/**
+ * 5S & Continuous Improvement (M16, docs/FIVE_S.md). Improvement
+ * Actions are their own planner entity — NOT 5S board tasks — so the
+ * 5S document stays independent and there is no opaque auto-sync
+ * between the two. An action records where it came from (source kind
+ * plus source activity/execution links with name snapshots, so the
+ * history survives source deletion), the problem/objective/proposed
+ * action, owner, priority, status, target/actual completion, and
+ * expected vs actual impact, with before/after activity-metric
+ * snapshots for honest comparison. Labels live in i18n-en.ts.
+ */
+export const IMPROVEMENT_SOURCE_KINDS = [
+  "activity",
+  "execution",
+  "bottleneck",
+  "lean-waste",
+  "performance",
+  "manual",
+] as const;
+export type ImprovementSourceKind = (typeof IMPROVEMENT_SOURCE_KINDS)[number];
+export const DEFAULT_IMPROVEMENT_SOURCE_KIND: ImprovementSourceKind = "manual";
+
+export const IMPROVEMENT_STATUSES = [
+  "proposed",
+  "planned",
+  "in-progress",
+  "done",
+  "cancelled",
+] as const;
+export type ImprovementStatus = (typeof IMPROVEMENT_STATUSES)[number];
+export const DEFAULT_IMPROVEMENT_STATUS: ImprovementStatus = "proposed";
+/** Statuses that count as finished (never overdue). */
+export const IMPROVEMENT_CLOSED_STATUSES: readonly ImprovementStatus[] = ["done", "cancelled"];
+
+/** Improvement priorities share the task priority scale and weights. */
+export const IMPROVEMENT_PRIORITIES = TASK_PRIORITIES;
+export type ImprovementPriority = TaskPriority;
+export const DEFAULT_IMPROVEMENT_PRIORITY: ImprovementPriority = DEFAULT_TASK_PRIORITY;

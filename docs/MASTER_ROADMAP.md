@@ -5,7 +5,7 @@
 Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10–M15 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0)
+Status: In execution — M10–M16 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0; Release E = M16–M17 in progress)
 
 ---
 
@@ -189,7 +189,7 @@ General Task module independent of 5S (title/description/status/priority/start/d
 
 Contact types (customers, potential, suppliers, partners, investors, stakeholders, mentors, advisors, employees, contractors, professional, custom); profile (name/organization/position/contact info/type/notes/interaction history/related activities/roles/tasks/products/companies); Network Map; Role vs Contact separation, contact linked to roles, holder changeable; local contacts are data, not login users.
 
-### M16 — 5S & Continuous Improvement Integration
+### M16 — 5S & Continuous Improvement Integration — DELIVERED (schema v10; Improvement Actions in planner document, creation from activity/execution/bottleneck/Lean waste/performance/manual, before/after metric snapshots, source-deletion history preservation, 5S entity independent with no auto-sync; docs/FIVE_S.md)
 
 Keep Sort/Set in Order/Shine/Standardize/Sustain + UI quality. Improvement Actions created from activity/execution/bottleneck/waste/performance issue (source/problem/objective/action/owner/priority/status/target/actual completion/expected & actual impact); activity shows improvements, 5S shows source, before/after metrics, history survives source deletion; 5S entity independent, no opaque auto-sync.
 

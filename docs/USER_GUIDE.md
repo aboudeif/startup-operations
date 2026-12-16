@@ -264,6 +264,17 @@ Unassigned), priority (low/medium/high), due date, and completion state.
 - **Due dates** are calendar days: open tasks show "Overdue by N days"
   or due-today badges; completed tasks show their completion date and
   are never overdue.
+- **Improvement Actions** — below the board, continuous-improvement
+  actions with their source (activity, execution, bottleneck, Lean
+  waste, performance issue, or manual), problem/objective/proposed
+  action, owner, priority, status, target date, and expected vs
+  actual impact. Create them here or from an activity's Improvements
+  section, an execution row in Tasks, or a bottleneck/performance
+  row in Reports. Completing one captures the activity's current
+  metrics as "after" and compares them with the "before" snapshot
+  from creation. They are independent of 5S tasks — nothing syncs
+  automatically — and deleting the source activity keeps the action
+  and its history.
 - **Reporting** — summary panel, overdue list, priority distribution,
   8-week completion trend, and section/overall progress, mirrored in
   Reports. **Export JSON** downloads the board plus a report block; the
