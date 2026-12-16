@@ -6,7 +6,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+Stable release completing the Master Stabilization & Development Plan
+(M0–M9; see `docs/STABILIZATION_PLAN.md` and `docs/RELEASE_1.1.0.md`).
+Product scope unchanged and local-first: no backend, accounts, AI,
+collaboration, or financial features. Stored v1.0.0 data migrates
+automatically and losslessly (storage schema v5); desktop installers
+remain unsigned.
+
 ### Added
+
+- Documentation & stable release (M9): README rewritten to reflect
+  actual behavior (recovery, undo, backup/restore, flow analysis, 5S
+  reporting, desktop download, local-first model) with fresh
+  desktop/mobile screenshots from the sample workspace
+  (`docs/images/`); new `docs/USER_GUIDE.md` and
+  `docs/RELEASE_1.1.0.md` (release notes + Phase 10 criteria);
+  domain model, storage schema/migration, data flow, bottleneck rules,
+  handoff formula, flow map, 5S, backup/restore, and testing docs
+  verified against the code and corrected where stale;
+  CONTRIBUTING/SECURITY reviewed (full check suite incl. E2E/audit,
+  schema-migration rules, supported-version policy). Version bumped to
+  1.1.0 in `package.json`, `src-tauri/tauri.conf.json`,
+  `src-tauri/Cargo.toml`, and `APP_CONFIG.version`. A React
+  hydration-mismatch console error from the static SPA shell was
+  identified during screenshot verification and recorded as B-26 (P3,
+  known limitation; the app regenerates on the client and behaves
+  correctly).
 
 - E2E & quality engineering (M8, the single final verification pass):
   unit coverage filled per area (storage, migration v1–v5, validation,

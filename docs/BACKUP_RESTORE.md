@@ -38,7 +38,7 @@ settings), 5S board, and theme:
 ```json
 {
   "schemaVersion": 5,
-  "appVersion": "1.0.0",
+  "appVersion": "1.1.0",
   "exportedAt": "2026-12-16T00:00:00.000Z",
   "data": {
     "kind": "startup-operations-workspace",

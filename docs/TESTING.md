@@ -97,12 +97,18 @@ First run locally: `npx playwright install chromium` (the pinned
   TanStack requires Vite 8 — a separate migration), and
   `cross-spawn` is forced to ^8 via `overrides`.
 
-## Final verification (M8)
+## Final verification (M8, re-verified for the v1.1.0 release in M9)
 
-The M8 pass additionally verified, locally and headlessly: the full
-unit + integration + E2E suites, typecheck, lint, web build, desktop
-bundle build, rendering with the sample workspace and a large
-workspace (500 activities / 1,000 5S tasks), a Technical Requirements
-§6 audit of the feature codebase, and the bug register end state
-(`docs/BUG_REGISTER.md`). Native Tauri installers and real-device
-checks remain human verification (see `docs/BACKUP_RESTORE.md`).
+The M8 pass verified, locally and headlessly: 168 unit/integration
+tests, 14 Playwright E2E tests (including axe scans with zero
+critical/serious violations and a mobile-viewport smoke test),
+typecheck, lint, web build, desktop bundle build, rendering with the
+sample workspace and a large workspace (500 activities / 2,000
+subtasks / 1,000 5S tasks), a Technical Requirements §6 audit of the
+feature codebase, `npm audit` with zero findings, and the bug register
+end state (B-01–B-25 fixed, no P0/P1 open; `docs/BUG_REGISTER.md`).
+M9 re-ran the suites and builds for the v1.1.0 documentation/release
+change and verified the desktop release assets against
+`SHA256SUMS.txt`. Native Tauri installers on real operating systems
+and real-device checks remain human verification (see
+`docs/BACKUP_RESTORE.md` and `docs/RELEASE_1.1.0.md`).

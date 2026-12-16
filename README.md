@@ -5,9 +5,10 @@ linked to roles, find bottlenecks, see the operations flow map, and run
 5S management — with all data saved on your device.
 
 **Live app:** https://startup.opensaashub.com/ (branded **Startup
-Planner**)
+Planner**) · **Version:** 1.1.0 · **User guide:**
+[docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 
-![Startup Operations — operations flow map](docs/images/flow-map.jpg)
+![Startup Operations — planner board with operating lanes](docs/images/planner-desktop.png)
 
 ## What it does
 
@@ -18,52 +19,106 @@ chain planner with operational discipline tools in one local-first app:
 - **Planner (value chain board)** — organize activities into operating
   lanes (Inbound Logistics, Operations, Outbound Logistics, Marketing &
   Sales, and Service by default; fully editable in Setup). Each activity
-  carries time, cost, and efficiency metrics, a Healthy / At Risk /
-  Critical status, and Lean waste tags (the seven wastes: Transport,
-  Inventory, Motion, Waiting, Overproduction, Overprocessing, Defects).
+  carries a purpose, trigger, inputs/outputs, expected outcome,
+  execution steps, time/cost/efficiency metrics (actual and expected
+  time, frequency, measurement period, selectable currency — EGP by
+  default), a Healthy / At Risk / Critical status, and Lean waste tags
+  (the seven wastes: Transport, Inventory, Motion, Waiting,
+  Overproduction, Overprocessing, Defects).
 - **Activity analysis linked to roles** — every activity gets a RACI
-  assignment (Accountable, Responsible, Consulted, Informed) and
-  documented subtasks with owner roles and statuses, so a future
-  teammate can pick the work up with context.
+  assignment (Accountable, Responsible, Consulted, Informed) with
+  warnings when ownership is missing or ambiguous, and documented
+  subtasks (owner role, status, expected output, notes) with a
+  completion percentage, so a future teammate can pick the work up with
+  context.
 - **Operations flow map** — link activities with "Connects To" and see
-  the whole chain as a flow map across lanes, including links back to
-  earlier lanes.
-- **Reports & bottlenecks** — KPI totals (activities, time, cost),
-  automatic bottleneck detection (critical status, low efficiency, or
-  high cycle time), Lean waste frequency, handoff readiness, role load,
-  and 5S completion.
+  the whole chain across lanes, including back-links to earlier lanes.
+  Click a node for details and incoming/outgoing highlighting; zoom,
+  fit-to-screen, pan, touch, and keyboard navigation are supported.
+  Flow analysis lists independent activities (informational, not a
+  problem), starting/end points, branching, complex handoffs, circular
+  dependencies, and the critical operational path.
+- **Reports & bottlenecks** — KPI totals grouped by measurement period
+  (unlike units are never summed), an independent bottleneck engine
+  that explains each finding (rule, severity, measured value,
+  threshold, baseline, suggested investigation) with baseline-aware
+  time comparison and user-defined thresholds, manual risk status kept
+  separate from detected bottlenecks, actual vs expected time,
+  operational health and risk summaries, Lean waste frequency, role
+  load, and a handoff readiness score whose formula is shown to you.
 - **5S management** — Sort, Set in Order, Shine, Standardize, and
   Sustain boards. Add your own tasks or pull them from planner
-  activities, give each an owner role, priority, and due date, and drag
-  tasks through the 5S cycle with progress reporting.
+  activities, give each an owner role, priority, and due date, and move
+  tasks through the 5S cycle by drag & drop or the Move-to menu
+  (touch/keyboard). Overdue badges, priority distribution, an 8-week
+  completion trend, and section progress are reported in the 5S tab and
+  in Reports.
 - **Product pillars** — pick the value dimensions that matter to your
   customers (Functionality, Usability, Reliability, Performance, and
   more) and keep them visible in the header.
-- **Import / export** — your planner data is a single JSON file you can
-  back up, share, or move between the web and desktop versions; the 5S
-  board exports its own JSON report.
-- **Dark mode** and a responsive layout with mobile quick actions.
+- **Data safety** — versioned storage with lossless migration from
+  older versions (including v1.0.0 data), referential-integrity repair,
+  a recovery flow that preserves corrupt or newer-schema data instead
+  of overwriting it, save-failure (including quota) reporting, Undo
+  for deletions (toast action or Ctrl/Cmd+Z), and a save-state
+  indicator in the header.
+- **Backup & portability** — Setup → Backup & portability downloads a
+  dated full-workspace backup (planner + 5S + theme in one JSON file)
+  and restores it with validation, schema-compatibility checks, a
+  summary confirmation, preservation of the replaced data, and undo.
+  Header Export/Import moves the planner document; the 5S board exports
+  its own JSON report. See [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md).
+- **Accessible, mobile-friendly UI** — responsive layout (lanes stack
+  on phones, unified Actions menu), keyboard navigation, labelled
+  fields, visible focus, status as text (not colour alone), reduced
+  motion, WCAG AA contrast, and dark mode.
 
 Everything runs in your browser (or the desktop app): data is stored in
 `localStorage` on your device, there is no account, no backend, and no
-tracking.
+tracking. Web and desktop copies are independent — move data between
+them with a backup file.
+
+![Operations flow map with downstream and back-links](docs/images/flow-map-desktop.png)
+
+More screenshots: [Reports](docs/images/reports-desktop.png) ·
+[5S](docs/images/five-s-desktop.png) · [Setup](docs/images/setup-desktop.png) ·
+[Planner on mobile](docs/images/planner-mobile.png) ·
+[5S on mobile](docs/images/five-s-mobile.png)
 
 ## Desktop app
 
 Download the installer for your platform from the
 [latest release](https://github.com/aboudeif/startup-operations/releases/latest):
-Windows (`.exe` / `.msi`), macOS (`.dmg`), and Linux (`.AppImage` /
-`.deb` / `.rpm`). Verify downloads against `SHA256SUMS.txt` in the same
-release.
+Windows (`.exe` setup / `.msi`), macOS universal (`.dmg` / `.tar.gz`),
+and Linux (`.AppImage` / `.deb` / `.rpm`). Verify downloads against
+`SHA256SUMS.txt` in the same release.
 
 The desktop build is a [Tauri 2](https://tauri.app) shell around the
-exact same React app, bundled as a static SPA — it works fully offline.
+exact same React app, bundled as a static SPA — it works fully offline,
+with a Content Security Policy and no Tauri permissions granted to the
+frontend. Installing v1.1.0 over v1.0.0 keeps your data (same app
+identifier); stored v1.0.0 data migrates automatically on first load.
+Download a backup first anyway — it takes one click.
 
 > **Unsigned builds:** installers are not code-signed yet. On macOS, if
 > Gatekeeper blocks the app, right-click it and choose **Open**, or run
 > `xattr -dr com.apple.quarantine "/Applications/Startup Operations.app"`.
 > On Windows, SmartScreen may ask for confirmation — choose **More info
 > → Run anyway**.
+
+## Documentation
+
+- [User guide](docs/USER_GUIDE.md) — how to use every tab and feature.
+- [Backup, restore, and portability](docs/BACKUP_RESTORE.md)
+- [Domain model](docs/DOMAIN_MODEL.md) ·
+  [Storage schema, migration, and recovery](docs/STORAGE_SCHEMA.md) ·
+  [Data flow](docs/DATA_FLOW.md)
+- [Bottleneck rules](docs/BOTTLENECK_RULES.md) ·
+  [Handoff readiness formula](docs/HANDOFF_READINESS.md) ·
+  [Flow map](docs/FLOW_MAP.md) · [5S management](docs/FIVE_S.md)
+- [Testing](docs/TESTING.md) · [Bug register](docs/BUG_REGISTER.md) ·
+  [Stabilization plan](docs/STABILIZATION_PLAN.md) ·
+  [Release notes 1.1.0](docs/RELEASE_1.1.0.md)
 
 ## Tech stack
 
@@ -76,7 +131,8 @@ exact same React app, bundled as a static SPA — it works fully offline.
   [shadcn/ui](https://ui.shadcn.com) (Radix primitives) +
   [Lucide](https://lucide.dev) icons
 - [Tauri 2](https://tauri.app) for the desktop app
-- [Vitest](https://vitest.dev) for unit tests
+- [Vitest](https://vitest.dev) unit/integration tests and
+  [Playwright](https://playwright.dev) E2E + axe accessibility tests
 
 ## Run locally
 
@@ -90,25 +146,26 @@ npm run dev        # web dev server
 Other scripts:
 
 ```bash
-npm run build          # production web build (dist/client)
-npm run build:desktop  # static SPA bundle for Tauri (dist/client/index.html)
-npm run desktop:dev    # Tauri desktop in dev mode (needs Rust toolchain)
-npm run desktop:build  # Tauri installers for your platform
-npm run typecheck      # tsc --noEmit
-npm run lint           # eslint
-npm test               # vitest unit tests (incl. migration)
+npm run build            # production web build (dist/client)
+npm run build:desktop    # static SPA bundle for Tauri (dist/client/index.html)
+npm run desktop:dev      # Tauri desktop in dev mode (needs Rust toolchain)
+npm run desktop:build    # Tauri installers for your platform
+npm run typecheck        # tsc --noEmit
+npm run lint             # eslint
+npm test                 # vitest unit tests (incl. migration)
 npm run test:integration # integration + migration scenarios
-npm run test:e2e       # Playwright E2E + axe accessibility (desktop bundle)
+npm run test:e2e         # Playwright E2E + axe accessibility (desktop bundle)
 ```
 
 ## Project structure
 
 - `src/config/app-config.ts` — centralized configuration: app name,
-  URLs, storage keys, thresholds, and layout constants.
+  version, URLs, storage keys/schema, thresholds, and layout constants.
 - `src/config/i18n-en.ts` — English UI strings for the planner feature.
 - `src/features/startup-planner/` — the planner, reports, flow map,
-  setup, and 5S management feature (components, storage/sanitizing,
-  validation, flow geometry, and unit tests beside the logic).
+  setup, and 5S management feature. Domain logic (storage envelope,
+  integrity, deletions, bottleneck engine, flow analysis, 5S reporting,
+  undo) lives in React-free modules with unit tests beside them.
 - `src/components/ui/` — vendored shadcn/ui components.
 - `src-tauri/` — Tauri 2 desktop shell.
 - `e2e/` — Playwright E2E + accessibility suite (see `docs/TESTING.md`).

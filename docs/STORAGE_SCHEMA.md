@@ -27,7 +27,7 @@ Every stored and exported document is wrapped:
 ```json
 {
   "schemaVersion": 5,
-  "appVersion": "1.0.0",
+  "appVersion": "1.1.0",
   "exportedAt": "2026-12-16T00:00:00.000Z",
   "data": {
     "types": [],
@@ -92,7 +92,7 @@ Each document load returns exactly one of:
 | ------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `none`        | No payload stored                             | Start from defaults/empty; autosave on                                                   |
 | `valid`       | Payload parsed, sanitized, integrity-repaired | Use it; toast if migrated or repaired; autosave on (writes current envelope)             |
-| `corrupt`     | Unparseable or wrong-shape payload            | **Autosave off for that document**; original copied to backup slot; recovery panel shown |
+| `corrupt`     | Unparseable or wrong-shape payload            | **Autosave off for that document**; original preserved (backup slot only when empty, so a restorable backup is never overwritten — B-20); recovery panel shown |
 | `unsupported` | `schemaVersion` newer than this app           | Same as corrupt, with an update-the-app message                                          |
 
 The first present key wins (current before legacy): a corrupt current
@@ -118,7 +118,8 @@ For a corrupt/unsupported document the user can:
    unlinks them from the old planner.
 
 The backup slot is written before migration, integrity repair, import
-replacement, and when corruption is detected — never by routine autosave.
+replacement, and restore — never by routine autosave, and corruption
+detection never overwrites an existing restorable backup (B-20).
 The explicit full Reset clears main keys, legacy keys, and backups.
 
 ## Save failures and quota
