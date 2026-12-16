@@ -278,3 +278,12 @@ the generated description are derived in `documentation.ts`, never
 stored. `AppState.sops[]` holds minimal SOP records linked from
 activities and roles. See `docs/ACTIVITY_MODEL.md` and
 `docs/ROLE_MODEL.md`.
+
+## Operational tasks & execution (M14, schema v8)
+
+`AppState.tasks[]` (general tasks, independent of 5S),
+`AppState.executions[]` (actual activity runs; planning definition
+never overwritten by actuals), and `AppState.routines[]`
+(daily/weekly routines) live in the planner document of one startup.
+Relations are IDs stored once on the child; `contactId`/`roadmapItemId`
+are opaque until M15/M18. See `docs/TASK_MODEL.md`.

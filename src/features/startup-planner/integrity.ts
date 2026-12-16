@@ -2,6 +2,7 @@ import { DEFAULT_LANE_COLOR } from "../../config/app-config";
 import { STRINGS } from "../../config/i18n-en";
 import { FIVE_S_SECTION_KEYS, type FiveSState, type FiveSTask } from "./five-s-types";
 import { reportingCreatesCycle } from "./documentation";
+import { dependencyCreatesCycle } from "./tasks";
 import { uid } from "./helpers";
 import type { Activity, AppState } from "./types";
 
@@ -73,7 +74,22 @@ export type IntegrityIssueCode =
   | "role-reports-to-self"
   | "role-reporting-cycle"
   | "role-missing-kpi"
-  | "role-missing-sop";
+  | "role-missing-sop"
+  | "duplicate-task-id"
+  | "duplicate-execution-id"
+  | "duplicate-routine-id"
+  | "task-missing-role"
+  | "task-missing-activity"
+  | "task-missing-product"
+  | "task-missing-dependency"
+  | "task-self-dependency"
+  | "task-dependency-cycle"
+  | "execution-missing-activity"
+  | "execution-missing-task"
+  | "execution-missing-role"
+  | "routine-missing-activity"
+  | "routine-missing-role"
+  | "settings-missing-my-role";
 
 export interface IntegrityIssue {
   code: IntegrityIssueCode;
@@ -263,6 +279,66 @@ export function validateWorkspace(planner: AppState, fiveS?: FiveSState): Integr
     }
   }
 
+  // Operational tasks, executions, routines (M14). Contact (M15) and
+  // roadmap-item (M18) IDs are opaque until those modules land.
+  for (const id of duplicateIds(planner.tasks.map((task) => task.id))) {
+    push("duplicate-task-id", id);
+  }
+  for (const id of duplicateIds(planner.executions.map((record) => record.id))) {
+    push("duplicate-execution-id", id);
+  }
+  for (const id of duplicateIds(planner.routines.map((routine) => routine.id))) {
+    push("duplicate-routine-id", id);
+  }
+  const taskIds = new Set(planner.tasks.map((task) => task.id));
+  for (const task of planner.tasks) {
+    if (task.assignedRoleId && !roleIds.has(task.assignedRoleId)) {
+      push("task-missing-role", task.id, task.assignedRoleId);
+    }
+    if (task.activityId && !activityIds.has(task.activityId)) {
+      push("task-missing-activity", task.id, task.activityId);
+    }
+    if (task.productId && !productIds.has(task.productId)) {
+      push("task-missing-product", task.id, task.productId);
+    }
+    for (const dependencyId of task.dependencyTaskIds) {
+      if (dependencyId === task.id) push("task-self-dependency", task.id, dependencyId);
+      else if (!taskIds.has(dependencyId)) {
+        push("task-missing-dependency", task.id, dependencyId);
+      }
+    }
+    if (dependencyCreatesCycle(planner.tasks, task.id, task.dependencyTaskIds)) {
+      push("task-dependency-cycle", task.id);
+    }
+  }
+  for (const record of planner.executions) {
+    if (record.activityId && !activityIds.has(record.activityId)) {
+      push("execution-missing-activity", record.id, record.activityId);
+    }
+    if (record.taskId && !taskIds.has(record.taskId)) {
+      push("execution-missing-task", record.id, record.taskId);
+    }
+    if (record.executorRoleId && !roleIds.has(record.executorRoleId)) {
+      push("execution-missing-role", record.id, record.executorRoleId);
+    }
+    for (const handoff of record.handoffs) {
+      if (handoff.toRoleId && !roleIds.has(handoff.toRoleId)) {
+        push("execution-missing-role", record.id, handoff.toRoleId);
+      }
+    }
+  }
+  for (const routine of planner.routines) {
+    if (routine.activityId && !activityIds.has(routine.activityId)) {
+      push("routine-missing-activity", routine.id, routine.activityId);
+    }
+    if (routine.roleId && !roleIds.has(routine.roleId)) {
+      push("routine-missing-role", routine.id, routine.roleId);
+    }
+  }
+  if (planner.settings.myRoleId && !roleIds.has(planner.settings.myRoleId)) {
+    push("settings-missing-my-role", undefined, planner.settings.myRoleId);
+  }
+
   if (fiveS) {
     const tasks = FIVE_S_SECTION_KEYS.flatMap((key) => fiveS[key]);
     for (const id of duplicateIds(tasks.map((task) => task.id))) {
@@ -441,12 +517,63 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     };
   });
 
+  // Tasks / executions / routines repair (M14): dangling links clear,
+  // records themselves are kept (execution history survives activity
+  // deletion via its name snapshot). Dependency cycles are broken
+  // deterministically in workspace order, like reporting cycles.
+  const dedupedTasks = dedupeIds(planner.tasks);
+  const taskIdSet = new Set(dedupedTasks.map((task) => task.id));
+  const tasks = dedupedTasks.map((task) => ({
+    ...task,
+    assignedRoleId:
+      task.assignedRoleId && roleIds.has(task.assignedRoleId) ? task.assignedRoleId : null,
+    activityId: task.activityId && activityIds.has(task.activityId) ? task.activityId : null,
+    productId: task.productId && productIdSet.has(task.productId) ? task.productId : null,
+    dependencyTaskIds: [...new Set(task.dependencyTaskIds)].filter(
+      (id) => id !== task.id && taskIdSet.has(id),
+    ),
+  }));
+  for (const task of tasks) {
+    task.dependencyTaskIds = task.dependencyTaskIds.filter(
+      (dependencyId) =>
+        !dependencyCreatesCycle(
+          tasks.map((item) => (item.id === task.id ? { ...item, dependencyTaskIds: [] } : item)),
+          task.id,
+          [dependencyId],
+        ),
+    );
+  }
+  const executions = dedupeIds(planner.executions).map((record) => ({
+    ...record,
+    activityId: record.activityId && activityIds.has(record.activityId) ? record.activityId : null,
+    taskId: record.taskId && taskIdSet.has(record.taskId) ? record.taskId : null,
+    executorRoleId:
+      record.executorRoleId && roleIds.has(record.executorRoleId) ? record.executorRoleId : null,
+    handoffs: record.handoffs.map((handoff) => ({
+      ...handoff,
+      toRoleId: handoff.toRoleId && roleIds.has(handoff.toRoleId) ? handoff.toRoleId : null,
+    })),
+  }));
+  const routines = dedupeIds(planner.routines).map((routine) => ({
+    ...routine,
+    activityId:
+      routine.activityId && activityIds.has(routine.activityId) ? routine.activityId : null,
+    roleId: routine.roleId && roleIds.has(routine.roleId) ? routine.roleId : null,
+  }));
+  const settings = {
+    ...planner.settings,
+    myRoleId:
+      planner.settings.myRoleId && roleIds.has(planner.settings.myRoleId)
+        ? planner.settings.myRoleId
+        : null,
+  };
+
   const repairedPlanner: AppState = {
     types: repairedTypes,
     roles: repairedRoles,
     pillars: [...new Set(planner.pillars)],
     activities,
-    settings: planner.settings,
+    settings,
     profile,
     products: repairedProducts,
     customerSegments,
@@ -454,6 +581,9 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     productPillars,
     kpis,
     sops,
+    tasks,
+    executions,
+    routines,
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };

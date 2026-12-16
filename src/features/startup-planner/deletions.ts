@@ -29,6 +29,14 @@ export interface DeletionImpact {
   fiveSOwnersCleared: number;
   /** Activity/role links to a deleted SOP that were removed (M13). */
   sopLinksRemoved: number;
+  /** Tasks unlinked from a deleted activity/role/product (M14). */
+  tasksUnlinked: number;
+  /** Execution records unlinked (history kept via snapshot, M14). */
+  executionsUnlinked: number;
+  /** Routines unlinked from a deleted activity/role (M14). */
+  routinesUnlinked: number;
+  /** Dependency links removed by deleting a task (M14). */
+  dependencyLinksRemoved: number;
 }
 
 export interface DeletionResult {
@@ -46,6 +54,10 @@ const emptyImpact = (): DeletionImpact => ({
   fiveSTasksUnlinked: 0,
   fiveSOwnersCleared: 0,
   sopLinksRemoved: 0,
+  tasksUnlinked: 0,
+  executionsUnlinked: 0,
+  routinesUnlinked: 0,
+  dependencyLinksRemoved: 0,
 });
 
 function mapFiveSTasks(
@@ -114,9 +126,27 @@ function removeActivities(workspace: Workspace, removedIds: Set<string>): Deleti
       return { ...activity, flow, flowSteps };
     });
 
+  // M14: tasks/routines unlink and survive; execution history keeps
+  // its activity name snapshot so past runs stay readable.
+  const tasks = workspace.planner.tasks.map((task) => {
+    if (!task.activityId || !removedIds.has(task.activityId)) return task;
+    impact.tasksUnlinked += 1;
+    return { ...task, activityId: null };
+  });
+  const executions = workspace.planner.executions.map((record) => {
+    if (!record.activityId || !removedIds.has(record.activityId)) return record;
+    impact.executionsUnlinked += 1;
+    return { ...record, activityId: null };
+  });
+  const routines = workspace.planner.routines.map((routine) => {
+    if (!routine.activityId || !removedIds.has(routine.activityId)) return routine;
+    impact.routinesUnlinked += 1;
+    return { ...routine, activityId: null };
+  });
+
   return {
     workspace: {
-      planner: { ...workspace.planner, activities },
+      planner: { ...workspace.planner, activities, tasks, executions, routines },
       fiveS: unlinkFiveSSources(workspace.fiveS, removedIds, removedSubtaskIds, impact),
     },
     impact,
@@ -182,6 +212,28 @@ export function deleteRole(workspace: Workspace, roleId: string): DeletionResult
     return { ...task, ownerRoleId: null };
   });
 
+  // M14: task assignments, execution executors/handoffs, routine
+  // owners, and the My Tasks role clear instead of dangling.
+  const tasks = workspace.planner.tasks.map((task) => {
+    if (task.assignedRoleId !== roleId) return task;
+    impact.tasksUnlinked += 1;
+    return { ...task, assignedRoleId: null };
+  });
+  const executions = workspace.planner.executions.map((record) => {
+    const executorGone = record.executorRoleId === roleId;
+    const handoffs = record.handoffs.map((handoff) =>
+      handoff.toRoleId === roleId ? { ...handoff, toRoleId: null } : handoff,
+    );
+    if (!executorGone && handoffs.every((h, i) => h === record.handoffs[i])) return record;
+    impact.executionsUnlinked += 1;
+    return { ...record, executorRoleId: executorGone ? null : record.executorRoleId, handoffs };
+  });
+  const routines = workspace.planner.routines.map((routine) => {
+    if (routine.roleId !== roleId) return routine;
+    impact.routinesUnlinked += 1;
+    return { ...routine, roleId: null };
+  });
+
   return {
     workspace: {
       planner: {
@@ -192,6 +244,16 @@ export function deleteRole(workspace: Workspace, roleId: string): DeletionResult
             role.reportsToRoleId === roleId ? { ...role, reportsToRoleId: null } : role,
           ),
         activities,
+        tasks,
+        executions,
+        routines,
+        settings: {
+          ...workspace.planner.settings,
+          myRoleId:
+            workspace.planner.settings.myRoleId === roleId
+              ? null
+              : workspace.planner.settings.myRoleId,
+        },
       },
       fiveS,
     },
@@ -270,6 +332,74 @@ export function deleteSop(workspace: Workspace, sopId: string): DeletionResult {
         sops: workspace.planner.sops.filter((sop) => sop.id !== sopId),
         activities,
         roles,
+      },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
+}
+
+/**
+ * Delete an operational task (M14): dependent tasks lose the
+ * dependency link, executions keep their history unlinked.
+ */
+export function deleteTask(workspace: Workspace, taskId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.tasks.some((task) => task.id === taskId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  const tasks = workspace.planner.tasks
+    .filter((task) => task.id !== taskId)
+    .map((task) => {
+      const dependencyTaskIds = task.dependencyTaskIds.filter((id) => id !== taskId);
+      impact.dependencyLinksRemoved += task.dependencyTaskIds.length - dependencyTaskIds.length;
+      return dependencyTaskIds.length === task.dependencyTaskIds.length
+        ? task
+        : { ...task, dependencyTaskIds };
+    });
+  const executions = workspace.planner.executions.map((record) => {
+    if (record.taskId !== taskId) return record;
+    impact.executionsUnlinked += 1;
+    return { ...record, taskId: null };
+  });
+  return {
+    workspace: { planner: { ...workspace.planner, tasks, executions }, fiveS: workspace.fiveS },
+    impact,
+  };
+}
+
+/** Delete one execution record (M14); the activity definition stays. */
+export function deleteExecution(workspace: Workspace, executionId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.executions.some((record) => record.id === executionId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        executions: workspace.planner.executions.filter((record) => record.id !== executionId),
+      },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
+}
+
+/** Delete a routine (M14) with its checklist. */
+export function deleteRoutine(workspace: Workspace, routineId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.routines.some((routine) => routine.id === routineId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        routines: workspace.planner.routines.filter((routine) => routine.id !== routineId),
       },
       fiveS: workspace.fiveS,
     },

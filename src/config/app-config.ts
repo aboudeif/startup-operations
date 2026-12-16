@@ -211,11 +211,14 @@ export const WORKSPACE_RESTORE = {
  * related-product and SOP links, per-activity flow steps, central
  * role documentation, and SOP records. Bump `current` only together
  * with a migration
- * in the storage layer (docs/STORAGE_SCHEMA.md).
+ * in the storage layer (docs/STORAGE_SCHEMA.md). Version 8 (M14) adds
+ * operational tasks, activity execution records, and daily/weekly
+ * routines, plus `settings.myRoleId` (the role "My Tasks" filters by);
+ * pre-v8 data migrates to empty collections.
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 7,
+  current: 8,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -526,3 +529,82 @@ export const DOCUMENTATION_LAYOUT = {
   shortRows: 2,
   longRows: 4,
 } as const;
+
+/**
+ * Operational Tasks & Execution (M14, docs/TASK_MODEL.md). A general
+ * task module independent of 5S improvement tasks: statuses are the
+ * board columns, priorities sort work, recurrence spawns the next
+ * occurrence on completion. Labels live in i18n-en.ts.
+ */
+export const TASK_STATUSES = ["todo", "in-progress", "blocked", "done", "cancelled"] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+export const DEFAULT_TASK_STATUS: TaskStatus = "todo";
+/** Statuses that count as finished (never overdue/upcoming). */
+export const TASK_CLOSED_STATUSES: readonly TaskStatus[] = ["done", "cancelled"];
+
+export const TASK_PRIORITIES = ["low", "medium", "high", "critical"] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+export const DEFAULT_TASK_PRIORITY: TaskPriority = "medium";
+/** Sort weight per priority (higher = more urgent). */
+export const TASK_PRIORITY_WEIGHT: Record<TaskPriority, number> = {
+  low: 0,
+  medium: 1,
+  high: 2,
+  critical: 3,
+};
+
+export const TASK_RECURRENCES = ["none", "daily", "weekly", "monthly"] as const;
+export type TaskRecurrence = (typeof TASK_RECURRENCES)[number];
+export const TASK_RECURRENCE_LIMITS = {
+  /** "Every N days/weeks/months" bounds. */
+  interval: { min: 1, max: 52, default: 1 },
+} as const;
+
+/** Task list/board/calendar views offered in the Tasks tab (M14). */
+export const TASK_VIEWS = [
+  "list",
+  "board",
+  "calendar",
+  "my-tasks",
+  "overdue",
+  "upcoming",
+  "by-activity",
+  "by-role",
+  "by-startup",
+] as const;
+export type TaskView = (typeof TASK_VIEWS)[number];
+export const DEFAULT_TASK_VIEW: TaskView = "list";
+
+export const TASK_PLANNING = {
+  /** "Upcoming" = due within this many days from today (inclusive). */
+  upcomingWindowDays: 7,
+  /** Local reminder horizon for due tasks/routines shown in-app. */
+  reminderWindowDays: 2,
+  /** Attachment links may only use these protocols (opened externally). */
+  attachmentProtocols: ["https:", "http:"],
+} as const;
+
+/** Outcome of one recorded activity execution (M14). */
+export const EXECUTION_OUTCOMES = ["success", "partial", "failed", "cancelled"] as const;
+export type ExecutionOutcome = (typeof EXECUTION_OUTCOMES)[number];
+export const DEFAULT_EXECUTION_OUTCOME: ExecutionOutcome = "success";
+export const EXECUTION_LIMITS = {
+  /** Actual cost of one run, workspace currency. */
+  cost: { min: 0, default: 0 },
+  /** Actual duration of one run, minutes. */
+  durationMinutes: { min: 0 },
+} as const;
+export const MINUTES_PER_HOUR = 60;
+
+/** Daily/weekly routines (M14): standing operational rhythms. */
+export const ROUTINE_KINDS = [
+  "daily-task",
+  "weekly-review",
+  "recurring-activity",
+  "checklist",
+] as const;
+export type RoutineKind = (typeof ROUTINE_KINDS)[number];
+export const ROUTINE_CADENCES = ["daily", "weekly"] as const;
+export type RoutineCadence = (typeof ROUTINE_CADENCES)[number];
+/** Weekday index (0 = Sunday, JS Date convention) for weekly routines. */
+export const WEEKDAY_INDEX = { min: 0, max: 6, default: 1 } as const;

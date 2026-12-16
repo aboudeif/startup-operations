@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- M14 Operational Tasks & Execution (storage schema v8): general task
+  module independent of 5S (status/priority/dates/assignee/related
+  activity/product/dependencies/recurrence/attachments/checklist/
+  comments; contact and roadmap links stored as IDs ready for
+  M15/M18) with List/Board/Calendar/My Tasks/Overdue/Upcoming/
+  By Activity/By Role/By Startup views; activity execution records
+  (actual duration/cost/outcome/blockers/handoffs) kept separate from
+  the activity definition with a planned-vs-actual comparison;
+  daily/weekly routines with checklists and local reminders.
+  See `docs/TASK_MODEL.md`.
+
 ## [1.3.0] - 2026-12-16
 
 Release C of `docs/MASTER_ROADMAP.md` (M13).

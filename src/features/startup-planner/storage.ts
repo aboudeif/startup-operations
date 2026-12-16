@@ -1,6 +1,18 @@
 import {
   CURRENCIES,
+  DEFAULT_TASK_PRIORITY,
+  DEFAULT_TASK_STATUS,
+  EXECUTION_LIMITS,
+  EXECUTION_OUTCOMES,
   FLOW_STEP_KINDS,
+  ROUTINE_CADENCES,
+  ROUTINE_KINDS,
+  TASK_PLANNING,
+  TASK_PRIORITIES,
+  TASK_RECURRENCES,
+  TASK_RECURRENCE_LIMITS,
+  TASK_STATUSES,
+  WEEKDAY_INDEX,
   DEFAULT_CURRENCY,
   DEFAULT_LANE_COLOR,
   INDUSTRIES,
@@ -10,10 +22,16 @@ import {
   STARTUP_STAGES,
   STORAGE_KEYS,
   type CurrencyCode,
+  type ExecutionOutcome,
   type FlowStepKind,
   type IndustryId,
   type ProductKind,
+  type RoutineCadence,
+  type RoutineKind,
   type StartupStage,
+  type TaskPriority,
+  type TaskRecurrence,
+  type TaskStatus,
   type WorkspaceKeys,
 } from "../../config/app-config";
 import { DEFAULT_STATE, LEGACY_STORAGE_KEYS, STORAGE_KEY, WASTE_LABELS } from "./constants";
@@ -38,10 +56,14 @@ import type {
   AppState,
   CustomerOutcome,
   CustomerSegment,
+  ChecklistItem,
+  ExecutionRecord,
   Kpi,
+  OperationalTask,
   Product,
   ProductPillar,
   Role,
+  Routine,
   Sop,
   StartupProfile,
   WorkspaceSettings,
@@ -71,7 +93,12 @@ export function sanitizeSettings(settings: unknown): WorkspaceSettings {
     ? (raw.currency as CurrencyCode)
     : DEFAULT_CURRENCY;
   // Schema v4: user bottleneck thresholds; older data gets the defaults.
-  return { currency, bottleneck: sanitizeBottleneckSettings(raw.bottleneck) };
+  // Schema v8 (M14): the role "My Tasks" filters by; older data -> null.
+  return {
+    currency,
+    bottleneck: sanitizeBottleneckSettings(raw.bottleneck),
+    myRoleId: typeof raw.myRoleId === "string" && raw.myRoleId ? raw.myRoleId : null,
+  };
 }
 
 function sanitizeText(value: unknown): string {
@@ -242,6 +269,172 @@ function sanitizeKpis(value: unknown): Kpi[] {
   }));
 }
 
+/** ISO timestamp or "" (task/execution timestamps, M14). */
+function sanitizeTimestamp(value: unknown): string {
+  if (typeof value !== "string" || !value) return "";
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? "" : new Date(parsed).toISOString();
+}
+
+function sanitizeChecklist(value: unknown): ChecklistItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((item) => ({
+    id: typeof item.id === "string" && item.id ? item.id : uid(),
+    title: sanitizeText(item.title),
+    done: item.done === true,
+  }));
+}
+
+/** http(s) attachment URL or "" — other protocols never survive import. */
+function sanitizeAttachmentUrl(value: unknown): string {
+  if (typeof value !== "string") return "";
+  try {
+    const url = new URL(value.trim());
+    return (TASK_PLANNING.attachmentProtocols as readonly string[]).includes(url.protocol)
+      ? url.toString()
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Operational tasks (M14); pre-v8 data migrates to none. */
+function sanitizeTasks(value: unknown): OperationalTask[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((task) => {
+    const id = typeof task.id === "string" && task.id ? task.id : uid();
+    const interval =
+      typeof task.recurrenceInterval === "number" && Number.isFinite(task.recurrenceInterval)
+        ? Math.min(
+            TASK_RECURRENCE_LIMITS.interval.max,
+            Math.max(TASK_RECURRENCE_LIMITS.interval.min, Math.round(task.recurrenceInterval)),
+          )
+        : TASK_RECURRENCE_LIMITS.interval.default;
+    return {
+      id,
+      title: sanitizeName(task.title, "Untitled Task"),
+      description: sanitizeText(task.description),
+      status: TASK_STATUSES.includes(task.status as TaskStatus)
+        ? (task.status as TaskStatus)
+        : DEFAULT_TASK_STATUS,
+      priority: TASK_PRIORITIES.includes(task.priority as TaskPriority)
+        ? (task.priority as TaskPriority)
+        : DEFAULT_TASK_PRIORITY,
+      startDate: sanitizeIsoDate(task.startDate),
+      dueDate: sanitizeIsoDate(task.dueDate),
+      completedAt: sanitizeTimestamp(task.completedAt) || null,
+      assignedRoleId: sanitizeNullableId(task.assignedRoleId),
+      assignedPersonName: sanitizeText(task.assignedPersonName),
+      // Opaque future-module links (M15 contact, M18 roadmap item):
+      // preserved verbatim until those modules validate them.
+      contactId: sanitizeNullableId(task.contactId),
+      activityId: sanitizeNullableId(task.activityId),
+      productId: sanitizeNullableId(task.productId),
+      roadmapItemId: sanitizeNullableId(task.roadmapItemId),
+      dependencyTaskIds: sanitizeIdList(task.dependencyTaskIds).filter((dep) => dep !== id),
+      recurrence: TASK_RECURRENCES.includes(task.recurrence as TaskRecurrence)
+        ? (task.recurrence as TaskRecurrence)
+        : "none",
+      recurrenceInterval: interval,
+      recurrenceEndDate: sanitizeIsoDate(task.recurrenceEndDate),
+      attachments: Array.isArray(task.attachments)
+        ? task.attachments
+            .filter(isRecord)
+            .map((attachment) => ({
+              id: typeof attachment.id === "string" && attachment.id ? attachment.id : uid(),
+              label: sanitizeText(attachment.label),
+              url: sanitizeAttachmentUrl(attachment.url),
+            }))
+            .filter((attachment) => attachment.url !== "")
+        : [],
+      checklist: sanitizeChecklist(task.checklist),
+      comments: Array.isArray(task.comments)
+        ? task.comments.filter(isRecord).map((comment) => ({
+            id: typeof comment.id === "string" && comment.id ? comment.id : uid(),
+            authorName: sanitizeText(comment.authorName),
+            body: sanitizeText(comment.body),
+            createdAt: sanitizeTimestamp(comment.createdAt),
+          }))
+        : [],
+      createdAt: sanitizeTimestamp(task.createdAt),
+      updatedAt: sanitizeTimestamp(task.updatedAt),
+    };
+  });
+}
+
+/** Activity execution records (M14); pre-v8 data migrates to none. */
+function sanitizeExecutions(value: unknown): ExecutionRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((record) => ({
+    id: typeof record.id === "string" && record.id ? record.id : uid(),
+    activityId: sanitizeNullableId(record.activityId),
+    activityNameSnapshot: sanitizeText(record.activityNameSnapshot),
+    taskId: sanitizeNullableId(record.taskId),
+    startedAt: sanitizeTimestamp(record.startedAt),
+    endedAt: sanitizeTimestamp(record.endedAt),
+    executorRoleId: sanitizeNullableId(record.executorRoleId),
+    executorName: sanitizeText(record.executorName),
+    executorContactId: sanitizeNullableId(record.executorContactId),
+    actualDurationMinutes:
+      typeof record.actualDurationMinutes === "number" &&
+      Number.isFinite(record.actualDurationMinutes)
+        ? Math.max(EXECUTION_LIMITS.durationMinutes.min, record.actualDurationMinutes)
+        : null,
+    actualCost:
+      typeof record.actualCost === "number" && Number.isFinite(record.actualCost)
+        ? Math.max(EXECUTION_LIMITS.cost.min, record.actualCost)
+        : EXECUTION_LIMITS.cost.default,
+    outcome: EXECUTION_OUTCOMES.includes(record.outcome as ExecutionOutcome)
+      ? (record.outcome as ExecutionOutcome)
+      : "success",
+    outcomeNotes: sanitizeText(record.outcomeNotes),
+    blockers: sanitizeText(record.blockers),
+    notes: sanitizeText(record.notes),
+    handoffs: Array.isArray(record.handoffs)
+      ? record.handoffs.filter(isRecord).map((handoff) => ({
+          id: typeof handoff.id === "string" && handoff.id ? handoff.id : uid(),
+          toRoleId: sanitizeNullableId(handoff.toRoleId),
+          toPersonName: sanitizeText(handoff.toPersonName),
+          note: sanitizeText(handoff.note),
+          at: sanitizeTimestamp(handoff.at),
+        }))
+      : [],
+    createdAt: sanitizeTimestamp(record.createdAt),
+  }));
+}
+
+/** Daily/weekly routines (M14); pre-v8 data migrates to none. */
+function sanitizeRoutines(value: unknown): Routine[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((routine) => ({
+    id: typeof routine.id === "string" && routine.id ? routine.id : uid(),
+    title: sanitizeName(routine.title, "Untitled Routine"),
+    kind: ROUTINE_KINDS.includes(routine.kind as RoutineKind)
+      ? (routine.kind as RoutineKind)
+      : "daily-task",
+    cadence: ROUTINE_CADENCES.includes(routine.cadence as RoutineCadence)
+      ? (routine.cadence as RoutineCadence)
+      : "daily",
+    weekday:
+      typeof routine.weekday === "number" && Number.isFinite(routine.weekday)
+        ? Math.min(WEEKDAY_INDEX.max, Math.max(WEEKDAY_INDEX.min, Math.round(routine.weekday)))
+        : WEEKDAY_INDEX.default,
+    activityId: sanitizeNullableId(routine.activityId),
+    roleId: sanitizeNullableId(routine.roleId),
+    checklist: sanitizeChecklist(routine.checklist),
+    reminderTime:
+      typeof routine.reminderTime === "string" &&
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(routine.reminderTime)
+        ? routine.reminderTime
+        : "",
+    notes: sanitizeText(routine.notes),
+    enabled: routine.enabled !== false,
+    lastCompletedDate: sanitizeIsoDate(routine.lastCompletedDate),
+    createdAt: sanitizeTimestamp(routine.createdAt),
+    updatedAt: sanitizeTimestamp(routine.updatedAt),
+  }));
+}
+
 /**
  * Coerce untrusted data (imported JSON, older storage) into a valid
  * AppState: names are trimmed, invalid metrics are clamped or replaced
@@ -359,6 +552,9 @@ export function sanitizeState(data: unknown): AppState {
     productPillars: sanitizeProductPillars(raw.productPillars),
     kpis: sanitizeKpis(raw.kpis),
     sops: sanitizeSops(raw.sops),
+    tasks: sanitizeTasks(raw.tasks),
+    executions: sanitizeExecutions(raw.executions),
+    routines: sanitizeRoutines(raw.routines),
   };
 }
 
