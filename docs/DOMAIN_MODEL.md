@@ -1,6 +1,6 @@
 # Domain Model — Startup Operations
 
-Entities and relations as implemented at v1.1.0 (storage schema v5;
+Entities and relations as implemented at v1.1.2 + M11 (storage schema v6;
 M0 baseline in `docs/TECHNICAL_BASELINE.md`, M1 integrity enforcement,
 M2 domain model, M3 bottleneck settings, M5 5S completion history noted
 where they landed). Core rules live in the
@@ -102,17 +102,17 @@ on load/import.
 
 ### FiveSTask (`five-s-types.ts:19-32`)
 
-| Field                     | Type                           | Notes                                        |
-| ------------------------- | ------------------------------ | -------------------------------------------- |
-| `id`                      | string                         |                                              |
-| `title`                   | string                         | Non-blank; sanitize drops blank-titled tasks |
-| `completed`               | boolean                        |                                              |
-| `createdAt` / `updatedAt` | ISO timestamp strings          |                                              |
-| `ownerRoleId`             | string → Role.id, or null      | Planner role                                 |
-| `dueDate`                 | `YYYY-MM-DD` or null           | Real calendar dates only (`sanitizeDueDate`) |
-| `priority`                | `"low" \| "medium" \| "high"`  | Default medium                               |
-| `sourceActivityId`        | string → Activity.id, optional | Set when created from a planner activity     |
-| `sourceSubtaskId`         | string → Subtask.id, optional  | Only meaningful with `sourceActivityId`      |
+| Field                     | Type                           | Notes                                                                                             |
+| ------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `id`                      | string                         |                                                                                                   |
+| `title`                   | string                         | Non-blank; sanitize drops blank-titled tasks                                                      |
+| `completed`               | boolean                        |                                                                                                   |
+| `createdAt` / `updatedAt` | ISO timestamp strings          |                                                                                                   |
+| `ownerRoleId`             | string → Role.id, or null      | Planner role                                                                                      |
+| `dueDate`                 | `YYYY-MM-DD` or null           | Real calendar dates only (`sanitizeDueDate`)                                                      |
+| `priority`                | `"low" \| "medium" \| "high"`  | Default medium                                                                                    |
+| `sourceActivityId`        | string → Activity.id, optional | Set when created from a planner activity                                                          |
+| `sourceSubtaskId`         | string → Subtask.id, optional  | Only meaningful with `sourceActivityId`                                                           |
 | `completedAt`             | ISO timestamp or null          | Completion time (M5, schema v5); null while open, legacy completed tasks migrate with `updatedAt` |
 
 ### FiveSState (`five-s-types.ts:34-40`)
@@ -199,3 +199,58 @@ activity IDs) are dropped by integrity repair (M1, B-04 fixed).
 
 While the 5S board is in recovery, planner deletions skip 5S cleanup with
 an explicit warning so the preserved 5S payload is never overwritten.
+
+## Startup context & value model (M11, schema v6)
+
+### StartupProfile (`types.ts`, embedded in AppState)
+
+`name`, `logoDataUrl` (image data URL, capped by `LOGO_LIMITS`, or
+null), `industry` (template ID or `""`), `businessModel` (free text),
+`stage`, `foundingDate` (ISO date or `""`), `description`, `vision`,
+`mission`, `valueProposition`, and `objectives[]`
+(`{id, title, description}`). All optional; pre-v6 data migrates to
+the empty profile.
+
+### CustomerSegment / Product / CustomerOutcome / ProductPillar / Kpi
+
+```text
+CustomerSegment * ─── * Product          (Product.segmentIds)
+Product         1 ─── * CustomerOutcome  (CustomerOutcome.productId)
+CustomerSegment 1 ─── * CustomerOutcome  (CustomerOutcome.segmentId, nullable)
+CustomerOutcome 1 ─── * ProductPillar    (ProductPillar.outcomeId)
+Activity        * ─── * CustomerOutcome  (Activity.customerOutcomeIds)
+Activity        * ─── * ProductPillar    (Activity.productPillarIds)
+Product         1 ─── * Kpi              (Kpi.productId, nullable = startup-wide)
+```
+
+The chain reads Product/Service -> Value Proposition (on the product)
+-> Customer Outcome -> Product Pillar -> Activities. Reverse views
+(activities for a product/outcome/pillar, coverage gaps) are derived
+in `value-model.ts`, never stored. `ProductPillar` is distinct from
+the legacy planning pillars (`AppState.pillars`, selected labels).
+
+Deletion: product -> outcomes + pillars removed, activities unlinked,
+KPIs become startup-wide; outcome -> pillars removed, activities
+unlinked; pillar/segment -> references cleaned. Integrity repair
+drops orphan outcomes/pillars and dangling activity links, clears
+missing segment/KPI-product references, and re-IDs duplicates.
+
+### Industry templates (`industry-templates.ts`)
+
+Data-only suggestions per industry (processes, roles, activities,
+KPIs). `applyIndustryTemplate` adds only user-selected items not
+already present (name match, case-insensitive), creates a selected
+activity's lane if needed, optionally sets profile industry/business
+model (never overwriting a user-written model), and never removes or
+renames anything. Idempotent.
+
+## Core domain model relations (roadmap target)
+
+Implemented today: Startup (profile; multi-startup registry in M12),
+Product, Customer Segment, Product Pillar, Activity, Role, KPI, 5S
+improvement tasks. Planned entities and their relations land per
+milestone: Task + Execution Record (M14), Contact (M15), Improvement
+Action (M16), Historical Snapshot / audit events (M17), Roadmap Item
+(M18), Calendar Event as a view over dated sources (M19). Each new
+entity stores its relations once, on the child, with deletion
+semantics documented here when it lands.

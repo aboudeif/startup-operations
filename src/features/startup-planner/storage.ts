@@ -2,8 +2,15 @@ import {
   CURRENCIES,
   DEFAULT_CURRENCY,
   DEFAULT_LANE_COLOR,
+  INDUSTRIES,
+  LOGO_LIMITS,
+  PRODUCT_KINDS,
+  STARTUP_STAGES,
   STORAGE_KEYS,
   type CurrencyCode,
+  type IndustryId,
+  type ProductKind,
+  type StartupStage,
 } from "../../config/app-config";
 import { DEFAULT_STATE, LEGACY_STORAGE_KEYS, STORAGE_KEY, WASTE_LABELS } from "./constants";
 import {
@@ -24,6 +31,12 @@ import { sanitizeMetrics, sanitizeName } from "./validation";
 import type {
   Activity,
   AppState,
+  CustomerOutcome,
+  CustomerSegment,
+  Kpi,
+  Product,
+  ProductPillar,
+  StartupProfile,
   WorkspaceSettings,
   ResponsibilityLevel,
   SubtaskStatus,
@@ -56,6 +69,118 @@ export function sanitizeSettings(settings: unknown): WorkspaceSettings {
 
 function sanitizeText(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Real ISO calendar date or "" (profile founding date, M11). */
+function sanitizeIsoDate(value: unknown): string {
+  if (typeof value !== "string" || !ISO_DATE_PATTERN.test(value)) return "";
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value ? "" : value;
+}
+
+/**
+ * Logo data URL or null (M11): only image data URLs within the size
+ * cap survive sanitize, so a hand-edited import cannot smuggle an
+ * arbitrary payload into an <img> or bloat the document.
+ */
+export function sanitizeLogoDataUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(value.trim());
+  if (!match) return null;
+  const mime = match[1].toLowerCase();
+  if (!(LOGO_LIMITS.mimeTypes as readonly string[]).includes(mime)) return null;
+  // Base64 expands bytes by 4/3; reject anything over the byte cap.
+  if (match[2].length > Math.ceil(LOGO_LIMITS.maxBytes / 3) * 4) return null;
+  return value.trim();
+}
+
+/** Startup profile from untrusted data; pre-v6 data gets the empty profile. */
+export function sanitizeProfile(profile: unknown): StartupProfile {
+  const raw = (isRecord(profile) ? profile : {}) as Partial<StartupProfile>;
+  return {
+    name: sanitizeText(raw.name).trim(),
+    logoDataUrl: sanitizeLogoDataUrl(raw.logoDataUrl),
+    industry: INDUSTRIES.includes(raw.industry as IndustryId) ? (raw.industry as IndustryId) : "",
+    businessModel: sanitizeText(raw.businessModel),
+    stage: STARTUP_STAGES.includes(raw.stage as StartupStage) ? (raw.stage as StartupStage) : "",
+    foundingDate: sanitizeIsoDate(raw.foundingDate),
+    description: sanitizeText(raw.description),
+    vision: sanitizeText(raw.vision),
+    mission: sanitizeText(raw.mission),
+    valueProposition: sanitizeText(raw.valueProposition),
+    objectives: Array.isArray(raw.objectives)
+      ? raw.objectives.filter(isRecord).map((objective) => ({
+          id: typeof objective.id === "string" && objective.id ? objective.id : uid(),
+          title: sanitizeName(objective.title, "Untitled Objective"),
+          description: sanitizeText(objective.description),
+        }))
+      : [],
+  };
+}
+
+function sanitizeIdList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? [...new Set(value.filter((id): id is string => typeof id === "string" && Boolean(id)))]
+    : [];
+}
+
+function sanitizeProducts(value: unknown): Product[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((product) => ({
+    id: typeof product.id === "string" && product.id ? product.id : uid(),
+    name: sanitizeName(product.name, "Untitled Product"),
+    kind: PRODUCT_KINDS.includes(product.kind as ProductKind)
+      ? (product.kind as ProductKind)
+      : "product",
+    description: sanitizeText(product.description),
+    valueProposition: sanitizeText(product.valueProposition),
+    segmentIds: sanitizeIdList(product.segmentIds),
+  }));
+}
+
+function sanitizeSegments(value: unknown): CustomerSegment[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((segment) => ({
+    id: typeof segment.id === "string" && segment.id ? segment.id : uid(),
+    name: sanitizeName(segment.name, "Untitled Segment"),
+    description: sanitizeText(segment.description),
+  }));
+}
+
+function sanitizeOutcomes(value: unknown): CustomerOutcome[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((outcome) => ({
+    id: typeof outcome.id === "string" && outcome.id ? outcome.id : uid(),
+    productId: typeof outcome.productId === "string" ? outcome.productId : "",
+    title: sanitizeName(outcome.title, "Untitled Outcome"),
+    description: sanitizeText(outcome.description),
+    segmentId:
+      typeof outcome.segmentId === "string" && outcome.segmentId ? outcome.segmentId : null,
+  }));
+}
+
+function sanitizeProductPillars(value: unknown): ProductPillar[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((pillar) => ({
+    id: typeof pillar.id === "string" && pillar.id ? pillar.id : uid(),
+    outcomeId: typeof pillar.outcomeId === "string" ? pillar.outcomeId : "",
+    name: sanitizeName(pillar.name, "Untitled Pillar"),
+    description: sanitizeText(pillar.description),
+  }));
+}
+
+function sanitizeKpis(value: unknown): Kpi[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((kpi) => ({
+    id: typeof kpi.id === "string" && kpi.id ? kpi.id : uid(),
+    name: sanitizeName(kpi.name, "Untitled KPI"),
+    definition: sanitizeText(kpi.definition),
+    target: sanitizeText(kpi.target),
+    unit: sanitizeText(kpi.unit),
+    productId: typeof kpi.productId === "string" && kpi.productId ? kpi.productId : null,
+  }));
 }
 
 /**
@@ -156,11 +281,26 @@ export function sanitizeState(data: unknown): AppState {
                 notes: sanitizeText(subtask.notes),
               }))
             : [],
+          // Schema v6 value-model links; pre-v6 data migrates to [].
+          customerOutcomeIds: sanitizeIdList(activity.customerOutcomeIds),
+          productPillarIds: sanitizeIdList(activity.productPillarIds),
         } satisfies Activity;
       })
     : [];
 
-  return { types, roles, pillars, activities, settings: sanitizeSettings(raw.settings) };
+  return {
+    types,
+    roles,
+    pillars,
+    activities,
+    settings: sanitizeSettings(raw.settings),
+    profile: sanitizeProfile(raw.profile),
+    products: sanitizeProducts(raw.products),
+    customerSegments: sanitizeSegments(raw.customerSegments),
+    customerOutcomes: sanitizeOutcomes(raw.customerOutcomes),
+    productPillars: sanitizeProductPillars(raw.productPillars),
+    kpis: sanitizeKpis(raw.kpis),
+  };
 }
 
 /**

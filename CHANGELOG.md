@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- M11 Startup Context & Domain Model (storage schema v6): Startup
+  Profile (name/logo/industry/business model/stage/founding date/
+  description/vision/mission/value proposition/objectives), nine
+  customizable Industry Templates (suggested processes/roles/
+  activities/KPIs, additive and idempotent), and the Product & Value
+  Model (Product/Service -> Value Proposition -> Customer Outcome ->
+  Product Pillar -> Activities) with customer segments, KPIs, and
+  activity -> customer-outcome/pillar linking. Older workspaces
+  migrate losslessly.
+
 ## [1.1.2] - 2026-12-16
 
 ### Fixed

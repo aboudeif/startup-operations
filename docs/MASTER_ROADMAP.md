@@ -2,10 +2,10 @@
 
 ## Master Product & Technical Development Roadmap
 
-Baseline: v1.1.0
+Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: Proposed Development Plan
+Status: In execution — M10 and M11 delivered; M12 in progress (Release B = M11–M12)
 
 ---
 
@@ -169,7 +169,7 @@ Status: Proposed Development Plan
 - لا يمكن فقد البيانات بسبب فشل Backup أو Restore.
 - CI وE2E وAccessibility وDesktop Builds ناجحة.
 
-### M11 — Startup Context & Domain Model
+### M11 — Startup Context & Domain Model — DELIVERED (schema v6; Startup + Products tabs, industry templates, value-model chain)
 
 Startup Profile (name/logo/industry/business model/stage/founding date/description/vision & mission/products & services/target segments/value proposition/objectives); Industry Templates (SaaS, E-commerce, Marketplace, Software Agency, Manufacturing, Professional Services, Education, Media & Content, Other/Custom) with suggested activities/roles/KPIs/processes, customizable; Product & Value Model: Product/Service → Value Proposition → Customer Outcome → Product Pillar → Activities; Core Domain Model relations (Startup, Product, Customer Segment, Pillar, Activity, Role, Task, Contact, SOP, Improvement Action, Roadmap Item, Calendar Event, Execution Record, Historical Snapshot). Acceptance: complete profile, customizable templates, clear product/value/activity relations, old workspace data unbroken, domain model documented.
 

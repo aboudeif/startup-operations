@@ -24,6 +24,8 @@ export function createActivity(
     flow: [],
     roles: [],
     subtasks: [],
+    customerOutcomeIds: [],
+    productPillarIds: [],
     ...partial,
   };
 }
