@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Storage & desktop reliability (M7): all persistence now goes through
+  a storage service abstraction (load/save/import/export/backup/
+  restore/migrate) — components no longer touch localStorage directly.
+  Setup gains **Backup & portability**: download a dated full-workspace
+  backup (planner + 5S + theme in one versioned envelope), export the
+  full workspace, and restore from a backup with validation, schema
+  compatibility checks, a summary confirmation, preservation of the
+  replaced data, and undo. Approximate on-device storage usage is
+  shown. The Tauri desktop app now ships a Content Security Policy
+  (previously `null`) verified against the desktop bundle, and the
+  frontend is granted no Tauri permissions. See
+  `docs/BACKUP_RESTORE.md`. No backend; the app remains fully offline
+  and local-first.
+
 - Mobile UX & accessibility (M6): deleting an activity, 5S task, lane,
   or role now offers Undo (toast action and Ctrl/Cmd+Z) restoring the
   exact prior workspace, including flow links, assignments, and 5S

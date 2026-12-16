@@ -30,7 +30,7 @@ remains.
 | B-11 | P2       | M1        | Fixed (M1) | **Import accepts wrong-shape JSON as success.** Any parseable JSON sanitizes into some state (e.g. `{}` → default lanes/roles, no activities) and shows "Data imported", replacing the user's data. No shape/version check, no preview, no backup of replaced data.                                                                                                            |
 | B-12 | P2       | M3        | Fixed (M3) | **Reports show average efficiency on bottleneck cards.** `reports-tab.tsx:216-218` renders `Avg eff: {avgEff}%` per activity instead of that activity's efficiency; manual red status and auto-detected bottlenecks are merged in one list; high-time rule compares unlike activities against the global mean.                                                                 |
 | B-13 | P3       | M1        | Fixed (M1) | **`uid()` collision risk.** 8-char `Math.random` IDs (`helpers.ts:6`) with no uniqueness check; collisions would corrupt references silently. (M1 integrity repair dedupes on load/import; stronger ID generation can follow.)                                                                                                                                                 |
-| B-14 | P2       | M7        | Open       | **Tauri CSP is `null`** (`src-tauri/tauri.conf.json`), and desktop data persistence across updates/installers has no automated test; native builds only verified in release CI.                                                                                                                                                                                                |
+| B-14 | P2       | M7        | Fixed (M7) | **Tauri CSP is `null`** (`src-tauri/tauri.conf.json`), and desktop data persistence across updates/installers has no automated test; native builds only verified in release CI.                                                                                                                                                                                                |
 | B-15 | P3       | M6/M9     | Fixed (M6) | **§6 leftovers.** Many user-facing strings are hardcoded in components (toasts, tab labels, headers) instead of `src/config/i18n-en.ts`; a few layout numbers live in components. Central config exists and is used for keys/thresholds/limits.                                                                                                                                |
 | B-16 | P2       | M4        | Fixed (M4) | **Flow map limitations.** Edges can cross and pass over nodes; long names truncate at 20 chars; no zoom/pan/fit, no click-to-open, hover-only highlighting (no touch/keyboard path), unconnected activities not called out. Direction handling (left/same-lane) is fixed and tested.                                                                                           |
 | B-17 | P2       | M5/M6     | Fixed (M5) | **5S drag-and-drop has no alternative.** Moving tasks requires HTML5 drag (mouse); no Move-To menu, touch, or keyboard path. Task action buttons are hover-revealed on ≥sm screens (`task-item.tsx:222`, always visible on mobile — verified), so touch users can delete/edit, but cannot move tasks between sections.                                                         |
@@ -114,3 +114,17 @@ remains.
   alone), and contrast fixes verified by `contrast.test.ts`
   (light primary/destructive/success and dark destructive-foreground
   now meet WCAG AA 4.5:1 for the pairs the UI uses).
+
+- B-14 was fixed in M7: the Tauri CSP is set (not `null`) to a
+  self-only policy (`default-src 'self'`, inline script/style allowed
+  only because the TanStack SPA shell ships inline bootstrap scripts,
+  `connect-src` limited to self + Tauri IPC, `object-src 'none'`) and
+  was verified against the real desktop bundle in headless Chromium
+  (renders, zero CSP violations, reload persistence intact). The
+  frontend capability grants **no** Tauri permissions (it uses no
+  Tauri APIs). Native installer/update persistence remains a human
+  check on real Windows/macOS/Linux; the update-with-data behaviour
+  and backup guidance are documented in `docs/BACKUP_RESTORE.md`.
+  M7 also adds the storage service abstraction (components no longer
+  touch localStorage) and full-workspace backup/restore with
+  validation, schema-compatibility checks, and undo.

@@ -1,1 +1,44 @@
-{"$schema":"https://schema.tauri.app/config/2","app":{"security":{"csp":null},"windows":[{"height":900,"label":"main","minHeight":600,"minWidth":900,"resizable":true,"title":"Startup Operations","width":1440}]},"build":{"beforeBuildCommand":"npm run build:desktop","beforeDevCommand":"npm run dev","devUrl":"http://localhost:5173","frontendDist":"../dist/client"},"bundle":{"active":true,"category":"Business","icon":["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.icns","icons/icon.ico"],"license":"Apache-2.0","licenseFile":"../LICENSE","longDescription":"Startup Operations (Startup Planner) is a value chain management tool for startup planning: analyze activities linked to roles, find bottlenecks, map the operations flow, and run 5S management. Data is stored locally on the device and the app works fully offline.","shortDescription":"Plan startup operations, roles, bottlenecks, flow, and 5S","targets":"all"},"identifier":"com.aboudeif.startup-operations","productName":"Startup Operations","version":"1.0.0"}
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+    },
+    "windows": [
+      {
+        "height": 900,
+        "label": "main",
+        "minHeight": 600,
+        "minWidth": 900,
+        "resizable": true,
+        "title": "Startup Operations",
+        "width": 1440
+      }
+    ]
+  },
+  "build": {
+    "beforeBuildCommand": "npm run build:desktop",
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../dist/client"
+  },
+  "bundle": {
+    "active": true,
+    "category": "Business",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "license": "Apache-2.0",
+    "licenseFile": "../LICENSE",
+    "longDescription": "Startup Operations (Startup Planner) is a value chain management tool for startup planning: analyze activities linked to roles, find bottlenecks, map the operations flow, and run 5S management. Data is stored locally on the device and the app works fully offline.",
+    "shortDescription": "Plan startup operations, roles, bottlenecks, flow, and 5S",
+    "targets": "all"
+  },
+  "identifier": "com.aboudeif.startup-operations",
+  "productName": "Startup Operations",
+  "version": "1.0.0"
+}

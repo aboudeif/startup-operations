@@ -1,10 +1,9 @@
-import { EXPORT_FILENAMES, FIVE_S_REPORT, STORAGE_KEYS } from "../../config/app-config";
+import { FIVE_S_REPORT, STORAGE_KEYS } from "../../config/app-config";
 import {
   defaultStorage,
   loadBackupDocument,
   loadStoredDocument,
   parsePayload,
-  serializeEnvelope,
   writeEnvelope,
   type PayloadParseResult,
   type SaveResult,
@@ -507,16 +506,4 @@ export function buildFiveSExport(state: FiveSState, today: string = localTodayIS
       ...fiveSReport(board, today),
     },
   };
-}
-
-export function exportFiveSReport(state: FiveSState) {
-  const blob = new Blob([serializeEnvelope(buildFiveSExport(state))], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = EXPORT_FILENAMES.fiveS;
-  link.click();
-  URL.revokeObjectURL(url);
 }

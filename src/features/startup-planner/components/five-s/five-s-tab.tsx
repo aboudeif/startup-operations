@@ -13,10 +13,8 @@ import {
   Workflow,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
-import { toast } from "sonner";
 import {
   createFiveSTask,
-  exportFiveSReport,
   fiveSReport,
   moveFiveSTask,
   summarizeFiveS,
@@ -86,12 +84,15 @@ export function FiveSTab({
   plannerState,
   state,
   onChange,
+  onExport,
 }: {
   plannerState: AppState;
   state: FiveSState;
   /** Persist-then-feedback commit owned by the page (M1). `undo`
    *  asks the page to offer Undo for a reversible deletion (M6). */
   onChange: (next: FiveSState, successMessage?: string, options?: { undo?: boolean }) => boolean;
+  /** Export goes through the page's storage service (M7). */
+  onExport: () => void;
 }) {
   const [dragging, setDragging] = useState<{ taskId: string; section: FiveSSectionKey } | null>(
     null,
@@ -254,10 +255,7 @@ export function FiveSTab({
               variant="outline"
               size="sm"
               className="min-h-10 cursor-pointer"
-              onClick={() => {
-                exportFiveSReport(state);
-                toast.success(STRINGS.storage.fiveSExportDone);
-              }}
+              onClick={onExport}
             >
               <Download className="h-3.5 w-3.5" />
               {STRINGS.fiveSExtra.exportJson}

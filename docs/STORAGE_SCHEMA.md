@@ -1,10 +1,16 @@
 # Storage Schema, Migration, and Recovery — Startup Operations
 
-Implemented in M1 (stabilization Phase 1). Code:
-`src/features/startup-planner/envelope.ts` (envelope + classification),
-`storage.ts` (planner), `5sService.ts` (5S), `integrity.ts`
-(validation/repair), `deletions.ts` (centralized deletes). Keys and schema
-versions are centralized in `src/config/app-config.ts`.
+Implemented in M1 (stabilization Phase 1); the storage service
+abstraction and full-workspace backup landed in M7 (Phase 7, see
+`docs/BACKUP_RESTORE.md`). Code:
+`src/features/startup-planner/storage-service.ts` (the interface
+components use: load/save/import/export/backup/restore/migration),
+`envelope.ts` (envelope + classification), `storage.ts` (planner),
+`5sService.ts` (5S), `integrity.ts` (validation/repair),
+`deletions.ts` (centralized deletes). Components never touch
+`localStorage` directly — only `envelope.ts` resolves the browser
+store, and the service accepts an injected store for tests. Keys and
+schema versions are centralized in `src/config/app-config.ts`.
 
 ## Documents and keys
 
@@ -157,3 +163,13 @@ warn before confirming:
 While the 5S board is in recovery, planner deletions proceed but 5S
 cleanup is skipped with an explicit warning, so the preserved 5S payload
 is never overwritten.
+
+## Full-workspace backup envelope (M7)
+
+A workspace backup/export is the same envelope with
+`data = { kind: "startup-operations-workspace", planner, fiveS, theme }`.
+Validation (`validateWorkspaceBackup`) rejects non-JSON, wrong-shape,
+and single-document files, reports newer schemas as unsupported, and
+migrates older schemas through the sanitizers before the user
+confirms the restore. Restoring preserves the replaced documents in
+the backup slots. See `docs/BACKUP_RESTORE.md`.
