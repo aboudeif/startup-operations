@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   BarChart3,
+  CheckCircle2,
   Command,
   Download,
   FolderKanban,
@@ -35,6 +37,7 @@ import {
   EXPORT_FILENAMES,
   HEADER_PILLAR_LIMITS,
   STORAGE_KEYS,
+  UNDO_TOAST_DURATION_MS,
 } from "../../config/app-config";
 import { STRINGS } from "../../config/i18n-en";
 import {
@@ -68,6 +71,7 @@ import {
   toPlannerState,
 } from "./storage";
 import type { Activity, AppState } from "./types";
+import { createUndoSnapshot, restoreUndoSnapshot, type UndoSnapshot } from "./undo";
 import profileImage from "/aaboudeif.png";
 
 const ActivityModal = lazy(() =>
@@ -91,8 +95,11 @@ const meetUsProfile = {
 
 function TabFallback({ label }: { label: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border/80 bg-muted/20 p-8 text-sm text-muted-foreground">
-      Loading {label}...
+    <div
+      role="status"
+      className="rounded-2xl border border-dashed border-border/80 bg-muted/20 p-8 text-sm text-muted-foreground"
+    >
+      {STRINGS.common.loading(label)}
     </div>
   );
 }
@@ -120,14 +127,25 @@ export function StartupPlannerPage() {
   const [fiveSRecovery, setFiveSRecovery] = useState<RecoveryState | null>(null);
   // One error toast per save-failure episode, not one per keystroke.
   const saveFailureNotified = useRef({ planner: false, fiveS: false });
+  // Save-state / local-data clarity indicator (M6).
+  const [saveStatus, setSaveStatus] = useState<"saved" | "error">("saved");
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  // Last reversible deletion, restorable from the toast or Ctrl/Cmd+Z.
+  const undoSnapshotRef = useRef<UndoSnapshot | null>(null);
+  // Element that opened the activity editor, for focus return (the
+  // editor is opened from state, not a Radix trigger).
+  const editorOpenerRef = useRef<HTMLElement | null>(null);
   const visibleHeaderPillars = state.pillars.slice(0, HEADER_PILLAR_LIMITS.desktop);
   const hiddenHeaderPillars = state.pillars.length - visibleHeaderPillars.length;
 
   const notifySaveResult = (document: "planner" | "fiveS", result: SaveResult): boolean => {
     if (result.ok) {
       saveFailureNotified.current[document] = false;
+      setSaveStatus("saved");
+      setLastSavedAt(new Date());
       return true;
     }
+    setSaveStatus("error");
     if (!saveFailureNotified.current[document]) {
       saveFailureNotified.current[document] = true;
       toast.error(
@@ -228,17 +246,70 @@ export function StartupPlannerPage() {
    * feedback is only shown when the save actually worked. Returns
    * whether persistence succeeded.
    */
+  /**
+   * Show success feedback, with an Undo action when a pre-change
+   * workspace snapshot is supplied (reversible deletions, M6). The
+   * snapshot is also kept for Ctrl/Cmd+Z until replaced or used.
+   */
+  const notifySuccess = (message: string, undoSnapshot?: UndoSnapshot) => {
+    if (!undoSnapshot) {
+      toast.success(message);
+      return;
+    }
+    undoSnapshotRef.current = undoSnapshot;
+    toast.success(message, {
+      description: STRINGS.undo.hint,
+      duration: UNDO_TOAST_DURATION_MS,
+      action: {
+        label: STRINGS.undo.action,
+        onClick: () => performUndo(),
+      },
+    });
+  };
+
+  const performUndo = () => {
+    const snapshot = undoSnapshotRef.current;
+    if (!snapshot) return;
+    undoSnapshotRef.current = null;
+    commitWorkspace(restoreUndoSnapshot(snapshot), STRINGS.undo.done);
+  };
+
+  // Ctrl/Cmd+Z undoes the last reversible deletion, unless the user is
+  // typing in a field (where it must keep its text-editing meaning).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (!undoSnapshotRef.current) return;
+      event.preventDefault();
+      performUndo();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // performUndo reads refs and current state via commitWorkspace.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, fiveSState, plannerRecovery, fiveSRecovery]);
+
   const commitPlanner = (
     next: AppState,
     successMessage?: string,
-    options: { force?: boolean } = {},
+    options: { force?: boolean; undoSnapshot?: UndoSnapshot } = {},
   ): boolean => {
     setState(next);
     // `force` is for recovery/import actions that have just cleared the
     // recovery state in the same tick (the state variable is still stale).
     const saved =
       plannerRecovery && !options.force ? false : notifySaveResult("planner", savePlanner(next));
-    if (saved && successMessage) toast.success(successMessage);
+    if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
     return saved;
   };
 
@@ -249,12 +320,12 @@ export function StartupPlannerPage() {
   const commitFiveS = (
     next: FiveSState,
     successMessage?: string,
-    options: { force?: boolean } = {},
+    options: { force?: boolean; undoSnapshot?: UndoSnapshot } = {},
   ): boolean => {
     setFiveSState(next);
     const saved =
       fiveSRecovery && !options.force ? false : notifySaveResult("fiveS", saveFiveSState(next));
-    if (saved && successMessage) toast.success(successMessage);
+    if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
     return saved;
   };
 
@@ -266,7 +337,7 @@ export function StartupPlannerPage() {
   const commitWorkspace = (
     workspace: Workspace,
     successMessage?: string,
-    options: { forcePlanner?: boolean } = {},
+    options: { forcePlanner?: boolean; undoSnapshot?: UndoSnapshot } = {},
   ): boolean => {
     setState(workspace.planner);
     const plannerSaved =
@@ -281,12 +352,33 @@ export function StartupPlannerPage() {
       fiveSSaved = notifySaveResult("fiveS", saveFiveSState(workspace.fiveS));
     }
     const saved = plannerSaved && fiveSSaved;
-    if (saved && successMessage) toast.success(successMessage);
+    if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
     return saved;
   };
 
   const applyDeletion = (result: DeletionResult, successMessage: string) => {
-    if (result.impact.found) commitWorkspace(result.workspace, successMessage);
+    if (!result.impact.found) return;
+    // Snapshot the exact pre-deletion workspace so Undo restores
+    // flow links, assignments, and 5S references, not just the entity.
+    const undoSnapshot = createUndoSnapshot(workspace);
+    commitWorkspace(result.workspace, successMessage, { undoSnapshot });
+  };
+
+  /** Open the activity editor, remembering the opener for focus return. */
+  const openActivity = (activity: Activity) => {
+    editorOpenerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setEditing(activity);
+  };
+
+  const closeActivity = () => {
+    setEditing(null);
+    const opener = editorOpenerRef.current;
+    editorOpenerRef.current = null;
+    requestAnimationFrame(() => {
+      if (opener && opener.isConnected) opener.focus();
+      else document.getElementById("main-content")?.focus();
+    });
   };
 
   const workspace: Workspace = { planner: state, fiveS: fiveSState };
@@ -413,9 +505,29 @@ export function StartupPlannerPage() {
     toast.success(STRINGS.reset.done);
   };
 
+  const saveIndicator =
+    plannerRecovery || fiveSRecovery
+      ? { label: STRINGS.saveState.recovery, error: true }
+      : saveStatus === "error"
+        ? { label: STRINGS.saveState.error, error: true }
+        : {
+            label: lastSavedAt
+              ? STRINGS.saveState.saved(
+                  lastSavedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+                )
+              : STRINGS.saveState.savedShort,
+            error: false,
+          };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <Toaster richColors position="top-right" />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        {STRINGS.common.skipToContent}
+      </a>
+      <Toaster richColors position="top-right" closeButton />
 
       <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1680px] flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
@@ -446,7 +558,9 @@ export function StartupPlannerPage() {
                     variant="secondary"
                     className="rounded-full border border-dashed border-border/80 bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
                   >
-                    +{hiddenHeaderPillars}
+                    <span aria-label={STRINGS.header.morePillars(hiddenHeaderPillars)}>
+                      +{hiddenHeaderPillars}
+                    </span>
                   </Badge>
                 )}
               </div>
@@ -469,34 +583,56 @@ export function StartupPlannerPage() {
                   variant="secondary"
                   className="rounded-full border border-dashed border-border/80 bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
                 >
-                  +{state.pillars.length - HEADER_PILLAR_LIMITS.mobile}
+                  <span
+                    aria-label={STRINGS.header.morePillars(
+                      state.pillars.length - HEADER_PILLAR_LIMITS.mobile,
+                    )}
+                  >
+                    +{state.pillars.length - HEADER_PILLAR_LIMITS.mobile}
+                  </span>
                 </Badge>
               )}
             </div>
 
             <div className="flex items-center gap-1.5">
+              <span
+                role="status"
+                aria-live="polite"
+                title={STRINGS.saveState.localOnly}
+                className={cn(
+                  "mr-1 hidden items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium min-[480px]:inline-flex",
+                  saveIndicator.error
+                    ? "border-destructive/40 bg-destructive/10 text-destructive"
+                    : "border-border/80 bg-secondary text-muted-foreground",
+                )}
+              >
+                {saveIndicator.error ? (
+                  <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5" />
+                ) : (
+                  <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[--success]" />
+                )}
+                {saveIndicator.label}
+              </span>
               <Dialog open={actionsOpen} onOpenChange={setActionsOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="cursor-pointer md:hidden">
+                  <Button variant="outline" size="sm" className="min-h-10 cursor-pointer lg:hidden">
                     <Menu className="mr-1.5 h-3.5 w-3.5" />
-                    Actions
+                    {STRINGS.header.actions}
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-sm border-border/80 bg-background/95 p-4 backdrop-blur">
                   <DialogHeader className="text-left">
-                    <DialogTitle className="text-base">Quick actions</DialogTitle>
-                    <DialogDescription>
-                      Access import, export, reset, and contact links on mobile.
-                    </DialogDescription>
+                    <DialogTitle className="text-base">{STRINGS.header.quickActions}</DialogTitle>
+                    <DialogDescription>{STRINGS.header.quickActionsDescription}</DialogDescription>
                   </DialogHeader>
                   <div className="grid gap-2">
                     <Button
                       variant="ghost"
                       onClick={exportData}
-                      className="justify-start cursor-pointer"
+                      className="min-h-11 justify-start cursor-pointer"
                     >
                       <Download className="mr-2 h-4 w-4" />
-                      Export
+                      {STRINGS.header.export}
                     </Button>
                     <label>
                       <input
@@ -509,38 +645,50 @@ export function StartupPlannerPage() {
                           e.target.value = "";
                         }}
                       />
-                      <Button variant="ghost" asChild className="w-full justify-start">
+                      <Button variant="ghost" asChild className="min-h-11 w-full justify-start">
                         <span className="cursor-pointer">
                           <Upload className="mr-2 h-4 w-4" />
-                          Import
+                          {STRINGS.header.import}
                         </span>
                       </Button>
                     </label>
                     <Button
                       variant="ghost"
                       onClick={requestReset}
-                      className="justify-start cursor-pointer text-destructive hover:text-destructive"
+                      className="min-h-11 justify-start cursor-pointer text-destructive hover:text-destructive"
                     >
                       <RotateCcw className="mr-2 h-4 w-4" />
-                      Reset
+                      {STRINGS.header.reset}
                     </Button>
-                    <Button asChild variant="ghost" className="justify-start cursor-pointer">
+                    <Button
+                      asChild
+                      variant="ghost"
+                      className="min-h-11 justify-start cursor-pointer"
+                    >
                       <a href={meetUsProfile.linkedinUrl} target="_blank" rel="noreferrer">
                         <Command className="mr-2 h-4 w-4" />
-                        Meet Us
+                        {STRINGS.header.meetUs}
                       </a>
                     </Button>
-                    <label className="text-left text-xs">
-                      Your feedback matters, How was your experience?
-                    </label>
+                    <label className="text-left text-xs">{STRINGS.header.feedbackQuestion}</label>
                     <div className="mr-3 mt-1 mb-2 flex flex-row justify-around">
-                      <Button asChild variant="outline" className="cursor-pointer">
-                        <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
+                      <Button asChild variant="outline" className="min-h-11 flex-1 cursor-pointer">
+                        <a
+                          href={meetUsProfile.feedbackUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={STRINGS.header.feedbackLike}
+                        >
                           <ThumbsUp className="mr-1" />
                         </a>
                       </Button>
-                      <Button asChild variant="outline" className="cursor-pointer">
-                        <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
+                      <Button asChild variant="outline" className="min-h-11 flex-1 cursor-pointer">
+                        <a
+                          href={meetUsProfile.feedbackUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={STRINGS.header.feedbackDislike}
+                        >
                           <ThumbsDown className="mr-1" />
                         </a>
                       </Button>
@@ -553,10 +701,10 @@ export function StartupPlannerPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="hidden cursor-pointer sm:inline-flex"
+                    className="hidden min-h-10 cursor-pointer lg:inline-flex"
                   >
                     <Command className="mr-1.5 h-3.5 w-3.5" />
-                    Meet Us
+                    {STRINGS.header.meetUs}
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-sm border-border/80 bg-background/95 p-0 backdrop-blur">
@@ -569,11 +717,11 @@ export function StartupPlannerPage() {
                       />
                       <DialogHeader className="mt-4 space-y-2 text-left">
                         <DialogTitle className="text-xl">{meetUsProfile.name}</DialogTitle>
-                        <DialogDescription>Let’s connect on LinkedIn</DialogDescription>
+                        <DialogDescription>{STRINGS.header.connectLinkedIn}</DialogDescription>
                       </DialogHeader>
                       <Button asChild className="mt-5 w-full cursor-pointer">
                         <a href={meetUsProfile.linkedinUrl} target="_blank" rel="noreferrer">
-                          LinkedIn Profile
+                          {STRINGS.header.linkedInProfile}
                           <MessageCircleCheck className="mr-2 h-4 w-4" />
                         </a>
                       </Button>
@@ -583,19 +731,19 @@ export function StartupPlannerPage() {
                         <line x1="0" y1="0" x2="100%" y2="0" stroke="gray" strokeWidth="1" />
                       </svg>
                       <h3 className="mt-4 space-y-2 text-left">
-                        Your feedback matters, How was your experience?
+                        {STRINGS.header.feedbackQuestion}
                       </h3>
                       <div className="mt-4 grid grid-cols-2 gap-3">
                         <Button asChild variant="outline" className="cursor-pointer">
                           <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
                             <ThumbsUp className="mr-2 h-4 w-4" />
-                            Like
+                            {STRINGS.header.feedbackLike}
                           </a>
                         </Button>
                         <Button asChild variant="outline" className="cursor-pointer">
                           <a href={meetUsProfile.feedbackUrl} target="_blank" rel="noreferrer">
                             <ThumbsDown className="mr-2 h-4 w-4" />
-                            Dislike
+                            {STRINGS.header.feedbackDislike}
                           </a>
                         </Button>
                       </div>
@@ -607,9 +755,9 @@ export function StartupPlannerPage() {
                 variant="ghost"
                 size="sm"
                 onClick={exportData}
-                className="hidden cursor-pointer sm:inline-flex"
+                className="hidden min-h-10 cursor-pointer lg:inline-flex"
               >
-                <Download className="mr-1.5 h-3.5 w-3.5" /> Export
+                <Download className="mr-1.5 h-3.5 w-3.5" /> {STRINGS.header.export}
               </Button>
               <label>
                 <input
@@ -622,9 +770,14 @@ export function StartupPlannerPage() {
                     e.target.value = "";
                   }}
                 />
-                <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  asChild
+                  className="hidden min-h-10 lg:inline-flex"
+                >
                   <span className="cursor-pointer">
-                    <Upload className="mr-1.5 h-3.5 w-3.5" /> Import
+                    <Upload className="mr-1.5 h-3.5 w-3.5" /> {STRINGS.header.import}
                   </span>
                 </Button>
               </label>
@@ -632,16 +785,17 @@ export function StartupPlannerPage() {
                 variant="ghost"
                 size="sm"
                 onClick={requestReset}
-                className="hidden cursor-pointer md:inline-flex"
+                className="hidden min-h-10 cursor-pointer lg:inline-flex"
               >
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> {STRINGS.header.reset}
               </Button>
               <Button
                 variant="outline"
                 size="icon"
                 onClick={() => setDark((d) => !d)}
-                aria-label="Toggle theme"
+                aria-label={STRINGS.header.toggleTheme}
                 className="cursor-pointer"
+                aria-pressed={dark}
               >
                 {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </Button>
@@ -651,6 +805,8 @@ export function StartupPlannerPage() {
       </header>
 
       <main
+        id="main-content"
+        tabIndex={-1}
         className={cn(
           "mx-auto px-4 py-4 sm:px-6 sm:py-6",
           tab === "chain" || tab === "five-s" ? "max-w-[1680px]" : "max-w-[1400px]",
@@ -671,38 +827,48 @@ export function StartupPlannerPage() {
           />
         ) : (
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-            <TabsList className="grid h-auto w-full max-w-2xl grid-cols-2 gap-1 rounded-3xl sm:grid-cols-4">
+            <TabsList
+              aria-label={STRINGS.common.primaryNavigation}
+              className="grid h-auto w-full max-w-2xl grid-cols-4 gap-1 rounded-3xl"
+            >
               <TabsTrigger
                 value="chain"
-                className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
-                <Layers className="h-3.5 w-3.5" /> Planner
+                <Layers aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.planner}
               </TabsTrigger>
               <TabsTrigger
                 value="reports"
-                className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
-                <BarChart3 className="h-3.5 w-3.5" /> Reports
+                <BarChart3 aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.reports}
               </TabsTrigger>
               <TabsTrigger
                 value="five-s"
-                className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
-                <FolderKanban className="h-3.5 w-3.5" /> 5S Management
+                <FolderKanban aria-hidden="true" className="h-3.5 w-3.5" />
+                <span className="sm:hidden">{STRINGS.nav.fiveSShort}</span>
+                <span className="hidden sm:inline">{STRINGS.nav.fiveS}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="setup"
-                className="gap-1.5 cursor-pointer px-3 py-2.5 text-xs sm:text-sm"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
-                <Settings2 className="h-3.5 w-3.5" /> Setup
+                <Settings2 aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.setup}
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="chain" className="mt-0">
-              <ChainTab state={state} update={update} onEdit={setEditing} />
+              <ChainTab
+                state={state}
+                update={update}
+                onEdit={openActivity}
+                onGoToSetup={() => setTab("setup")}
+              />
             </TabsContent>
             <TabsContent value="five-s" className="mt-0">
-              <Suspense fallback={<TabFallback label="5S workspace" />}>
+              <Suspense fallback={<TabFallback label={STRINGS.nav.fiveS} />}>
                 {fiveSRecovery ? (
                   <RecoveryPanel
                     title={STRINGS.recovery.fiveSTitle}
@@ -717,22 +883,31 @@ export function StartupPlannerPage() {
                     onStartFresh={startFreshFiveS}
                   />
                 ) : (
-                  <FiveSTab plannerState={state} state={fiveSState} onChange={commitFiveS} />
+                  <FiveSTab
+                    plannerState={state}
+                    state={fiveSState}
+                    onChange={(next, message, options) =>
+                      commitFiveS(next, message, {
+                        undoSnapshot: options?.undo ? createUndoSnapshot(workspace) : undefined,
+                      })
+                    }
+                  />
                 )}
               </Suspense>
             </TabsContent>
             <TabsContent value="reports" className="mt-0">
-              <Suspense fallback={<TabFallback label="reports" />}>
+              <Suspense fallback={<TabFallback label={STRINGS.nav.reports} />}>
                 <ReportsTab
                   state={state}
                   fiveSState={fiveSState}
                   fiveSUnavailable={fiveSRecovery !== null}
-                  onOpenActivity={setEditing}
+                  onOpenActivity={openActivity}
+                  onGoToPlanner={() => setTab("chain")}
                 />
               </Suspense>
             </TabsContent>
             <TabsContent value="setup" className="mt-0">
-              <Suspense fallback={<TabFallback label="setup" />}>
+              <Suspense fallback={<TabFallback label={STRINGS.nav.setup} />}>
                 <SetupTab
                   state={state}
                   fiveSState={fiveSState}
@@ -758,7 +933,7 @@ export function StartupPlannerPage() {
             state={state}
             fiveSState={fiveSState}
             fiveSUnavailable={fiveSRecovery !== null}
-            onClose={() => setEditing(null)}
+            onClose={closeActivity}
             onSave={(activity) => {
               const nextPlanner = {
                 ...state,
@@ -778,11 +953,11 @@ export function StartupPlannerPage() {
                 { planner: nextPlanner, fiveS: unlinked.fiveS },
                 STRINGS.feedback.activityUpdated,
               );
-              setEditing(null);
+              closeActivity();
             }}
             onDelete={(id) => {
               applyDeletion(deleteActivity(workspace, id), STRINGS.feedback.activityDeleted);
-              setEditing(null);
+              closeActivity();
             }}
           />
         </Suspense>

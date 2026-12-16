@@ -38,7 +38,7 @@ const PRIORITY_TONES: Record<FiveSPriority, string> = {
   high: "bg-destructive/10 text-destructive",
 };
 
-const selectClassName = "h-8 w-full rounded-md border border-input bg-background px-2 text-xs";
+const selectClassName = "h-11 w-full rounded-md border border-input bg-background px-2 text-xs";
 
 interface TaskItemProps {
   task: FiveSTask;
@@ -126,7 +126,7 @@ export function TaskItem({
       <div className="flex items-start gap-3">
         <button
           type="button"
-          className="mt-0.5 cursor-grab text-muted-foreground transition hover:text-foreground"
+          className="mt-0.5 flex min-h-10 min-w-8 cursor-grab items-start justify-center text-muted-foreground transition hover:text-foreground"
           aria-label={STRINGS.fiveS.dragTask(task.title)}
         >
           <GripVertical className="h-4 w-4" />
@@ -152,12 +152,12 @@ export function TaskItem({
                   }}
                   autoFocus
                   aria-label={STRINGS.fiveS.taskTitle}
-                  className="h-8 text-xs"
+                  className="h-11 text-sm"
                 />
                 <Button
                   size="icon"
                   variant="secondary"
-                  className="h-8 w-8 shrink-0"
+                  className="min-h-11 min-w-11 shrink-0"
                   onClick={submit}
                   aria-label={STRINGS.fiveS.saveTask}
                 >
@@ -166,7 +166,7 @@ export function TaskItem({
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="h-8 w-8 shrink-0"
+                  className="min-h-11 min-w-11 shrink-0"
                   onClick={() => setIsEditing(false)}
                   aria-label={STRINGS.fiveS.cancelEditing}
                 >
@@ -175,8 +175,11 @@ export function TaskItem({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-[10px]">{STRINGS.fiveS.owner}</Label>
+                  <Label className="text-[10px]" htmlFor={`five-s-edit-owner-${task.id}`}>
+                    {STRINGS.fiveS.owner}
+                  </Label>
                   <select
+                    id={`five-s-edit-owner-${task.id}`}
                     value={draftOwner}
                     onChange={(event) => setDraftOwner(event.target.value)}
                     className={selectClassName}
@@ -191,8 +194,11 @@ export function TaskItem({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[10px]">{STRINGS.fiveS.priority}</Label>
+                  <Label className="text-[10px]" htmlFor={`five-s-edit-priority-${task.id}`}>
+                    {STRINGS.fiveS.priority}
+                  </Label>
                   <select
+                    id={`five-s-edit-priority-${task.id}`}
                     value={draftPriority}
                     onChange={(event) => setDraftPriority(event.target.value as FiveSPriority)}
                     className={selectClassName}
@@ -206,13 +212,16 @@ export function TaskItem({
                   </select>
                 </div>
                 <div className="col-span-2 space-y-1">
-                  <Label className="text-[10px]">{STRINGS.fiveS.dueDate}</Label>
+                  <Label className="text-[10px]" htmlFor={`five-s-edit-due-${task.id}`}>
+                    {STRINGS.fiveS.dueDate}
+                  </Label>
                   <Input
+                    id={`five-s-edit-due-${task.id}`}
                     type="date"
                     value={draftDueDate}
                     onChange={(event) => setDraftDueDate(event.target.value)}
                     aria-label={STRINGS.fiveS.dueDate}
-                    className="h-8 text-xs"
+                    className="h-11 text-sm"
                   />
                 </div>
               </div>
@@ -280,14 +289,20 @@ export function TaskItem({
                 )}
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <Label className="text-[10px] text-muted-foreground">{STRINGS.fiveS.moveTo}</Label>
+                <Label
+                  className="text-[10px] text-muted-foreground"
+                  htmlFor={`five-s-move-${task.id}`}
+                >
+                  {STRINGS.fiveS.moveTo}
+                </Label>
                 <select
+                  id={`five-s-move-${task.id}`}
                   value={section}
                   onChange={(event) => {
                     const to = event.target.value as FiveSSectionKey;
                     if (to !== section) onMove(task.id, to);
                   }}
-                  className="h-8 min-h-8 flex-1 rounded-md border border-input bg-background px-2 text-xs"
+                  className="h-11 min-h-11 flex-1 rounded-md border border-input bg-background px-2 text-xs"
                   aria-label={STRINGS.fiveS.moveTaskTo(task.title)}
                 >
                   {FIVE_S_SECTION_KEYS.map((key) => (
@@ -306,7 +321,7 @@ export function TaskItem({
             <Button
               size="icon"
               variant="ghost"
-              className="h-8 w-8"
+              className="min-h-11 min-w-11"
               onClick={startEditing}
               aria-label={STRINGS.fiveS.editTask(task.title)}
             >
@@ -315,7 +330,7 @@ export function TaskItem({
             <Button
               size="icon"
               variant="ghost"
-              className="h-8 w-8 text-muted-foreground hover:text-destructive"
+              className="min-h-11 min-w-11 text-muted-foreground hover:text-destructive"
               onClick={() => setConfirmingDelete(true)}
               aria-label={STRINGS.fiveS.deleteTask(task.title)}
             >

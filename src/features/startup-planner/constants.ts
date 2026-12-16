@@ -1,50 +1,29 @@
 import { DEFAULT_WORKSPACE_SETTINGS, STORAGE_KEYS } from "../../config/app-config";
+import { STRINGS } from "../../config/i18n-en";
 import type { AppState, ResponsibilityLevel, SubtaskStatus, WarningLevel, WasteKey } from "./types";
 
-export const WASTE_LABELS: Record<WasteKey, string> = {
-  transport: "Transport",
-  inventory: "Inventory",
-  motion: "Motion",
-  waiting: "Waiting",
-  overproduction: "Overproduction",
-  overprocessing: "Overprocessing",
-  defects: "Defects",
-};
+export const WASTE_LABELS: Record<WasteKey, string> = STRINGS.labels.wastes;
 
 export const RESPONSIBILITY_META: Record<
   ResponsibilityLevel,
   { label: string; short: string; description: string; tone: string }
 > = {
-  accountable: {
-    label: "Accountable",
-    short: "A",
-    description: "Owns the outcome and final decision. Exactly one per activity.",
-    tone: "bg-primary/10 text-primary",
-  },
+  accountable: { ...STRINGS.labels.responsibility.accountable, tone: "bg-primary/10 text-primary" },
   responsible: {
-    label: "Responsible",
-    short: "R",
-    description: "Executes the work directly. Can be several; does not own the final decision.",
+    ...STRINGS.labels.responsibility.responsible,
     tone: "bg-[--success]/12 text-[--success]",
   },
   consulted: {
-    label: "Consulted",
-    short: "C",
-    description: "Advises before important changes.",
+    ...STRINGS.labels.responsibility.consulted,
     tone: "bg-[--warning]/14 text-amber-700 dark:text-amber-300",
   },
-  informed: {
-    label: "Informed",
-    short: "I",
-    description: "Needs visibility on progress and changes.",
-    tone: "bg-muted text-muted-foreground",
-  },
+  informed: { ...STRINGS.labels.responsibility.informed, tone: "bg-muted text-muted-foreground" },
 };
 
 export const SUBTASK_STATUS_META: Record<SubtaskStatus, { label: string; tone: string }> = {
-  planned: { label: "Planned", tone: "bg-muted text-muted-foreground" },
-  active: { label: "Active", tone: "bg-primary/10 text-primary" },
-  done: { label: "Done", tone: "bg-[--success]/12 text-[--success]" },
+  planned: { label: STRINGS.labels.subtaskStatus.planned, tone: "bg-muted text-muted-foreground" },
+  active: { label: STRINGS.labels.subtaskStatus.active, tone: "bg-primary/10 text-primary" },
+  done: { label: STRINGS.labels.subtaskStatus.done, tone: "bg-[--success]/12 text-[--success]" },
 };
 
 export const ALL_PILLARS = [
@@ -147,7 +126,15 @@ export const LEGACY_STORAGE_KEYS = STORAGE_KEYS.legacyPlanner;
 export const THEME_KEY = STORAGE_KEYS.theme;
 
 export const warningStyles: Record<WarningLevel, { dot: string; label: string; ring: string }> = {
-  green: { dot: "bg-[--success]", label: "Healthy", ring: "ring-[--success]/30" },
-  yellow: { dot: "bg-[--warning]", label: "At Risk", ring: "ring-[--warning]/30" },
-  red: { dot: "bg-destructive", label: "Critical", ring: "ring-destructive/30" },
+  green: {
+    dot: "bg-[--success]",
+    label: STRINGS.labels.warning.green,
+    ring: "ring-[--success]/30",
+  },
+  yellow: {
+    dot: "bg-[--warning]",
+    label: STRINGS.labels.warning.yellow,
+    ring: "ring-[--warning]/30",
+  },
+  red: { dot: "bg-destructive", label: STRINGS.labels.warning.red, ring: "ring-destructive/30" },
 };

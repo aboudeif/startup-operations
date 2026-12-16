@@ -30,9 +30,9 @@ const clampScale = (scale: number) =>
 function edgeClass(link: FlowLink, activeId: string | null): string {
   if (activeId && link.toId === activeId) return "text-[--success]";
   if (activeId && link.fromId === activeId) return "text-primary";
-  if (link.kind === "back-link") return "text-amber-500";
-  if (link.kind === "same-lane") return "text-violet-500";
-  return "text-primary/60";
+  if (link.kind === "back-link") return "text-amber-600 dark:text-amber-400";
+  if (link.kind === "same-lane") return "text-violet-600 dark:text-violet-400";
+  return "text-primary";
 }
 
 function edgeDash(link: FlowLink): string | undefined {
@@ -237,7 +237,7 @@ export function FlowMap({
             key={id}
             type="button"
             onClick={() => selectAndFocus(id)}
-            className="rounded-full border border-border px-2 py-1 text-[11px] hover:bg-muted"
+            className="min-h-10 rounded-full border border-border px-3 py-1 text-[11px] hover:bg-muted"
           >
             {nameOf(id)}
           </button>
@@ -252,6 +252,7 @@ export function FlowMap({
           type="button"
           size="sm"
           variant="outline"
+          className="min-h-10 min-w-10"
           aria-label={STRINGS.flow.zoomOut}
           onClick={() => zoomAt(1 / FLOW_MAP.zoomStepFactor)}
         >
@@ -264,12 +265,13 @@ export function FlowMap({
           type="button"
           size="sm"
           variant="outline"
+          className="min-h-10 min-w-10"
           aria-label={STRINGS.flow.zoomIn}
           onClick={() => zoomAt(FLOW_MAP.zoomStepFactor)}
         >
           <Plus className="h-3.5 w-3.5" />
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={fit}>
+        <Button type="button" size="sm" variant="outline" className="min-h-10" onClick={fit}>
           <Maximize className="mr-1 h-3.5 w-3.5" />
           {STRINGS.flow.fit}
         </Button>
@@ -277,6 +279,7 @@ export function FlowMap({
           type="button"
           size="sm"
           variant="ghost"
+          className="min-h-10 min-w-10"
           aria-label={STRINGS.flow.resetView}
           onClick={() => setViewport({ scale: 1, x: 0, y: 0 })}
         >
@@ -304,7 +307,7 @@ export function FlowMap({
 
       <div
         ref={containerRef}
-        role="application"
+        role="region"
         aria-label={STRINGS.flow.title}
         onKeyDown={onContainerKeyDown}
         onPointerDown={onPointerDown}
@@ -318,14 +321,20 @@ export function FlowMap({
           );
         }}
         className="relative cursor-grab touch-none overflow-hidden rounded-xl border border-border bg-muted/10 active:cursor-grabbing"
-        style={{ height: FLOW_MAP.viewportHeightPx }}
+        style={{ height: `min(${FLOW_MAP.viewportHeightPx}px, 70dvh)` }}
       >
-        <svg width="100%" height="100%" className="font-sans" aria-label={STRINGS.flow.title}>
+        <svg
+          width="100%"
+          height="100%"
+          className="font-sans"
+          role="group"
+          aria-label={STRINGS.flow.title}
+        >
           <defs>
             {[
-              ["flow-arr", "#6366f1"],
-              ["flow-arr-in", "#10b981"],
-              ["flow-arr-back", "#f59e0b"],
+              ["flow-arr", "#4f46e5"],
+              ["flow-arr-in", "#059669"],
+              ["flow-arr-back", "#d97706"],
             ].map(([id, fill]) => (
               <marker
                 key={id}
@@ -353,7 +362,7 @@ export function FlowMap({
                 y={FLOW_LAYOUT.titleY}
                 fontSize={12}
                 textAnchor="middle"
-                fill={type.color}
+                className="fill-foreground"
                 fontWeight={600}
               >
                 {type.name}
@@ -419,10 +428,10 @@ export function FlowMap({
                   : ownerName;
               const warningColor =
                 activity.warning === "green"
-                  ? "#10b981"
+                  ? "#059669"
                   : activity.warning === "yellow"
-                    ? "#f59e0b"
-                    : "#ef4444";
+                    ? "#d97706"
+                    : "#dc2626";
               const labelLines = wrapFlowLabel(activity.name);
               const roleLetter = primaryRole
                 ? RESPONSIBILITY_META[primaryRole.responsibility].short
@@ -440,10 +449,11 @@ export function FlowMap({
                     else nodeRefs.current.delete(activity.id);
                   }}
                   transform={`translate(${node.center.x - FLOW_LAYOUT.nodeWidth / 2}, ${node.center.y - FLOW_LAYOUT.nodeHeight / 2})`}
-                  className="cursor-pointer outline-none"
+                  className="flow-node cursor-pointer"
                   opacity={dimmed ? 0.35 : 1}
                   tabIndex={0}
                   role="button"
+                  aria-pressed={selectedId === activity.id}
                   aria-label={STRINGS.flow.nodeLabel(
                     activity.name,
                     type?.name ?? STRINGS.flow.unassignedLane,
@@ -469,7 +479,7 @@ export function FlowMap({
                     width={FLOW_LAYOUT.nodeWidth}
                     height={FLOW_LAYOUT.nodeHeight}
                     rx={FLOW_LAYOUT.nodeRadius}
-                    className="fill-card stroke-border transition-all"
+                    className="flow-node-rect fill-card stroke-border transition-all"
                     strokeWidth={selectedId === activity.id ? 2.5 : 1}
                     strokeDasharray={independent ? "5 4" : undefined}
                     style={
@@ -482,7 +492,7 @@ export function FlowMap({
                     width={3}
                     height={FLOW_LAYOUT.nodeHeight}
                     rx={1.5}
-                    fill={type?.color || "#6366f1"}
+                    fill={type?.color || "#4f46e5"}
                   />
                   <circle cx={16} cy={16} r={4} fill={warningColor} />
                   <text
@@ -522,6 +532,7 @@ export function FlowMap({
       <div className="grid gap-4 lg:grid-cols-2">
         <section
           aria-label={STRINGS.flow.detailsTitle}
+          aria-live="polite"
           className="rounded-xl border border-border p-4"
         >
           <h3 className="text-sm font-semibold">{STRINGS.flow.detailsTitle}</h3>
@@ -540,7 +551,12 @@ export function FlowMap({
                   </p>
                 </div>
                 {onOpenActivity && (
-                  <Button type="button" size="sm" onClick={() => onOpenActivity(selected)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="min-h-10"
+                    onClick={() => onOpenActivity(selected)}
+                  >
                     {STRINGS.flow.openActivity}
                   </Button>
                 )}

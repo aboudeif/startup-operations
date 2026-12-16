@@ -31,10 +31,10 @@ remains.
 | B-12 | P2       | M3        | Fixed (M3) | **Reports show average efficiency on bottleneck cards.** `reports-tab.tsx:216-218` renders `Avg eff: {avgEff}%` per activity instead of that activity's efficiency; manual red status and auto-detected bottlenecks are merged in one list; high-time rule compares unlike activities against the global mean.                                                                 |
 | B-13 | P3       | M1        | Fixed (M1) | **`uid()` collision risk.** 8-char `Math.random` IDs (`helpers.ts:6`) with no uniqueness check; collisions would corrupt references silently. (M1 integrity repair dedupes on load/import; stronger ID generation can follow.)                                                                                                                                                 |
 | B-14 | P2       | M7        | Open       | **Tauri CSP is `null`** (`src-tauri/tauri.conf.json`), and desktop data persistence across updates/installers has no automated test; native builds only verified in release CI.                                                                                                                                                                                                |
-| B-15 | P3       | M6/M9     | Open       | **§6 leftovers.** Many user-facing strings are hardcoded in components (toasts, tab labels, headers) instead of `src/config/i18n-en.ts`; a few layout numbers live in components. Central config exists and is used for keys/thresholds/limits.                                                                                                                                |
+| B-15 | P3       | M6/M9     | Fixed (M6) | **§6 leftovers.** Many user-facing strings are hardcoded in components (toasts, tab labels, headers) instead of `src/config/i18n-en.ts`; a few layout numbers live in components. Central config exists and is used for keys/thresholds/limits.                                                                                                                                |
 | B-16 | P2       | M4        | Fixed (M4) | **Flow map limitations.** Edges can cross and pass over nodes; long names truncate at 20 chars; no zoom/pan/fit, no click-to-open, hover-only highlighting (no touch/keyboard path), unconnected activities not called out. Direction handling (left/same-lane) is fixed and tested.                                                                                           |
-| B-17 | P2       | M5/M6     | Open       | **5S drag-and-drop has no alternative.** Moving tasks requires HTML5 drag (mouse); no Move-To menu, touch, or keyboard path. Task action buttons are hover-revealed on ≥sm screens (`task-item.tsx:222`, always visible on mobile — verified), so touch users can delete/edit, but cannot move tasks between sections.                                                         |
-| B-18 | P3       | M6        | Open       | **Mobile header actions** are split: Export/Import/Meet Us hide below `sm`, Reset below `md`, behind an Actions dialog that exists only below `md` — between `sm` and `md` Reset is reachable only via the dialog; pillar badges truncate. Functional, but inconsistent.                                                                                                       |
+| B-17 | P2       | M5/M6     | Fixed (M5) | **5S drag-and-drop has no alternative.** Moving tasks requires HTML5 drag (mouse); no Move-To menu, touch, or keyboard path. Task action buttons are hover-revealed on ≥sm screens (`task-item.tsx:222`, always visible on mobile — verified), so touch users can delete/edit, but cannot move tasks between sections.                                                         |
+| B-18 | P3       | M6        | Fixed (M6) | **Mobile header actions** are split: Export/Import/Meet Us hide below `sm`, Reset below `md`, behind an Actions dialog that exists only below `md` — between `sm` and `md` Reset is reachable only via the dialog; pillar badges truncate. Functional, but inconsistent.                                                                                                       |
 | B-19 | P3       | M8        | Open       | **Test coverage is thin.** 16 unit tests at baseline (sanitize/validation, 5S service, flow geometry); no component, integration, E2E, accessibility, migration, or storage-failure tests; CI has no dependency audit.                                                                                                                                                         |
 
 ## Notes
@@ -97,3 +97,20 @@ remains.
   restorable as a board. Role/source deletion cleanup from M1 was
   verified (existing `deletions.test.ts` coverage) and is documented
   in the sync rules.
+
+- B-15 and B-18 were fixed in M6: every user-facing string in the
+  feature components (page/header/nav, planner, activity editor,
+  setup, reports, 5S, flow map, recovery, 404) now lives in
+  `src/config/i18n-en.ts`; what remains in `constants.ts` is catalog /
+  seed data (pillar catalogue, default lanes/roles, palette), which is
+  data separate from code under §6. Header actions are unified: one
+  Actions dialog below `lg`, inline actions at `lg` and up, at every
+  width. M6 also adds undo for deletions (activity, 5S task, lane,
+  role — exact workspace snapshot, toast action + Ctrl/Cmd+Z), a
+  save-state/local-data indicator, focus return for state-opened
+  dialogs, labelled form fields, `aria-pressed` toggles, progress-bar
+  labels, a chart text alternative, skip link, reduced-motion
+  support, larger touch targets, status shown as text (not colour
+  alone), and contrast fixes verified by `contrast.test.ts`
+  (light primary/destructive/success and dark destructive-foreground
+  now meet WCAG AA 4.5:1 for the pairs the UI uses).

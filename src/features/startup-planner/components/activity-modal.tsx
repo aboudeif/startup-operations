@@ -148,41 +148,46 @@ export function ActivityModal({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92vh] w-[calc(100vw-1rem)] max-w-4xl overflow-y-auto p-4 sm:w-full sm:p-6">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-4xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-full sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <CircleDot className="h-4 w-4 text-primary" />
-            Edit Activity
+            <CircleDot aria-hidden="true" className="h-4 w-4 text-primary" />
+            {STRINGS.activityEditor.title}
           </DialogTitle>
-          <DialogDescription>
-            Capture how the activity works, who owns it, and what a future teammate needs to
-            execute.
-          </DialogDescription>
+          <DialogDescription>{STRINGS.activityEditor.description}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-2">
           <div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
             <div className="space-y-2">
-              <Label>Name</Label>
+              <Label htmlFor="activity-name">{STRINGS.activityEditor.name}</Label>
               <Input
+                id="activity-name"
                 value={a.name}
                 aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? "activity-name-error" : undefined}
                 onChange={(e) => setA({ ...a, name: e.target.value })}
               />
-              {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
+              {errors.name && (
+                <p id="activity-name-error" role="alert" className="text-xs text-destructive">
+                  {errors.name}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
-              <Label>Business lane</Label>
-              <div className="rounded-md border border-border px-3 py-2 text-sm">
-                {state.types.find((type) => type.id === a.typeId)?.name ?? "Unassigned"}
+              <Label>{STRINGS.activityEditor.businessLane}</Label>
+              <div className="flex min-h-10 items-center rounded-md border border-border px-3 py-2 text-sm">
+                {state.types.find((type) => type.id === a.typeId)?.name ??
+                  STRINGS.common.unassigned}
               </div>
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
-              <Label>{STRINGS.activity.purpose}</Label>
+              <Label htmlFor="activity-purpose">{STRINGS.activity.purpose}</Label>
               <Textarea
+                id="activity-purpose"
                 value={a.description}
                 onChange={(e) => setA({ ...a, description: e.target.value })}
                 rows={2}
@@ -190,8 +195,9 @@ export function ActivityModal({
               />
             </div>
             <div className="space-y-2">
-              <Label>{STRINGS.activity.trigger}</Label>
+              <Label htmlFor="activity-trigger">{STRINGS.activity.trigger}</Label>
               <Textarea
+                id="activity-trigger"
                 value={a.trigger}
                 onChange={(e) => setA({ ...a, trigger: e.target.value })}
                 rows={2}
@@ -199,8 +205,9 @@ export function ActivityModal({
               />
             </div>
             <div className="space-y-2">
-              <Label>{STRINGS.activity.expectedOutcome}</Label>
+              <Label htmlFor="activity-expectedOutcome">{STRINGS.activity.expectedOutcome}</Label>
               <Textarea
+                id="activity-expectedOutcome"
                 value={a.expectedOutcome}
                 onChange={(e) => setA({ ...a, expectedOutcome: e.target.value })}
                 rows={2}
@@ -208,8 +215,9 @@ export function ActivityModal({
               />
             </div>
             <div className="space-y-2">
-              <Label>{STRINGS.activity.inputs}</Label>
+              <Label htmlFor="activity-inputs">{STRINGS.activity.inputs}</Label>
               <Textarea
+                id="activity-inputs"
                 value={a.inputs}
                 onChange={(e) => setA({ ...a, inputs: e.target.value })}
                 rows={2}
@@ -217,8 +225,9 @@ export function ActivityModal({
               />
             </div>
             <div className="space-y-2">
-              <Label>{STRINGS.activity.outputs}</Label>
+              <Label htmlFor="activity-outputs">{STRINGS.activity.outputs}</Label>
               <Textarea
+                id="activity-outputs"
                 value={a.outputs}
                 onChange={(e) => setA({ ...a, outputs: e.target.value })}
                 rows={2}
@@ -226,8 +235,9 @@ export function ActivityModal({
               />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>{STRINGS.activity.executionSteps}</Label>
+              <Label htmlFor="activity-executionSteps">{STRINGS.activity.executionSteps}</Label>
               <Textarea
+                id="activity-executionSteps"
                 value={a.executionSteps}
                 onChange={(e) => setA({ ...a, executionSteps: e.target.value })}
                 rows={2}
@@ -245,8 +255,11 @@ export function ActivityModal({
             </div>
             <div className="grid gap-3 md:grid-cols-3">
               <div className="space-y-2">
-                <Label className="text-xs">{STRINGS.metrics.time}</Label>
+                <Label className="text-xs" htmlFor="activity-metric-time">
+                  {STRINGS.metrics.time}
+                </Label>
                 <Input
+                  id="activity-metric-time"
                   type="number"
                   min={METRIC_LIMITS.time.min}
                   value={a.metrics.time}
@@ -258,8 +271,11 @@ export function ActivityModal({
                 {errors.time && <p className="text-xs text-destructive">{errors.time}</p>}
               </div>
               <div className="space-y-2">
-                <Label className="text-xs">{STRINGS.metrics.expectedTime}</Label>
+                <Label className="text-xs" htmlFor="activity-metric-expectedTime">
+                  {STRINGS.metrics.expectedTime}
+                </Label>
                 <Input
+                  id="activity-metric-expectedTime"
                   type="number"
                   min={METRIC_LIMITS.expectedTime.min}
                   value={a.metrics.expectedTime ?? ""}
@@ -277,8 +293,11 @@ export function ActivityModal({
                 )}
               </div>
               <div className="space-y-2">
-                <Label className="text-xs">{STRINGS.metrics.cost(currency)}</Label>
+                <Label className="text-xs" htmlFor="activity-metric-cost">
+                  {STRINGS.metrics.cost(currency)}
+                </Label>
                 <Input
+                  id="activity-metric-cost"
                   type="number"
                   min={METRIC_LIMITS.cost.min}
                   value={a.metrics.cost}
@@ -290,8 +309,11 @@ export function ActivityModal({
                 {errors.cost && <p className="text-xs text-destructive">{errors.cost}</p>}
               </div>
               <div className="space-y-2">
-                <Label className="text-xs">{STRINGS.metrics.efficiency}</Label>
+                <Label className="text-xs" htmlFor="activity-metric-efficiency">
+                  {STRINGS.metrics.efficiency}
+                </Label>
                 <Input
+                  id="activity-metric-efficiency"
                   type="number"
                   min={METRIC_LIMITS.efficiency.min}
                   max={METRIC_LIMITS.efficiency.max}
@@ -306,8 +328,11 @@ export function ActivityModal({
                 )}
               </div>
               <div className="space-y-2">
-                <Label className="text-xs">{STRINGS.metrics.frequency}</Label>
+                <Label className="text-xs" htmlFor="activity-metric-frequency">
+                  {STRINGS.metrics.frequency}
+                </Label>
                 <Input
+                  id="activity-metric-frequency"
                   type="number"
                   min={METRIC_LIMITS.frequency.min}
                   value={a.metrics.frequency ?? ""}
@@ -323,8 +348,11 @@ export function ActivityModal({
                 {errors.frequency && <p className="text-xs text-destructive">{errors.frequency}</p>}
               </div>
               <div className="space-y-2">
-                <Label className="text-xs">{STRINGS.metrics.measurementPeriod}</Label>
+                <Label className="text-xs" htmlFor="activity-metric-period">
+                  {STRINGS.metrics.measurementPeriod}
+                </Label>
                 <select
+                  id="activity-metric-period"
                   value={a.metrics.measurementPeriod}
                   onChange={(e) =>
                     setA({
@@ -336,7 +364,7 @@ export function ActivityModal({
                       },
                     })
                   }
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                 >
                   {MEASUREMENT_PERIODS.map((period) => (
                     <option key={period} value={period}>
@@ -357,13 +385,15 @@ export function ActivityModal({
                 return (
                   <button
                     key={warning}
+                    type="button"
+                    aria-pressed={on}
                     onClick={() => setA({ ...a, warning })}
                     className={cn(
-                      "flex items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-medium transition",
+                      "flex min-h-11 items-center justify-center gap-2 rounded-lg border-2 px-3 py-2 text-xs font-medium transition",
                       on ? "border-foreground bg-accent" : "border-border hover:bg-accent/50",
                     )}
                   >
-                    <span className={cn("h-2 w-2 rounded-full", style.dot)} />
+                    <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", style.dot)} />
                     {style.label}
                   </button>
                 );
@@ -402,7 +432,7 @@ export function ActivityModal({
               <div className="space-y-3">
                 {state.roles.length === 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Add roles in Setup before assigning this activity.
+                    {STRINGS.activityEditor.addRolesFirst}
                   </p>
                 )}
 
@@ -415,14 +445,15 @@ export function ActivityModal({
                           type="checkbox"
                           checked={!!assignment}
                           onChange={(e) => updateRoleAssignment(role.id, e.target.checked)}
-                          className="mt-1 h-4 w-4 rounded border-border"
+                          aria-label={STRINGS.activityEditor.assignRole(role.name)}
+                          className="mt-0.5 h-6 w-6 shrink-0 rounded border-border"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <div>
                               <p className="text-sm font-medium">{role.name}</p>
                               <p className="text-xs text-muted-foreground">
-                                {role.summary || "No role summary yet."}
+                                {role.summary || STRINGS.activityEditor.noRoleSummary}
                               </p>
                             </div>
                             {assignment && (
@@ -446,9 +477,11 @@ export function ActivityModal({
                                   return (
                                     <button
                                       key={responsibility}
+                                      type="button"
+                                      aria-pressed={on}
                                       onClick={() => updateResponsibility(role.id, responsibility)}
                                       className={cn(
-                                        "rounded-lg border px-3 py-2 text-left text-xs transition",
+                                        "min-h-11 rounded-lg border px-3 py-2 text-left text-xs transition",
                                         on
                                           ? "border-primary bg-primary/8"
                                           : "border-border hover:bg-accent/40",
@@ -507,12 +540,12 @@ export function ActivityModal({
                   <div key={subtask.id} className="rounded-lg border border-border p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold text-muted-foreground">
-                        Step {index + 1}
+                        {STRINGS.activityEditor.step(index + 1)}
                       </p>
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label="Remove subtask"
+                        aria-label={STRINGS.activityEditor.removeSubtask(subtask.title)}
                         onClick={() =>
                           subtask.title.trim()
                             ? setPendingSubtaskId(subtask.id)
@@ -525,10 +558,11 @@ export function ActivityModal({
 
                     <div className="mt-2 space-y-2">
                       <Input
+                        id={`subtask-title-${subtask.id}`}
                         value={subtask.title}
                         aria-invalid={Boolean(errors.subtasks?.[subtask.id])}
                         onChange={(e) => updateSubtask(subtask.id, { title: e.target.value })}
-                        placeholder="e.g. Review weekly cash position"
+                        placeholder={STRINGS.activityEditor.subtaskTitlePlaceholder}
                       />
                       {errors.subtasks?.[subtask.id] && (
                         <p className="text-xs text-destructive">{errors.subtasks[subtask.id]}</p>
@@ -536,13 +570,16 @@ export function ActivityModal({
 
                       <div className="grid gap-2 md:grid-cols-2">
                         <div className="space-y-1">
-                          <Label className="text-[11px]">{STRINGS.subtasks.ownerRole}</Label>
+                          <Label className="text-[11px]" htmlFor={`subtask-owner-${subtask.id}`}>
+                            {STRINGS.subtasks.ownerRole}
+                          </Label>
                           <select
+                            id={`subtask-owner-${subtask.id}`}
                             value={subtask.ownerRoleId ?? ""}
                             onChange={(e) =>
                               updateSubtask(subtask.id, { ownerRoleId: e.target.value || null })
                             }
-                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
                           >
                             <option value="">{STRINGS.subtasks.noOwnerRole}</option>
                             {state.roles
@@ -563,9 +600,11 @@ export function ActivityModal({
                             {(Object.keys(SUBTASK_STATUS_META) as SubtaskStatus[]).map((status) => (
                               <button
                                 key={status}
+                                type="button"
+                                aria-pressed={subtask.status === status}
                                 onClick={() => updateSubtask(subtask.id, { status })}
                                 className={cn(
-                                  "rounded-md border px-2 py-2 text-[11px] transition",
+                                  "min-h-11 rounded-md border px-2 py-2 text-[11px] transition",
                                   subtask.status === status
                                     ? "border-primary bg-primary/8"
                                     : "border-border hover:bg-accent/40",
@@ -579,8 +618,11 @@ export function ActivityModal({
                       </div>
 
                       <div className="space-y-1">
-                        <Label className="text-[11px]">{STRINGS.subtasks.expectedOutput}</Label>
+                        <Label className="text-[11px]" htmlFor={`subtask-output-${subtask.id}`}>
+                          {STRINGS.subtasks.expectedOutput}
+                        </Label>
                         <Textarea
+                          id={`subtask-output-${subtask.id}`}
                           value={subtask.expectedOutput}
                           onChange={(e) =>
                             updateSubtask(subtask.id, { expectedOutput: e.target.value })
@@ -590,8 +632,11 @@ export function ActivityModal({
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[11px]">{STRINGS.subtasks.notes}</Label>
+                        <Label className="text-[11px]" htmlFor={`subtask-notes-${subtask.id}`}>
+                          {STRINGS.subtasks.notes}
+                        </Label>
                         <Textarea
+                          id={`subtask-notes-${subtask.id}`}
                           value={subtask.notes}
                           onChange={(e) => updateSubtask(subtask.id, { notes: e.target.value })}
                           rows={2}
@@ -602,8 +647,9 @@ export function ActivityModal({
                   </div>
                 ))}
 
-                <Button variant="outline" onClick={addSubtask} className="w-full">
-                  <Plus className="mr-1.5 h-3.5 w-3.5" /> Add subtask
+                <Button variant="outline" onClick={addSubtask} className="min-h-11 w-full">
+                  <Plus aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" />{" "}
+                  {STRINGS.activityEditor.addSubtask}
                 </Button>
               </div>
             </div>
@@ -611,7 +657,8 @@ export function ActivityModal({
 
           <div className="space-y-2">
             <Label className="flex items-center gap-1.5 text-xs">
-              <ShieldCheck className="h-3.5 w-3.5" /> Lean waste risks
+              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />{" "}
+              {STRINGS.activityEditor.leanWaste}
             </Label>
             <div className="flex flex-wrap gap-1.5">
               {(Object.keys(WASTE_LABELS) as WasteKey[]).map((waste) => {
@@ -619,9 +666,11 @@ export function ActivityModal({
                 return (
                   <button
                     key={waste}
+                    type="button"
+                    aria-pressed={on}
                     onClick={() => toggleWaste(waste)}
                     className={cn(
-                      "rounded-full border px-3 py-1 text-xs transition",
+                      "min-h-10 rounded-full border px-3 py-1 text-xs transition",
                       on
                         ? "border-destructive bg-destructive/10 text-destructive"
                         : "border-border hover:bg-accent/50",
@@ -642,7 +691,7 @@ export function ActivityModal({
               <div className="space-y-1">
                 {state.activities.filter((item) => item.id !== a.id).length === 0 && (
                   <p className="py-4 text-center text-xs text-muted-foreground">
-                    Add more activities to define a workflow.
+                    {STRINGS.activityEditor.addMoreForFlow}
                   </p>
                 )}
                 {state.activities
@@ -653,9 +702,12 @@ export function ActivityModal({
                     return (
                       <button
                         key={item.id}
+                        type="button"
+                        aria-pressed={on}
+                        aria-label={STRINGS.activityEditor.connectsTo(item.name, type?.name ?? "")}
                         onClick={() => toggleFlow(item.id)}
                         className={cn(
-                          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition",
+                          "flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition",
                           on ? "bg-primary/10" : "hover:bg-accent/50",
                         )}
                       >
@@ -667,7 +719,11 @@ export function ActivityModal({
                               : "border-border",
                           )}
                         >
-                          {on && <span className="text-[9px]">✓</span>}
+                          {on && (
+                            <span aria-hidden="true" className="text-[9px]">
+                              ✓
+                            </span>
+                          )}
                         </span>
                         <span
                           className="h-1.5 w-1.5 rounded-full"
@@ -683,17 +739,17 @@ export function ActivityModal({
           </div>
         </div>
 
-        <DialogFooter className="flex gap-2 sm:justify-between">
+        <DialogFooter className="sticky bottom-0 -mx-4 flex gap-2 border-t border-border bg-background px-4 py-3 sm:-mx-6 sm:justify-between sm:px-6">
           <Button
             variant="outline"
             onClick={() => setConfirmingDelete(true)}
-            className="w-full text-destructive hover:text-destructive sm:w-auto"
+            className="min-h-11 w-full text-destructive hover:text-destructive sm:w-auto"
           >
-            <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Delete
+            <Trash2 aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" /> {STRINGS.common.delete}
           </Button>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto">
-              Cancel
+            <Button variant="ghost" onClick={onClose} className="min-h-11 w-full sm:w-auto">
+              {STRINGS.common.cancel}
             </Button>
             <Button
               onClick={() =>
@@ -710,7 +766,7 @@ export function ActivityModal({
               disabled={saveBlocked}
               className="w-full sm:w-auto"
             >
-              Save Changes
+              {STRINGS.activityEditor.saveChanges}
             </Button>
           </div>
         </DialogFooter>
@@ -721,7 +777,7 @@ export function ActivityModal({
         onOpenChange={setConfirmingDelete}
         title={STRINGS.deleteActivity.title}
         description={[
-          STRINGS.deleteActivity.description(a.name.trim() || "This activity"),
+          STRINGS.deleteActivity.description(a.name.trim() || STRINGS.activityEditor.thisActivity),
           activityImpact.subtasksRemoved > 0 &&
             STRINGS.deletionImpact.subtasksRemoved(activityImpact.subtasksRemoved),
           activityImpact.flowLinksRemoved > 0 &&
@@ -731,7 +787,7 @@ export function ActivityModal({
           fiveSUnavailable && STRINGS.deletionImpact.fiveSUnavailable,
         ]
           .filter((line): line is string => Boolean(line))
-          .join(" ")}
+          .join("\n")}
         confirmLabel={STRINGS.deleteActivity.confirm}
         cancelLabel={STRINGS.deleteActivity.cancel}
         onConfirm={() => onDelete(a.id)}
@@ -748,7 +804,7 @@ export function ActivityModal({
           fiveSUnavailable ? STRINGS.deletionImpact.fiveSUnavailable : null,
         ]
           .filter((line): line is string => Boolean(line))
-          .join(" ")}
+          .join("\n")}
         confirmLabel={STRINGS.deleteSubtask.confirm}
         cancelLabel={STRINGS.deleteSubtask.cancel}
         onConfirm={() => {

@@ -3,6 +3,7 @@ import { Plus, Trash2, UserRoundCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -117,44 +118,66 @@ export function SetupTab({
 
   return (
     <>
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Operating Lanes</CardTitle>
-            <CardDescription>
-              Define the major business lanes that organize your startup.
-            </CardDescription>
+            <CardTitle className="text-base">{STRINGS.setup.lanesTitle}</CardTitle>
+            <CardDescription>{STRINGS.setup.lanesDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-3">
+              <Label htmlFor="setup-lane-name">{STRINGS.setup.laneName}</Label>
               <Input
+                id="setup-lane-name"
                 value={stageName}
                 onChange={(e) => setStageName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addType()}
-                placeholder="e.g. Finance & Operations"
+                placeholder={STRINGS.setup.laneNamePlaceholder}
                 aria-invalid={laneNameAttempted && !stageName.trim()}
+                aria-describedby={
+                  laneNameAttempted && !stageName.trim() ? "setup-lane-name-error" : undefined
+                }
               />
               {laneNameAttempted && !stageName.trim() && (
-                <p className="text-xs text-destructive">{STRINGS.validation.laneNameRequired}</p>
+                <p id="setup-lane-name-error" role="alert" className="text-xs text-destructive">
+                  {STRINGS.validation.laneNameRequired}
+                </p>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-1 flex-wrap items-center gap-1 rounded-md border border-border p-1">
+                <div
+                  role="radiogroup"
+                  aria-label={STRINGS.setup.laneColor}
+                  className="flex flex-1 flex-wrap items-center gap-1 rounded-md border border-border p-1"
+                >
                   {PALETTE.map((tone) => (
                     <button
                       key={tone}
+                      type="button"
+                      role="radio"
+                      aria-checked={color === tone}
                       onClick={() => setColor(tone)}
                       className={cn(
-                        "h-5 w-5 rounded-full border-2 transition",
-                        color === tone ? "scale-110 border-foreground" : "border-transparent",
+                        "flex h-10 w-10 items-center justify-center rounded-full transition",
+                        color === tone &&
+                          "ring-2 ring-foreground ring-offset-2 ring-offset-background",
                       )}
-                      style={{ background: tone }}
-                      aria-label={`Color ${tone}`}
-                    />
+                      aria-label={STRINGS.setup.colorOption(tone)}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-6 w-6 rounded-full border border-border"
+                        style={{ background: tone }}
+                      />
+                    </button>
                   ))}
                 </div>
-                <Button onClick={addType} disabled={!stageName.trim()} className="w-full sm:w-auto">
-                  <Plus className="mr-1.5 h-4 w-4" />
-                  Add lane
+                <Button
+                  onClick={addType}
+                  disabled={!stageName.trim()}
+                  className="min-h-11 w-full sm:w-auto"
+                >
+                  <Plus aria-hidden="true" className="mr-1.5 h-4 w-4" />
+                  {STRINGS.setup.addLane}
                 </Button>
               </div>
             </div>
@@ -167,16 +190,21 @@ export function SetupTab({
                   key={type.id}
                   className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3"
                 >
-                  <span className="h-3 w-3 rounded-full" style={{ background: type.color }} />
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-3 shrink-0 rounded-full"
+                    style={{ background: type.color }}
+                  />
                   <span className="min-w-0 flex-1 text-sm">{type.name}</span>
                   <span className="w-full text-xs text-muted-foreground sm:w-auto">
-                    {state.activities.filter((activity) => activity.typeId === type.id).length}{" "}
-                    activities
+                    {STRINGS.setup.laneActivities(
+                      state.activities.filter((activity) => activity.typeId === type.id).length,
+                    )}
                   </span>
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Remove lane ${type.name}`}
+                    aria-label={STRINGS.setup.removeLane(type.name)}
                     onClick={() => setPendingDelete({ kind: "lane", id: type.id, name: type.name })}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -185,7 +213,7 @@ export function SetupTab({
               ))}
               {state.types.length === 0 && (
                 <p className="py-6 text-center text-sm text-muted-foreground">
-                  No stages yet. Add your first one above.
+                  {STRINGS.setup.noLanes}
                 </p>
               )}
             </div>
@@ -194,31 +222,38 @@ export function SetupTab({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Roles & Handoff</CardTitle>
-            <CardDescription>
-              Create roles so each activity can be assigned and transferred clearly.
-            </CardDescription>
+            <CardTitle className="text-base">{STRINGS.setup.rolesTitle}</CardTitle>
+            <CardDescription>{STRINGS.setup.rolesDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
+              <Label htmlFor="setup-role-name">{STRINGS.setup.roleName}</Label>
               <Input
+                id="setup-role-name"
                 value={roleName}
                 onChange={(e) => setRoleName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addRole()}
-                placeholder="e.g. Customer Success Lead"
+                placeholder={STRINGS.setup.roleNamePlaceholder}
                 aria-invalid={roleNameAttempted && !roleName.trim()}
+                aria-describedby={
+                  roleNameAttempted && !roleName.trim() ? "setup-role-name-error" : undefined
+                }
               />
               {roleNameAttempted && !roleName.trim() && (
-                <p className="text-xs text-destructive">{STRINGS.validation.roleNameRequired}</p>
+                <p id="setup-role-name-error" role="alert" className="text-xs text-destructive">
+                  {STRINGS.validation.roleNameRequired}
+                </p>
               )}
+              <Label htmlFor="setup-role-summary">{STRINGS.setup.roleSummary}</Label>
               <Textarea
+                id="setup-role-summary"
                 value={roleSummary}
                 onChange={(e) => setRoleSummary(e.target.value)}
                 rows={2}
-                placeholder="What this role owns or protects in the business"
+                placeholder={STRINGS.setup.roleSummaryPlaceholder}
               />
-              <Button onClick={addRole} disabled={!roleName.trim()} className="w-full">
-                <Plus className="mr-1.5 h-3.5 w-3.5" /> Add role
+              <Button onClick={addRole} disabled={!roleName.trim()} className="min-h-11 w-full">
+                <Plus aria-hidden="true" className="mr-1.5 h-3.5 w-3.5" /> {STRINGS.setup.addRole}
               </Button>
             </div>
 
@@ -237,7 +272,7 @@ export function SetupTab({
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Remove role ${role.name}`}
+                          aria-label={STRINGS.setup.removeRole(role.name)}
                           onClick={() =>
                             setPendingDelete({ kind: "role", id: role.id, name: role.name })
                           }
@@ -246,31 +281,32 @@ export function SetupTab({
                         </Button>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {role.summary || "No summary yet."}
+                        {role.summary || STRINGS.setup.noSummary}
                       </p>
                       <p className="mt-2 text-[11px] text-muted-foreground">
-                        Used in{" "}
-                        {
+                        {STRINGS.setup.usedInActivities(
                           state.activities.filter((activity) =>
                             activity.roles.some((assignment) => assignment.roleId === role.id),
-                          ).length
-                        }{" "}
-                        activities
+                          ).length,
+                        )}
                       </p>
                     </div>
                   </div>
                 </div>
               ))}
+              {state.roles.length === 0 && (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  {STRINGS.setup.noRoles}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Planning Pillars</CardTitle>
-            <CardDescription>
-              Choose the lenses you want visible while shaping the business.
-            </CardDescription>
+            <CardTitle className="text-base">{STRINGS.setup.pillarsTitle}</CardTitle>
+            <CardDescription>{STRINGS.setup.pillarsDescription}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3">
@@ -279,9 +315,12 @@ export function SetupTab({
                 return (
                   <button
                     key={pillar.label}
+                    type="button"
+                    aria-pressed={on}
+                    aria-label={STRINGS.setup.pillarToggle(pillar.label)}
                     onClick={() => togglePillar(pillar.label)}
                     className={cn(
-                      "group relative overflow-hidden rounded-xl border p-3 text-left transition-all",
+                      "group relative min-h-11 overflow-hidden rounded-xl border p-3 text-left transition-all",
                       on
                         ? "border-primary bg-primary/[0.08] text-foreground shadow-[var(--shadow-soft)] ring-1 ring-primary/20"
                         : "border-border/80 bg-card hover:-translate-y-0.5 hover:border-primary/40 hover:bg-accent/40",
@@ -312,14 +351,13 @@ export function SetupTab({
               })}
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              Selected: <span className="font-medium text-foreground">{state.pillars.length}</span>{" "}
-              of {ALL_PILLARS.length}
+              {STRINGS.setup.selectedPillars(state.pillars.length, ALL_PILLARS.length)}
             </p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 xl:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{STRINGS.settings.title}</CardTitle>
@@ -331,6 +369,7 @@ export function SetupTab({
             </label>
             <select
               id="workspace-currency"
+              aria-describedby="workspace-currency-help"
               value={state.settings.currency}
               onChange={(e) =>
                 update(
@@ -338,7 +377,7 @@ export function SetupTab({
                   STRINGS.settings.currencyChanged(e.target.value),
                 )
               }
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
               {CURRENCIES.map((entry) => (
                 <option key={entry.code} value={entry.code}>
@@ -346,7 +385,9 @@ export function SetupTab({
                 </option>
               ))}
             </select>
-            <p className="text-xs text-muted-foreground">{STRINGS.settings.currencyHelp}</p>
+            <p id="workspace-currency-help" className="text-xs text-muted-foreground">
+              {STRINGS.settings.currencyHelp}
+            </p>
             <Separator />
             <div className="space-y-2">
               <p className="text-sm font-medium">{STRINGS.settings.bottleneckTitle}</p>
@@ -483,7 +524,7 @@ export function SetupTab({
             ? STRINGS.deleteRole.description(pendingDelete.name)
             : STRINGS.deleteLane.description(pendingDelete?.name ?? ""),
           ...pendingImpactLines,
-        ].join(" ")}
+        ].join("\n")}
         confirmLabel={
           pendingDelete?.kind === "role" ? STRINGS.deleteRole.confirm : STRINGS.deleteLane.confirm
         }

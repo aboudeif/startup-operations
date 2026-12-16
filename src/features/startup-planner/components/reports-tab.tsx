@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { HANDOFF_WEIGHTS } from "../../../config/app-config";
@@ -100,7 +101,14 @@ function FiveSCompletionCard({
                 {section.completed}/{section.total} · {section.percentage}%
               </span>
             </div>
-            <Progress value={section.percentage} className="h-1.5" />
+            <Progress
+              value={section.percentage}
+              className="h-1.5"
+              aria-label={STRINGS.reportsExtra.progressLabel(
+                STRINGS.fiveS.sections[section.key],
+                section.percentage,
+              )}
+            />
           </div>
         ))}
       </CardContent>
@@ -174,11 +182,13 @@ export function ReportsTab({
   fiveSState,
   fiveSUnavailable = false,
   onOpenActivity,
+  onGoToPlanner,
 }: {
   state: AppState;
   fiveSState: FiveSState;
   fiveSUnavailable?: boolean;
   onOpenActivity?: (activity: Activity) => void;
+  onGoToPlanner?: () => void;
 }) {
   const fiveSSummary = summarizeFiveS(fiveSState);
   const currency = state.settings.currency;
@@ -198,13 +208,20 @@ export function ReportsTab({
       return (
         <EmptyState
           icon={<BarChart3 className="h-8 w-8" />}
-          title="No data to analyze yet"
-          description="Add startup activities in the Planner tab to see bottlenecks, handoff gaps, and role coverage."
+          title={STRINGS.reportsExtra.noDataTitle}
+          description={STRINGS.reportsExtra.emptyDescription}
+          action={
+            onGoToPlanner ? (
+              <Button onClick={onGoToPlanner} className="min-h-11 cursor-pointer">
+                {STRINGS.reportsExtra.goToPlanner}
+              </Button>
+            ) : undefined
+          }
         />
       );
     }
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard
             label={STRINGS.reports.fiveSCompletion}
@@ -215,18 +232,26 @@ export function ReportsTab({
         <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
         <EmptyState
           icon={<BarChart3 className="h-8 w-8" />}
-          title="No planner activities yet"
-          description="Add startup activities in the Planner tab to see bottlenecks, handoff gaps, and role coverage."
+          title={STRINGS.reportsExtra.noActivitiesTitle}
+          description={STRINGS.reportsExtra.emptyDescription}
+          action={
+            onGoToPlanner ? (
+              <Button onClick={onGoToPlanner} className="min-h-11 cursor-pointer">
+                {STRINGS.reportsExtra.goToPlanner}
+              </Button>
+            ) : undefined
+          }
         />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+    <div className="space-y-4 sm:space-y-6">
+      <h2 className="sr-only">{STRINGS.nav.reports}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <KpiCard
-          label="Activities"
+          label={STRINGS.reportsExtra.activities}
           value={state.activities.length}
           icon={<Boxes className="h-4 w-4" />}
         />
@@ -316,7 +341,7 @@ export function ReportsTab({
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -389,7 +414,7 @@ export function ReportsTab({
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -464,7 +489,7 @@ export function ReportsTab({
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -490,7 +515,14 @@ export function ReportsTab({
                     <span className="font-medium">{activityById.get(entry.activityId)?.name}</span>
                     <span className="font-medium">{entry.score}%</span>
                   </div>
-                  <Progress value={entry.score} className="h-1.5" />
+                  <Progress
+                    value={entry.score}
+                    className="h-1.5"
+                    aria-label={STRINGS.reportsExtra.progressLabel(
+                      activityById.get(entry.activityId)?.name ?? STRINGS.handoff.title,
+                      entry.score,
+                    )}
+                  />
                   <p className="text-[11px] text-muted-foreground">
                     {missing.length === 0
                       ? STRINGS.handoff.complete
@@ -506,7 +538,7 @@ export function ReportsTab({
           </CardContent>
         </Card>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -557,7 +589,14 @@ export function ReportsTab({
                       {STRINGS.reports.wasteRow(entry.count, entry.percentOfActivities)}
                     </span>
                   </div>
-                  <Progress value={entry.percentOfActivities} className="h-1.5" />
+                  <Progress
+                    value={entry.percentOfActivities}
+                    className="h-1.5"
+                    aria-label={STRINGS.reportsExtra.progressLabel(
+                      WASTE_LABELS[entry.waste],
+                      entry.percentOfActivities,
+                    )}
+                  />
                 </div>
               ))}
             </CardContent>
