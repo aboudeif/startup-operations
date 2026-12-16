@@ -364,6 +364,19 @@ daily tasks, weekly reviews, recurring activities, and checklists;
 reminders for overdue/upcoming work appear at the top of the tab
 (on this device only).
 
+## Contacts & relationships
+
+The **Contacts** tab keeps the people and organizations your startup
+deals with — customers, suppliers, partners, investors, mentors,
+team members, and custom types. Each contact has a profile (contact
+info, organization, position, notes), links to roles they hold,
+activities, tasks, products, and companies, and an interaction
+history (meetings, calls, emails, notes). The **Network Map** shows
+people and organizations connected to their roles, activities, and
+companies. Contacts are local data in this startup's workspace, not
+user accounts — nobody signs in as a contact, and changing who holds
+a role never changes the role itself.
+
 ## FAQ
 
 - **Where is my data?** In local storage on this device/browser (web)

@@ -18,6 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the activity definition with a planned-vs-actual comparison;
   daily/weekly routines with checklists and local reminders.
   See `docs/TASK_MODEL.md`.
+- M15 Contacts & Relationships (storage schema v9): contacts CRUD
+  with classification (customers/potential/suppliers/partners/
+  investors/stakeholders/mentors/advisors/employees/contractors/
+  professional/custom), person/organization kinds, profile with
+  interaction history, linked activities/roles/tasks/products/
+  companies, Network Map, and Role vs Contact separation (a contact
+  can hold several roles; holder changes never edit the role).
+  Contacts are local data, not user accounts. Task/execution contact
+  links are now selectable and validated. See `docs/CONTACT_MODEL.md`.
 
 ## [1.3.0] - 2026-12-16
 

@@ -1,5 +1,11 @@
 import {
+  CONTACT_KINDS,
+  CONTACT_TYPES,
   CURRENCIES,
+  DEFAULT_CONTACT_KIND,
+  DEFAULT_CONTACT_TYPE,
+  DEFAULT_INTERACTION_KIND,
+  INTERACTION_KINDS,
   DEFAULT_TASK_PRIORITY,
   DEFAULT_TASK_STATUS,
   EXECUTION_LIMITS,
@@ -21,8 +27,11 @@ import {
   PRODUCT_KINDS,
   STARTUP_STAGES,
   STORAGE_KEYS,
+  type ContactKind,
+  type ContactType,
   type CurrencyCode,
   type ExecutionOutcome,
+  type InteractionKind,
   type FlowStepKind,
   type IndustryId,
   type ProductKind,
@@ -57,6 +66,7 @@ import type {
   CustomerOutcome,
   CustomerSegment,
   ChecklistItem,
+  Contact,
   ExecutionRecord,
   Kpi,
   OperationalTask,
@@ -325,8 +335,8 @@ function sanitizeTasks(value: unknown): OperationalTask[] {
       completedAt: sanitizeTimestamp(task.completedAt) || null,
       assignedRoleId: sanitizeNullableId(task.assignedRoleId),
       assignedPersonName: sanitizeText(task.assignedPersonName),
-      // Opaque future-module links (M15 contact, M18 roadmap item):
-      // preserved verbatim until those modules validate them.
+      // Contact link (M15, validated in integrity) and roadmap-item
+      // link (M18, opaque until that module validates it).
       contactId: sanitizeNullableId(task.contactId),
       activityId: sanitizeNullableId(task.activityId),
       productId: sanitizeNullableId(task.productId),
@@ -433,6 +443,54 @@ function sanitizeRoutines(value: unknown): Routine[] {
     createdAt: sanitizeTimestamp(routine.createdAt),
     updatedAt: sanitizeTimestamp(routine.updatedAt),
   }));
+}
+
+/** Contacts & relationships (M15); pre-v9 data migrates to none. */
+function sanitizeContacts(value: unknown): Contact[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).map((contact) => {
+    const id = typeof contact.id === "string" && contact.id ? contact.id : uid();
+    return {
+      id,
+      name: sanitizeName(contact.name, "Untitled Contact"),
+      kind: CONTACT_KINDS.includes(contact.kind as ContactKind)
+        ? (contact.kind as ContactKind)
+        : DEFAULT_CONTACT_KIND,
+      type: CONTACT_TYPES.includes(contact.type as ContactType)
+        ? (contact.type as ContactType)
+        : DEFAULT_CONTACT_TYPE,
+      customType: sanitizeText(contact.customType),
+      organization: sanitizeText(contact.organization),
+      organizationContactId: sanitizeNullableId(contact.organizationContactId),
+      relatedCompanyIds: sanitizeIdList(contact.relatedCompanyIds).filter(
+        (companyId) => companyId !== id,
+      ),
+      position: sanitizeText(contact.position),
+      email: sanitizeText(contact.email),
+      phone: sanitizeText(contact.phone),
+      website: sanitizeText(contact.website),
+      address: sanitizeText(contact.address),
+      notes: sanitizeText(contact.notes),
+      roleIds: sanitizeIdList(contact.roleIds),
+      activityIds: sanitizeIdList(contact.activityIds),
+      productIds: sanitizeIdList(contact.productIds),
+      interactions: Array.isArray(contact.interactions)
+        ? contact.interactions.filter(isRecord).map((interaction) => ({
+            id: typeof interaction.id === "string" && interaction.id ? interaction.id : uid(),
+            at: sanitizeTimestamp(interaction.at),
+            kind: INTERACTION_KINDS.includes(interaction.kind as InteractionKind)
+              ? (interaction.kind as InteractionKind)
+              : DEFAULT_INTERACTION_KIND,
+            summary: sanitizeText(interaction.summary),
+            notes: sanitizeText(interaction.notes),
+            taskId: sanitizeNullableId(interaction.taskId),
+            activityId: sanitizeNullableId(interaction.activityId),
+          }))
+        : [],
+      createdAt: sanitizeTimestamp(contact.createdAt),
+      updatedAt: sanitizeTimestamp(contact.updatedAt),
+    };
+  });
 }
 
 /**
@@ -555,6 +613,7 @@ export function sanitizeState(data: unknown): AppState {
     tasks: sanitizeTasks(raw.tasks),
     executions: sanitizeExecutions(raw.executions),
     routines: sanitizeRoutines(raw.routines),
+    contacts: sanitizeContacts(raw.contacts),
   };
 }
 

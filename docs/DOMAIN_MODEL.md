@@ -287,3 +287,10 @@ never overwritten by actuals), and `AppState.routines[]`
 (daily/weekly routines) live in the planner document of one startup.
 Relations are IDs stored once on the child; `contactId`/`roadmapItemId`
 are opaque until M15/M18. See `docs/TASK_MODEL.md`.
+
+## Contacts & relationships (M15, schema v9)
+
+`AppState.contacts[]` holds people/organizations as local data (not
+accounts), classified by type, with interaction history and links to
+roles held, activities, products, and companies. Role definitions
+stay separate from holders. See `docs/CONTACT_MODEL.md`.

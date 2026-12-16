@@ -8,6 +8,7 @@ import {
   Download,
   FileLock2,
   ClipboardList,
+  ContactRound,
   FolderKanban,
   Layers,
   Linkedin,
@@ -56,6 +57,7 @@ import { DEFAULT_STATE } from "./constants";
 import { ChainTab } from "./components/chain-tab";
 import {
   deleteActivity,
+  deleteContact,
   deleteExecution,
   deleteLane,
   deleteRole,
@@ -126,6 +128,9 @@ const DocumentsTab = lazy(() =>
 );
 const TasksTab = lazy(() =>
   import("./components/tasks-tab").then((module) => ({ default: module.TasksTab })),
+);
+const ContactsTab = lazy(() =>
+  import("./components/contacts-tab").then((module) => ({ default: module.ContactsTab })),
 );
 
 const meetUsProfile = {
@@ -1492,7 +1497,7 @@ export function StartupPlannerPage() {
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList
               aria-label={STRINGS.common.primaryNavigation}
-              className="grid h-auto w-full max-w-6xl grid-cols-5 gap-1 rounded-3xl sm:grid-cols-9"
+              className="grid h-auto w-full max-w-6xl grid-cols-5 gap-1 rounded-3xl sm:grid-cols-10"
             >
               <TabsTrigger
                 value="profile"
@@ -1523,6 +1528,12 @@ export function StartupPlannerPage() {
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
                 <ClipboardList aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.tasks}
+              </TabsTrigger>
+              <TabsTrigger
+                value="contacts"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <ContactRound aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.contacts}
               </TabsTrigger>
               <TabsTrigger
                 value="reports"
@@ -1640,6 +1651,17 @@ export function StartupPlannerPage() {
                   }
                   onDeleteRoutine={(id) =>
                     applyDeletion(deleteRoutine(workspace, id), STRINGS.tasks.routineRemoved)
+                  }
+                />
+              </Suspense>
+            </TabsContent>
+            <TabsContent value="contacts" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.contacts} />}>
+                <ContactsTab
+                  state={state}
+                  update={update}
+                  onDeleteContact={(id) =>
+                    applyDeletion(deleteContact(workspace, id), STRINGS.contacts.removed)
                   }
                 />
               </Suspense>

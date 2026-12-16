@@ -1119,6 +1119,20 @@ function TaskEditor({
               ))}
             </select>
           </Field>
+          <Field label={T.fields.contact}>
+            <select
+              className={selectClass}
+              value={draft.contactId ?? ""}
+              onChange={(e) => patch({ contactId: e.target.value || null })}
+            >
+              <option value="">{T.fields.none}</option>
+              {state.contacts.map((contact) => (
+                <option key={contact.id} value={contact.id}>
+                  {contact.name}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label={T.fields.roadmapItem}>
             <Input
               value={draft.roadmapItemId ?? ""}
@@ -1427,6 +1441,20 @@ function ExecutionEditor({
               value={draft.executorName}
               onChange={(e) => patch({ executorName: e.target.value })}
             />
+          </Field>
+          <Field label={T.executionFields.executorContact}>
+            <select
+              className={selectClass}
+              value={draft.executorContactId ?? ""}
+              onChange={(e) => patch({ executorContactId: e.target.value || null })}
+            >
+              <option value="">{T.fields.none}</option>
+              {state.contacts.map((contact) => (
+                <option key={contact.id} value={contact.id}>
+                  {contact.name}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label={T.executionFields.durationMinutes}>
             <Input

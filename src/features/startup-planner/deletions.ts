@@ -37,6 +37,8 @@ export interface DeletionImpact {
   routinesUnlinked: number;
   /** Dependency links removed by deleting a task (M14). */
   dependencyLinksRemoved: number;
+  /** Contacts unlinked from a deleted role/activity (M15). */
+  contactsUnlinked: number;
 }
 
 export interface DeletionResult {
@@ -58,6 +60,7 @@ const emptyImpact = (): DeletionImpact => ({
   executionsUnlinked: 0,
   routinesUnlinked: 0,
   dependencyLinksRemoved: 0,
+  contactsUnlinked: 0,
 });
 
 function mapFiveSTasks(
@@ -144,9 +147,26 @@ function removeActivities(workspace: Workspace, removedIds: Set<string>): Deleti
     return { ...routine, activityId: null };
   });
 
+  const contacts = workspace.planner.contacts.map((contact) => {
+    const activityIds = contact.activityIds.filter((id) => !removedIds.has(id));
+    const interactions = contact.interactions.map((interaction) =>
+      interaction.activityId && removedIds.has(interaction.activityId)
+        ? { ...interaction, activityId: null }
+        : interaction,
+    );
+    if (
+      activityIds.length === contact.activityIds.length &&
+      interactions.every((item, index) => item === contact.interactions[index])
+    ) {
+      return contact;
+    }
+    impact.contactsUnlinked += 1;
+    return { ...contact, activityIds, interactions };
+  });
+
   return {
     workspace: {
-      planner: { ...workspace.planner, activities, tasks, executions, routines },
+      planner: { ...workspace.planner, activities, tasks, executions, routines, contacts },
       fiveS: unlinkFiveSSources(workspace.fiveS, removedIds, removedSubtaskIds, impact),
     },
     impact,
@@ -247,6 +267,11 @@ export function deleteRole(workspace: Workspace, roleId: string): DeletionResult
         tasks,
         executions,
         routines,
+        contacts: workspace.planner.contacts.map((contact) => {
+          if (!contact.roleIds.includes(roleId)) return contact;
+          impact.contactsUnlinked += 1;
+          return { ...contact, roleIds: contact.roleIds.filter((id) => id !== roleId) };
+        }),
         settings: {
           ...workspace.planner.settings,
           myRoleId:
@@ -401,6 +426,52 @@ export function deleteRoutine(workspace: Workspace, routineId: string): Deletion
         ...workspace.planner,
         routines: workspace.planner.routines.filter((routine) => routine.id !== routineId),
       },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
+}
+
+/**
+ * Delete a contact (M15): its interaction history goes with it;
+ * tasks/executions linked to it are kept but unlinked, other
+ * contacts lose company links to it, and roles it held keep
+ * existing (Role vs Contact separation).
+ */
+export function deleteContact(workspace: Workspace, contactId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.contacts.some((contact) => contact.id === contactId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  const contacts = workspace.planner.contacts
+    .filter((contact) => contact.id !== contactId)
+    .map((contact) => {
+      const organizationContactId =
+        contact.organizationContactId === contactId ? null : contact.organizationContactId;
+      const relatedCompanyIds = contact.relatedCompanyIds.filter((id) => id !== contactId);
+      if (
+        organizationContactId === contact.organizationContactId &&
+        relatedCompanyIds.length === contact.relatedCompanyIds.length
+      ) {
+        return contact;
+      }
+      impact.contactsUnlinked += 1;
+      return { ...contact, organizationContactId, relatedCompanyIds };
+    });
+  const tasks = workspace.planner.tasks.map((task) => {
+    if (task.contactId !== contactId) return task;
+    impact.tasksUnlinked += 1;
+    return { ...task, contactId: null };
+  });
+  const executions = workspace.planner.executions.map((record) => {
+    if (record.executorContactId !== contactId) return record;
+    impact.executionsUnlinked += 1;
+    return { ...record, executorContactId: null };
+  });
+  return {
+    workspace: {
+      planner: { ...workspace.planner, contacts, tasks, executions },
       fiveS: workspace.fiveS,
     },
     impact,
