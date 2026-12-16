@@ -4,7 +4,11 @@ Baseline audit for the stabilization plan (`docs/STABILIZATION_PLAN.md`, Phase 0
 Recorded 2026-12-16 against `main` at commit `87f86f69`, app version `1.0.0`
 (`package.json`, `src/config/app-config.ts`, `src-tauri/tauri.conf.json`).
 This document describes the state **before** M1 changes; it is a snapshot, not
-living documentation. No behavior was changed in M0.
+living documentation. No behavior was changed in M0. For the current
+v1.1.0 state see `docs/USER_GUIDE.md`, `docs/DOMAIN_MODEL.md`,
+`docs/STORAGE_SCHEMA.md`, `docs/DATA_FLOW.md`, and
+`docs/RELEASE_1.1.0.md`; the bug register records how each baseline
+finding was resolved.
 
 ## Product and architecture snapshot
 

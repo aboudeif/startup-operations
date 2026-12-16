@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { STORAGE_KEYS, STORAGE_SCHEMA } from "../src/config/app-config";
+import { APP_CONFIG, STORAGE_KEYS, STORAGE_SCHEMA } from "../src/config/app-config";
 
 /**
  * Shared E2E helpers (M8). Selectors use accessible roles/labels —
@@ -45,7 +45,7 @@ export async function saveActivity(page: Page): Promise<void> {
 export function envelope(data: unknown): string {
   return JSON.stringify({
     schemaVersion: STORAGE_SCHEMA.current,
-    appVersion: "1.0.0",
+    appVersion: APP_CONFIG.version,
     exportedAt: new Date().toISOString(),
     data,
   });

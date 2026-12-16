@@ -1,9 +1,12 @@
 # Security Policy
 
 Startup Operations is a local-first app: it has no backend, no accounts,
-and stores your data only in your browser's (or the desktop app's) local
-storage on your device. Exported JSON files are yours to protect like
-any other document.
+no tracking, and stores your data only in your browser's (or the desktop
+app's) local storage on your device. The desktop build is fully offline,
+ships a Content Security Policy, and grants the frontend no Tauri
+permissions. Exported JSON backup files contain your full workspace —
+protect them like any other document. Desktop installers are currently
+unsigned; verify downloads against `SHA256SUMS.txt` in the release.
 
 ## Reporting a vulnerability
 
@@ -18,4 +21,6 @@ available.
 
 ## Supported versions
 
-Only the latest release receives security fixes.
+Only the latest release (currently the 1.1.x line) receives security
+fixes. Older versions are not patched; updating preserves your data
+(stored data migrates automatically — download a backup first).

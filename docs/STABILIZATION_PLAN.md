@@ -1,9 +1,20 @@
 # Startup Operations — Master Stabilization & Development Plan
 
 Repository: "aboudeif/startup-operations"
-Current release: "v1.0.0"
+Current release: "v1.0.0" (at plan start)
 Product: Startup Operations / Startup Planner
 Architecture: Local-first Web + Desktop (Tauri 2)
+
+> **Status: COMPLETE (2026-12-16).** Milestones M0–M9 (Phases 0–10)
+> were executed in separate branches/PRs with green CI and merged to
+> `main`, ending in the stable **v1.1.0** release (desktop installers
+> for Windows/macOS/Linux + `SHA256SUMS.txt`). Release criteria
+> verification and known limitations: `docs/RELEASE_1.1.0.md`. Bug
+> register end state: B-01–B-25 fixed, B-26 (P3) open as a known
+> limitation, no P0/P1 open. The plan text below is preserved as
+> written; the execution amendment is at the end of this file. The
+> Intelligence Studio fork (Section 5) was not started — it remains a
+> separate future decision now that the stable release exists.
 
 ---
 

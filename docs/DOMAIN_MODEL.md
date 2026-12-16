@@ -1,8 +1,9 @@
 # Domain Model — Startup Operations
 
-Entities and relations as implemented at v1.0.0 (M0 baseline; see
-`docs/TECHNICAL_BASELINE.md`), with M1 integrity enforcement and the M2
-domain model (schema v3) noted where they landed. Core rules live in the
+Entities and relations as implemented at v1.1.0 (storage schema v5;
+M0 baseline in `docs/TECHNICAL_BASELINE.md`, M1 integrity enforcement,
+M2 domain model, M3 bottleneck settings, M5 5S completion history noted
+where they landed). Core rules live in the
 React-free `src/features/startup-planner/domain.ts`. Types live in `src/features/startup-planner/types.ts` and
 `five-s-types.ts`; storage/recovery rules are in
 `docs/STORAGE_SCHEMA.md`.
@@ -95,8 +96,9 @@ activity card and in the editor.
 ### Pillars (`AppState.pillars: string[]`)
 
 Selected product-pillar labels from the fixed `ALL_PILLARS` catalogue
-(`constants.ts:50-101`, 16 labels). Stored as plain strings, shown as header
-badges. No IDs; duplicates are not prevented on import.
+(`constants.ts`, 16 labels). Stored as plain strings, shown as header
+badges. No IDs; duplicate labels are de-duplicated by integrity repair
+on load/import.
 
 ### FiveSTask (`five-s-types.ts:19-32`)
 
@@ -111,6 +113,7 @@ badges. No IDs; duplicates are not prevented on import.
 | `priority`                | `"low" \| "medium" \| "high"`  | Default medium                               |
 | `sourceActivityId`        | string → Activity.id, optional | Set when created from a planner activity     |
 | `sourceSubtaskId`         | string → Subtask.id, optional  | Only meaningful with `sourceActivityId`      |
+| `completedAt`             | ISO timestamp or null          | Completion time (M5, schema v5); null while open, legacy completed tasks migrate with `updatedAt` |
 
 ### FiveSState (`five-s-types.ts:34-40`)
 
@@ -165,8 +168,8 @@ complex handoffs, circular dependencies, critical operational path)
 are documented in `docs/FLOW_MAP.md`; independent activities are
 informational, never flagged as problems.
 Self-links and duplicate links are stripped by `sanitizeState` on
-load/import and prevented in the editor, but dangling targets (deleted
-activity IDs) survive sanitize (B-04).
+load/import and prevented in the editor; dangling targets (deleted
+activity IDs) are dropped by integrity repair (M1, B-04 fixed).
 
 ## Invariants: intended vs enforced
 

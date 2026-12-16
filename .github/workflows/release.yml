@@ -55,12 +55,19 @@ jobs:
             Desktop installers for Startup Operations (Windows, macOS, Linux),
             built with Tauri 2 from the same React app as the web version
             (https://startup.opensaashub.com/). Works fully offline; data
-            stays in local storage on your device.
+            stays in local storage on your device — no account, no backend,
+            no tracking.
+
+            Installing over an older version keeps your data (same app
+            identifier) and stored data from older versions migrates
+            automatically. Download a backup first anyway
+            (Setup -> Backup & portability -> Download backup).
 
             Builds are unsigned: on macOS right-click the app and choose Open
             (or clear quarantine with xattr), on Windows choose
             "More info -> Run anyway" if SmartScreen asks.
             Verify downloads against SHA256SUMS.txt.
+            Full notes: docs/RELEASE_1.1.0.md in the repository.
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
