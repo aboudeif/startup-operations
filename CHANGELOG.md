@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Mobile UX & accessibility (M6): deleting an activity, 5S task, lane,
+  or role now offers Undo (toast action and Ctrl/Cmd+Z) restoring the
+  exact prior workspace, including flow links, assignments, and 5S
+  references. A save-state indicator shows when data was saved on this
+  device (and warns when saving fails or recovery is needed), with the
+  local-first storage note. Navigation, lanes, the activity editor,
+  Reports, Setup, the flow map, and 5S were reviewed at phone width:
+  lanes stack without forced horizontal scrolling, header actions are
+  unified (one Actions dialog below large screens), empty states offer
+  a next step, and touch targets are at least 40–44px. Accessibility:
+  skip link, labelled fields, focus return from dialogs, visible focus
+  indicators (including flow-map nodes), `aria-pressed` toggles,
+  progress-bar labels, a text alternative for the 5S chart, status as
+  text rather than colour alone, reduced-motion support, and WCAG AA
+  contrast fixes for the primary/destructive/success tokens in both
+  themes. Remaining hardcoded UI strings moved to the central strings
+  module.
+
 - 5S reliability & UX (M5, schema v5): tasks carry a `completedAt`
   completion timestamp (legacy completed tasks migrate with their
   last-update time as the estimate), enabling an 8-week completion

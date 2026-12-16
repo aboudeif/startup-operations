@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY } from "../../config/app-config";
+import { STRINGS } from "../../config/i18n-en";
 import { RESPONSIBILITY_META } from "./constants";
 import type { Activity, CurrencyCode, Role } from "./types";
 
@@ -24,7 +25,7 @@ export function downloadTextFile(filename: string, text: string) {
 }
 
 export function getRoleName(roles: Role[], roleId: string | null | undefined) {
-  return roles.find((role) => role.id === roleId)?.name ?? "Unassigned";
+  return roles.find((role) => role.id === roleId)?.name ?? STRINGS.common.unassigned;
 }
 
 export function getPrimaryRoleAssignment(activity: Activity) {

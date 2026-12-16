@@ -37,40 +37,40 @@ import { KpiCard, SummaryPill } from "../shared";
 const SECTION_META: FiveSSectionMeta[] = [
   {
     key: "sort",
-    title: "Sort",
-    subtitle: "Identify what matters now and remove noise from the workspace.",
+    title: STRINGS.fiveS.sections.sort,
+    subtitle: STRINGS.fiveSExtra.sectionSubtitles.sort,
     icon: Funnel,
     accentClass:
       "bg-[linear-gradient(180deg,color-mix(in_oklab,var(--card)_92%,var(--destructive)_8%),var(--card))]",
   },
   {
     key: "setInOrder",
-    title: "Set in Order",
-    subtitle: "Place tools, information, and owners where teams can act fast.",
+    title: STRINGS.fiveS.sections.setInOrder,
+    subtitle: STRINGS.fiveSExtra.sectionSubtitles.setInOrder,
     icon: ScanLine,
     accentClass:
       "bg-[linear-gradient(180deg,color-mix(in_oklab,var(--card)_92%,var(--warning)_8%),var(--card))]",
   },
   {
     key: "shine",
-    title: "Shine",
-    subtitle: "Clean up blockers, quality gaps, and friction in execution.",
+    title: STRINGS.fiveS.sections.shine,
+    subtitle: STRINGS.fiveSExtra.sectionSubtitles.shine,
     icon: SunMedium,
     accentClass:
       "bg-[linear-gradient(180deg,color-mix(in_oklab,var(--card)_92%,var(--chart-2)_10%),var(--card))]",
   },
   {
     key: "standardize",
-    title: "Standardize",
-    subtitle: "Turn repeatable wins into shared routines and clear standards.",
+    title: STRINGS.fiveS.sections.standardize,
+    subtitle: STRINGS.fiveSExtra.sectionSubtitles.standardize,
     icon: ClipboardCheck,
     accentClass:
       "bg-[linear-gradient(180deg,color-mix(in_oklab,var(--card)_92%,var(--primary)_8%),var(--card))]",
   },
   {
     key: "sustain",
-    title: "Sustain",
-    subtitle: "Keep habits alive with ownership, cadence, and follow-through.",
+    title: STRINGS.fiveS.sections.sustain,
+    subtitle: STRINGS.fiveSExtra.sectionSubtitles.sustain,
     icon: Target,
     accentClass:
       "bg-[linear-gradient(180deg,color-mix(in_oklab,var(--card)_92%,var(--success)_10%),var(--card))]",
@@ -78,8 +78,8 @@ const SECTION_META: FiveSSectionMeta[] = [
 ];
 
 const CHART_CONFIG = {
-  completed: { label: "Completed", color: "var(--color-success)" },
-  pending: { label: "Pending", color: "var(--color-primary)" },
+  completed: { label: STRINGS.fiveSExtra.completed, color: "var(--color-success)" },
+  pending: { label: STRINGS.fiveSExtra.pending, color: "var(--color-primary)" },
 };
 
 export function FiveSTab({
@@ -89,8 +89,9 @@ export function FiveSTab({
 }: {
   plannerState: AppState;
   state: FiveSState;
-  /** Persist-then-feedback commit owned by the page (M1). */
-  onChange: (next: FiveSState, successMessage?: string) => boolean;
+  /** Persist-then-feedback commit owned by the page (M1). `undo`
+   *  asks the page to offer Undo for a reversible deletion (M6). */
+  onChange: (next: FiveSState, successMessage?: string, options?: { undo?: boolean }) => boolean;
 }) {
   const [dragging, setDragging] = useState<{ taskId: string; section: FiveSSectionKey } | null>(
     null,
@@ -145,10 +146,10 @@ export function FiveSTab({
   };
 
   const deleteTask = (section: FiveSSectionKey, taskId: string) => {
-    updateSection(
-      section,
-      (tasks) => tasks.filter((task) => task.id !== taskId),
+    onChange(
+      { ...state, [section]: state[section].filter((task) => task.id !== taskId) },
       STRINGS.feedback.taskDeleted,
+      { undo: true },
     );
   };
 
@@ -212,9 +213,9 @@ export function FiveSTab({
     .map((activity) => ({ id: activity.id, name: activity.name.trim() }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div
-        className="relative overflow-hidden rounded-3xl border border-border/80 p-6 shadow-[var(--shadow-soft)]"
+        className="relative overflow-hidden rounded-3xl border border-border/80 p-4 shadow-[var(--shadow-soft)] sm:p-6"
         style={{
           background:
             "linear-gradient(135deg, color-mix(in oklab, var(--background) 86%, var(--warning) 14%), color-mix(in oklab, var(--background) 92%, var(--primary) 8%))",
@@ -225,58 +226,54 @@ export function FiveSTab({
           <div>
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
               <Sparkles className="h-3.5 w-3.5" />
-              5S Workspace Discipline
+              {STRINGS.fiveSExtra.eyebrow}
             </div>
-            <h2 className="mt-3 text-2xl font-semibold">
-              Operational clarity from Sort to Sustain
-            </h2>
+            <h2 className="mt-3 text-2xl font-semibold">{STRINGS.fiveSExtra.title}</h2>
             <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-              Capture team actions, keep every improvement visible, and move work through the full
-              5S cycle with lightweight reporting.
+              {STRINGS.fiveSExtra.description}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <SummaryPill
               icon={<FolderKanban className="h-3.5 w-3.5" />}
-              label="Total Tasks"
+              label={STRINGS.fiveSExtra.totalTasks}
               value={allTasks.length}
             />
             <SummaryPill
               icon={<Target className="h-3.5 w-3.5" />}
-              label="Completed"
+              label={STRINGS.fiveSExtra.completed}
               value={completedTasks}
             />
             <SummaryPill
               icon={<BarChart3 className="h-3.5 w-3.5" />}
-              label="Completion %"
+              label={STRINGS.fiveSExtra.completionPercent}
               value={completionPercentage}
             />
             <Button
               variant="outline"
               size="sm"
+              className="min-h-10 cursor-pointer"
               onClick={() => {
                 exportFiveSReport(state);
                 toast.success(STRINGS.storage.fiveSExportDone);
               }}
             >
               <Download className="h-3.5 w-3.5" />
-              Export JSON
+              {STRINGS.fiveSExtra.exportJson}
             </Button>
           </div>
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.35fr_0.95fr]">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-[1.35fr_0.95fr]">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Workflow className="h-4 w-4 text-primary" />
-              5S Flow
+              {STRINGS.fiveSExtra.flowTitle}
             </CardTitle>
-            <CardDescription>
-              Follow the team’s improvement loop from triage to habit.
-            </CardDescription>
+            <CardDescription>{STRINGS.fiveSExtra.flowDescription}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 md:grid-cols-5">
@@ -294,7 +291,7 @@ export function FiveSTab({
                       <div className="min-w-0 md:text-center">
                         <p className="text-sm font-semibold">{section.title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {completed}/{tasks.length || 0} complete
+                          {STRINGS.fiveSExtra.sectionComplete(completed, tasks.length)}
                         </p>
                       </div>
                     </div>
@@ -312,53 +309,60 @@ export function FiveSTab({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <BarChart3 className="h-4 w-4 text-primary" />
-              Summary Panel
+              {STRINGS.fiveSExtra.summaryTitle}
             </CardTitle>
-            <CardDescription>
-              See workload balance and how much of the system is finished.
-            </CardDescription>
+            <CardDescription>{STRINGS.fiveSExtra.summaryDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <KpiCard
-                label="Total tasks"
+                label={STRINGS.fiveSExtra.totalTasksShort}
                 value={allTasks.length}
                 icon={<FolderKanban className="h-4 w-4" />}
               />
               <KpiCard
-                label="Completed"
+                label={STRINGS.fiveSExtra.completed}
                 value={completedTasks}
                 icon={<Target className="h-4 w-4" />}
               />
               <KpiCard
-                label="Completion"
+                label={STRINGS.fiveSExtra.completion}
                 value={`${completionPercentage}%`}
                 icon={<BarChart3 className="h-4 w-4" />}
               />
             </div>
 
-            <ChartContainer config={CHART_CONFIG} className="h-[240px] w-full">
-              <BarChart data={chartData} barGap={8}>
-                <CartesianGrid vertical={false} />
-                <XAxis dataKey="section" tickLine={false} axisLine={false} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="pending" fill="var(--color-pending)" radius={[6, 6, 0, 0]}>
-                  <LabelList
-                    dataKey="pending"
-                    position="top"
-                    className="fill-muted-foreground text-[10px]"
-                  />
-                </Bar>
-                <Bar dataKey="completed" fill="var(--color-completed)" radius={[6, 6, 0, 0]}>
-                  <LabelList
-                    dataKey="completed"
-                    position="top"
-                    className="fill-foreground text-[10px]"
-                  />
-                </Bar>
-              </BarChart>
-            </ChartContainer>
+            <div role="img" aria-label={STRINGS.fiveSExtra.chartLabel}>
+              <ul className="sr-only">
+                {chartData.map((row) => (
+                  <li key={row.section}>
+                    {STRINGS.fiveSExtra.chartRow(row.section, row.completed, row.pending)}
+                  </li>
+                ))}
+              </ul>
+              <ChartContainer config={CHART_CONFIG} className="h-[240px] w-full" aria-hidden="true">
+                <BarChart data={chartData} barGap={8}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis dataKey="section" tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="pending" fill="var(--color-pending)" radius={[6, 6, 0, 0]}>
+                    <LabelList
+                      dataKey="pending"
+                      position="top"
+                      className="fill-muted-foreground text-[10px]"
+                    />
+                  </Bar>
+                  <Bar dataKey="completed" fill="var(--color-completed)" radius={[6, 6, 0, 0]}>
+                    <LabelList
+                      dataKey="completed"
+                      position="top"
+                      className="fill-foreground text-[10px]"
+                    />
+                  </Bar>
+                </BarChart>
+              </ChartContainer>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -377,11 +381,18 @@ export function FiveSTab({
               )}
             </span>
           </div>
-          <Progress value={summary.percentage} className="h-2" />
+          <Progress
+            value={summary.percentage}
+            className="h-2"
+            aria-label={STRINGS.fiveSExtra.progressLabel(
+              STRINGS.fiveS.report.sectionProgressTitle,
+              summary.percentage,
+            )}
+          />
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{STRINGS.fiveS.report.overdueTitle}</CardTitle>
@@ -431,6 +442,10 @@ export function FiveSTab({
                 <Progress
                   value={summary.total ? (entry.total / summary.total) * 100 : 0}
                   className="h-1.5"
+                  aria-label={STRINGS.fiveSExtra.progressLabel(
+                    STRINGS.fiveS.priorities[entry.priority],
+                    summary.total ? Math.round((entry.total / summary.total) * 100) : 0,
+                  )}
                 />
               </div>
             ))}
@@ -471,7 +486,7 @@ export function FiveSTab({
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {SECTION_META.map((section) => (
           <SectionCard
             key={section.key}

@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { RESPONSIBILITY_META, WASTE_LABELS, warningStyles } from "../constants";
+import { WASTE_LABELS, warningStyles } from "../constants";
 import { STRINGS } from "../../../config/i18n-en";
 import { hasAccountable, subtaskCompletion } from "../domain";
 import { formatMoney, getPrimaryRoleAssignment } from "../helpers";
@@ -25,46 +25,51 @@ export function ActivityCard({
 
   return (
     <button
+      type="button"
       onClick={onClick}
+      aria-label={STRINGS.planner.openActivity(activity.name, w.label)}
       className={cn(
-        "group flex flex-col gap-2 rounded-2xl border border-border/80 bg-card p-3 text-left transition-all",
+        "group flex min-h-11 flex-col gap-2 rounded-2xl border border-border/80 bg-card p-3 text-left transition-all",
         "hover:-translate-y-0.5 hover:border-primary/25 hover:bg-accent/30 hover:shadow-[var(--shadow-soft)]",
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className={cn("h-2 w-2 shrink-0 rounded-full ring-2", w.dot, w.ring)} />
+            <span
+              aria-hidden="true"
+              className={cn("h-2 w-2 shrink-0 rounded-full ring-2", w.dot, w.ring)}
+            />
             <span className="truncate text-sm font-medium">{activity.name}</span>
           </div>
-          {accountableRole && (
-            <p className="mt-1 text-[11px] text-muted-foreground">Owner: {accountableRole.name}</p>
-          )}
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            {accountableRole
+              ? STRINGS.planner.owner(accountableRole.name)
+              : STRINGS.planner.noOwner}
+          </p>
         </div>
         <Badge
           variant="secondary"
-          className="border-0 bg-secondary text-[10px] text-muted-foreground"
+          className={cn(
+            "shrink-0 border-0 text-[10px]",
+            activity.warning === "red" && "bg-destructive/10 text-destructive",
+            activity.warning === "yellow" && "bg-[--warning]/16 text-amber-700 dark:text-amber-300",
+            activity.warning === "green" && "bg-[--success]/12 text-[--success]",
+          )}
         >
-          {
-            RESPONSIBILITY_META[
-              activity.roles.some((item) => item.responsibility === "accountable")
-                ? "accountable"
-                : "responsible"
-            ].short
-          }{" "}
-          map
+          {w.label}
         </Badge>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-        <span>{activity.metrics.time}h</span>
+        <span>{STRINGS.planner.timeHours(activity.metrics.time)}</span>
         <span>{formatMoney(activity.metrics.cost, currency)}</span>
-        <span>{activity.metrics.efficiency}% eff.</span>
+        <span>{STRINGS.planner.efficiencyShort(activity.metrics.efficiency)}</span>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
         <Badge variant="secondary" className="border-0 bg-primary/12 text-[10px] text-primary">
-          {activity.roles.length} roles
+          {STRINGS.planner.rolesCount(activity.roles.length)}
         </Badge>
         <Badge
           variant="secondary"
@@ -87,7 +92,7 @@ export function ActivityCard({
             variant="secondary"
             className="border-0 bg-[--warning]/16 text-[10px] text-amber-700 dark:text-amber-300"
           >
-            {openSubtasks} open
+            {STRINGS.planner.openSubtasks(openSubtasks)}
           </Badge>
         )}
       </div>
@@ -105,7 +110,9 @@ export function ActivityCard({
           ))}
           {activity.wastes.length > 2 && (
             <Badge variant="secondary" className="h-5 border-0 px-1.5 text-[10px]">
-              +{activity.wastes.length - 2}
+              <span aria-label={STRINGS.planner.moreWastes(activity.wastes.length - 2)}>
+                +{activity.wastes.length - 2}
+              </span>
             </Badge>
           )}
         </div>

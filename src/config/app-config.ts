@@ -17,6 +17,11 @@ export const APP_CONFIG = {
   author: "Abdallah Aboudeif",
   description:
     "Startup Planner helps solo founders design operations, assign roles, manage responsibilities, and transfer how the business runs.",
+  /** Longer meta description for the landing route. */
+  metaDescription:
+    "Plan startup operations, assign roles with RACI responsibility, map dependencies, and document sub-tasks so a solo founder can build, operate, and hand off the business clearly.",
+  /** Landing route title suffix. */
+  metaTitleSuffix: "Design, Run, and Hand Off Your Business",
   tagline: "Design · Operate · Hand Off",
   liveUrl: "https://startup.opensaashub.com/",
   repositoryUrl: "https://github.com/aboudeif/startup-operations",
@@ -175,6 +180,13 @@ export const DEFAULT_WORKSPACE_SETTINGS = {
   currency: DEFAULT_CURRENCY,
   bottleneck: DEFAULT_BOTTLENECK_SETTINGS,
 } as const;
+
+/**
+ * Undo affordance (M6): how long the undo toast stays available after a
+ * reversible deletion. The snapshot itself is kept for Ctrl/Cmd+Z until
+ * the next undoable change replaces it.
+ */
+export const UNDO_TOAST_DURATION_MS = 8000;
 
 /** Header pillar badges: how many show before collapsing into "+N". */
 export const HEADER_PILLAR_LIMITS = {
