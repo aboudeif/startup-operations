@@ -498,6 +498,33 @@ export function RolesTab({
                   />
                 </div>
               </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor={`sop-review-${sop.id}`}>{STRINGS.sops.reviewDate}</Label>
+                  <Input
+                    id={`sop-review-${sop.id}`}
+                    type="date"
+                    value={sop.reviewDate}
+                    onChange={(e) => patchSop(sop.id, { reviewDate: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor={`sop-owner-${sop.id}`}>{STRINGS.sops.ownerRole}</Label>
+                  <select
+                    id={`sop-owner-${sop.id}`}
+                    className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    value={sop.ownerRoleId ?? ""}
+                    onChange={(e) => patchSop(sop.id, { ownerRoleId: e.target.value || null })}
+                  >
+                    <option value="">{STRINGS.sops.noOwnerRole}</option>
+                    {state.roles.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <p className="text-xs text-muted-foreground">
                 {STRINGS.sops.linkedActivities(activitiesForSop(state, sop.id).length)} ·{" "}
                 {STRINGS.sops.linkedRoles(rolesForSop(state, sop.id).length)}

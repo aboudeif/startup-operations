@@ -164,6 +164,8 @@ const ACTIVITY_DOC_FIELDS: (keyof Activity)[] = [
   "productPillarIds",
   "productIds",
   "sopIds",
+  "nextExecutionDate",
+  "reviewDate",
 ];
 const ACTIVITY_FLOW_FIELDS: (keyof Activity)[] = ["flow", "flowSteps"];
 
@@ -429,7 +431,13 @@ export function diffHistory(
         entityKind: "sop",
         entityId: after.id,
         entityNameSnapshot: after.title,
-        changedFields: changedFields(before, after, ["title", "purpose", "steps"]),
+        changedFields: changedFields(before, after, [
+          "title",
+          "purpose",
+          "steps",
+          "reviewDate",
+          "ownerRoleId",
+        ]),
         snapshotId: snapshot.id,
       });
     },
@@ -717,6 +725,48 @@ export function diffHistory(
       }),
   });
 
+  // Standalone calendar events (M19).
+  diffCollection(prev.calendarEvents, next.calendarEvents, {
+    created: (item) =>
+      event({
+        kind: "calendar-event-created",
+        entityKind: "calendar-event",
+        entityId: item.id,
+        entityNameSnapshot: item.title,
+      }),
+    deleted: (item) =>
+      event({
+        kind: "calendar-event-deleted",
+        entityKind: "calendar-event",
+        entityId: item.id,
+        entityNameSnapshot: item.title,
+      }),
+    changed: (before, after) =>
+      event({
+        kind: "calendar-event-changed",
+        entityKind: "calendar-event",
+        entityId: after.id,
+        entityNameSnapshot: after.title,
+        changedFields: changedFields(before, after, [
+          "title",
+          "description",
+          "kind",
+          "startAt",
+          "endAt",
+          "allDay",
+          "timeZone",
+          "location",
+          "activityIds",
+          "roleIds",
+          "contactIds",
+          "productIds",
+          "roadmapMilestoneId",
+          "recurrence",
+          "reminderMinutesBefore",
+        ]),
+      }),
+  });
+
   if (!sameValue(prev.profile, next.profile)) {
     event({
       kind: "startup-profile-changed",
@@ -938,6 +988,9 @@ const CATEGORY_BY_KIND: Record<AuditEventKind, TimelineCategory> = {
   "expected-outcome-created": "roadmap",
   "expected-outcome-changed": "roadmap",
   "expected-outcome-deleted": "roadmap",
+  "calendar-event-created": "process",
+  "calendar-event-changed": "process",
+  "calendar-event-deleted": "process",
   "history-restored": "process",
 };
 

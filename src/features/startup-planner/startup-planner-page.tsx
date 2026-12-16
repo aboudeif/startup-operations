@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   BarChart3,
+  CalendarDays,
   Building2,
   CheckCircle2,
   Command,
@@ -59,6 +60,7 @@ import { DEFAULT_STATE } from "./constants";
 import { ChainTab } from "./components/chain-tab";
 import {
   deleteActivity,
+  deleteCalendarEvent,
   deleteContact,
   deleteExecution,
   deleteExpectedOutcome,
@@ -143,6 +145,9 @@ const HistoryTab = lazy(() =>
 );
 const RoadmapTab = lazy(() =>
   import("./components/roadmap-tab").then((module) => ({ default: module.RoadmapTab })),
+);
+const CalendarTab = lazy(() =>
+  import("./components/calendar-tab").then((module) => ({ default: module.CalendarTab })),
 );
 
 const meetUsProfile = {
@@ -1543,7 +1548,7 @@ export function StartupPlannerPage() {
           <Tabs value={tab} onValueChange={setTab} className="space-y-6">
             <TabsList
               aria-label={STRINGS.common.primaryNavigation}
-              className="grid h-auto w-full max-w-6xl grid-cols-6 gap-1 rounded-3xl sm:grid-cols-12"
+              className="grid h-auto w-full max-w-6xl grid-cols-6 gap-1 rounded-3xl sm:grid-cols-13"
             >
               <TabsTrigger
                 value="profile"
@@ -1592,6 +1597,12 @@ export function StartupPlannerPage() {
                 className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
               >
                 <Map aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.roadmap}
+              </TabsTrigger>
+              <TabsTrigger
+                value="calendar"
+                className="min-h-11 gap-1.5 cursor-pointer px-2 py-2.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" /> {STRINGS.nav.calendar}
               </TabsTrigger>
               <TabsTrigger
                 value="reports"
@@ -1747,6 +1758,34 @@ export function StartupPlannerPage() {
                   onDeleteOutcome={(id) =>
                     applyDeletion(deleteExpectedOutcome(workspace, id), STRINGS.roadmap.removed)
                   }
+                />
+              </Suspense>
+            </TabsContent>
+            <TabsContent value="calendar" className="mt-0">
+              <Suspense fallback={<TabFallback label={STRINGS.nav.calendar} />}>
+                <CalendarTab
+                  state={state}
+                  fiveSState={fiveSState}
+                  startupName={
+                    activeStartup?.name ?? state.profile.name ?? STRINGS.startups.defaultName
+                  }
+                  update={update}
+                  commitWorkspace={(workspace, message) => commitWorkspace(workspace, message)}
+                  onDeleteEvent={(id) =>
+                    applyDeletion(deleteCalendarEvent(workspace, id), STRINGS.calendar.removed)
+                  }
+                  onOpenSource={(entry) => {
+                    if (entry.module === "activities" && entry.activityIds[0]) {
+                      openActivityById(entry.activityIds[0]);
+                    } else if (entry.module === "tasks" || entry.module === "events") {
+                      setTab(entry.module === "tasks" ? "tasks" : "calendar");
+                    } else if (entry.module === "contacts") setTab("contacts");
+                    else if (entry.module === "roadmap") setTab("roadmap");
+                    else if (entry.module === "five-s" || entry.module === "improvements")
+                      setTab("five-s");
+                    else if (entry.module === "roles" || entry.module === "sops") setTab("roles");
+                    else if (entry.module === "startup") setTab("profile");
+                  }}
                 />
               </Suspense>
             </TabsContent>

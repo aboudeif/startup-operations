@@ -35,7 +35,7 @@ export function createRole(id: string, name: string, summary = ""): Role {
 
 /** A blank SOP record. */
 export function createSop(id: string, title = ""): Sop {
-  return { id, title, purpose: "", steps: "" };
+  return { id, title, purpose: "", steps: "", reviewDate: "", ownerRoleId: null };
 }
 
 /** A blank flow-map step of the given kind. */

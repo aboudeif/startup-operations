@@ -225,10 +225,15 @@ export const WORKSPACE_RESTORE = {
  * Version 12 (M18) adds the Live Roadmap: initiatives, milestones,
  * and expected outcomes linked to objectives/pillars/products/
  * activities/tasks/improvements (progress derived, never copied).
+ * Version 13 (M19) adds the Unified Calendar: standalone calendar
+ * events (meetings/handoffs/launches/performance reviews/startup
+ * events) plus dated source fields (activity execution/review, SOP
+ * review, contact follow-up, calendar time zone). All other calendar
+ * entries are derived views over source records — never copies.
  */
 export const STORAGE_SCHEMA = {
   legacy: 1,
-  current: 12,
+  current: 13,
 } as const;
 
 /** File names used by the JSON export actions. */
@@ -755,6 +760,9 @@ export const AUDIT_EVENT_KINDS = [
   "expected-outcome-created",
   "expected-outcome-changed",
   "expected-outcome-deleted",
+  "calendar-event-created",
+  "calendar-event-changed",
+  "calendar-event-deleted",
   "history-restored",
 ] as const;
 export type AuditEventKind = (typeof AUDIT_EVENT_KINDS)[number];
@@ -779,6 +787,7 @@ export const AUDIT_ENTITY_KINDS = [
   "roadmap-initiative",
   "roadmap-milestone",
   "expected-outcome",
+  "calendar-event",
 ] as const;
 export type AuditEntityKind = (typeof AUDIT_ENTITY_KINDS)[number];
 
@@ -861,3 +870,77 @@ export const ROADMAP_UI = {
   /** History entries shown per roadmap item. */
   historyRenderLimit: 20,
 } as const;
+
+/**
+ * Unified Operational Calendar (M19, docs/CALENDAR_MODEL.md). The
+ * calendar is a derived view over dated source records (tasks,
+ * executions, improvements, 5S, routines, contacts, roadmap, SOPs,
+ * activities, startup) plus standalone CalendarEvents for things
+ * with no other home (meetings, handoffs, launches, performance
+ * reviews, startup events). Editing/dragging an entry edits its
+ * SOURCE record. External Google/Outlook sync is readiness design
+ * only (ICS export mapping), no dependency.
+ */
+export const CALENDAR_EVENT_KINDS = [
+  "meeting",
+  "handoff",
+  "launch",
+  "performance-review",
+  "startup-event",
+  "deadline",
+  "other",
+] as const;
+export type CalendarEventKind = (typeof CALENDAR_EVENT_KINDS)[number];
+export const DEFAULT_CALENDAR_EVENT_KIND: CalendarEventKind = "meeting";
+
+export const CALENDAR_VIEWS = ["monthly", "weekly", "daily", "agenda", "timeline"] as const;
+export type CalendarView = (typeof CALENDAR_VIEWS)[number];
+export const DEFAULT_CALENDAR_VIEW: CalendarView = "monthly";
+
+/** Source modules an entry can come from (filter + open-original). */
+export const CALENDAR_MODULES = [
+  "tasks",
+  "activities",
+  "improvements",
+  "five-s",
+  "roles",
+  "contacts",
+  "roadmap",
+  "sops",
+  "startup",
+  "events",
+] as const;
+export type CalendarModule = (typeof CALENDAR_MODULES)[number];
+
+export const CALENDAR_LIMITS = {
+  reminderMinutesBefore: { min: 0, max: 10080, default: 60 },
+  recurrenceInterval: { min: 1, max: 52, default: 1 },
+} as const;
+
+export const CALENDAR_UI = {
+  /** Days shown in Agenda view from the anchor date. */
+  agendaDays: 30,
+  /** Window for the Upcoming panel. */
+  upcomingDays: 14,
+  /** Safety cap on expanded recurrence occurrences per source. */
+  maxOccurrencesPerSource: 366,
+  /** Entries rendered per day cell before "+N more". */
+  entriesPerDayCell: 4,
+} as const;
+
+/** ICS export identity (external-calendar readiness, no dependency). */
+export const CALENDAR_ICS = {
+  prodId: "-//Startup Operations//Unified Calendar//EN",
+  uidDomain: "startup-operations.local",
+} as const;
+
+/** Fallback time zones when Intl.supportedValuesOf is unavailable. */
+export const CALENDAR_FALLBACK_TIME_ZONES = [
+  "Africa/Cairo",
+  "UTC",
+  "Europe/London",
+  "Europe/Berlin",
+  "America/New_York",
+  "Asia/Dubai",
+  "Asia/Riyadh",
+] as const;

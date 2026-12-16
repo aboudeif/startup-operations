@@ -34,7 +34,7 @@ const task = (patch: Partial<OperationalTask>): OperationalTask => ({
 
 describe("schema v8 migration", () => {
   it("is the current schema and pre-v8 data migrates losslessly", () => {
-    expect(STORAGE_SCHEMA.current).toBe(12);
+    expect(STORAGE_SCHEMA.current).toBe(13);
     const migrated = sanitizeState({
       types: [{ id: "t1", name: "Ops", color: "#000000" }],
       roles: [{ id: "r1", name: "Founder", summary: "" }],
@@ -206,6 +206,8 @@ describe("executions and planned vs actual", () => {
         productIds: [],
         sopIds: [],
         flowSteps: [],
+        nextExecutionDate: "",
+        reviewDate: "",
       },
     ];
     planner.executions = [
@@ -339,6 +341,8 @@ describe("integrity and deletions (M14)", () => {
         productIds: [],
         sopIds: [],
         flowSteps: [],
+        nextExecutionDate: "",
+        reviewDate: "",
       },
     ];
     const afterActivity = deleteActivity(workspace, activityId);

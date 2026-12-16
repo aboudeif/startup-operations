@@ -125,7 +125,14 @@ export type IntegrityIssueCode =
   | "outcome-missing-initiative"
   | "outcome-missing-milestone"
   | "outcome-missing-activity"
-  | "task-missing-roadmap-item";
+  | "task-missing-roadmap-item"
+  | "duplicate-calendar-event-id"
+  | "calendar-event-missing-activity"
+  | "calendar-event-missing-role"
+  | "calendar-event-missing-contact"
+  | "calendar-event-missing-product"
+  | "calendar-event-missing-milestone"
+  | "sop-missing-owner";
 
 export interface IntegrityIssue {
   code: IntegrityIssueCode;
@@ -497,6 +504,27 @@ export function validateWorkspace(planner: AppState, fiveS?: FiveSState): Integr
       push("task-missing-roadmap-item", task.id, task.roadmapItemId);
   }
 
+  // Unified Calendar (M19): standalone-event links clear, events kept.
+  for (const id of duplicateIds(planner.calendarEvents.map((item) => item.id))) {
+    push("duplicate-calendar-event-id", id);
+  }
+  for (const event of planner.calendarEvents) {
+    for (const id of event.activityIds)
+      if (!activityIds.has(id)) push("calendar-event-missing-activity", event.id, id);
+    for (const id of event.roleIds)
+      if (!roleIds.has(id)) push("calendar-event-missing-role", event.id, id);
+    for (const id of event.contactIds)
+      if (!contactIds.has(id)) push("calendar-event-missing-contact", event.id, id);
+    for (const id of event.productIds)
+      if (!productIds.has(id)) push("calendar-event-missing-product", event.id, id);
+    if (event.roadmapMilestoneId && !milestoneIds.has(event.roadmapMilestoneId))
+      push("calendar-event-missing-milestone", event.id, event.roadmapMilestoneId);
+  }
+  for (const sop of planner.sops) {
+    if (sop.ownerRoleId && !roleIds.has(sop.ownerRoleId))
+      push("sop-missing-owner", sop.id, sop.ownerRoleId);
+  }
+
   // History (M17): only duplicate IDs are integrity issues. Audit
   // entity/activity references are historical and must NOT be
   // cleared when the entity is deleted; snapshot data is immutable
@@ -613,7 +641,10 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
   // Documentation repair (M13): dedupe SOPs; role links cleaned below
   // once KPI/SOP sets exist; reporting cycles broken deterministically
   // by clearing the link that closes the cycle, in workspace order.
-  const sops = dedupeIds(planner.sops);
+  const sops = dedupeIds(planner.sops).map((sop) => ({
+    ...sop,
+    ownerRoleId: sop.ownerRoleId && roleIds.has(sop.ownerRoleId) ? sop.ownerRoleId : null,
+  }));
   const sopIdSet = new Set(sops.map((sop) => sop.id));
   const kpiIdSet = new Set(kpis.map((kpi) => kpi.id));
   const repairedRoles = roles.map((role) => ({
@@ -838,6 +869,17 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
         ? task.roadmapItemId
         : null,
   }));
+  const calendarEvents = dedupeIds(planner.calendarEvents).map((event) => ({
+    ...event,
+    activityIds: [...new Set(event.activityIds)].filter((id) => activityIds.has(id)),
+    roleIds: [...new Set(event.roleIds)].filter((id) => roleIds.has(id)),
+    contactIds: [...new Set(event.contactIds)].filter((id) => contactIdSet.has(id)),
+    productIds: [...new Set(event.productIds)].filter((id) => productIdSet.has(id)),
+    roadmapMilestoneId:
+      event.roadmapMilestoneId && milestoneIdSet.has(event.roadmapMilestoneId)
+        ? event.roadmapMilestoneId
+        : null,
+  }));
   const settings = {
     ...planner.settings,
     myRoleId:
@@ -869,6 +911,7 @@ export function repairWorkspace(planner: AppState, fiveS?: FiveSState): RepairRe
     roadmapInitiatives,
     roadmapMilestones,
     expectedOutcomes,
+    calendarEvents,
   };
 
   if (!fiveS) return { planner: repairedPlanner, issues };

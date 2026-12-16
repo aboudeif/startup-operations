@@ -46,6 +46,8 @@ export interface DeletionImpact {
   improvementsOwnersCleared: number;
   /** Roadmap items unlinked from a deleted source (M18). */
   roadmapLinksRemoved: number;
+  /** Calendar events unlinked from a deleted source (M19). */
+  calendarLinksRemoved: number;
 }
 
 export interface DeletionResult {
@@ -71,6 +73,7 @@ const emptyImpact = (): DeletionImpact => ({
   improvementsUnlinked: 0,
   improvementsOwnersCleared: 0,
   roadmapLinksRemoved: 0,
+  calendarLinksRemoved: 0,
 });
 
 function mapFiveSTasks(
@@ -207,6 +210,13 @@ function removeActivities(workspace: Workspace, removedIds: Set<string>): Deleti
             ? milestone
             : { ...milestone, activityIds };
         }),
+        calendarEvents: workspace.planner.calendarEvents.map((event) => {
+          const activityIds = event.activityIds.filter((id) => !removedIds.has(id));
+          impact.calendarLinksRemoved += event.activityIds.length - activityIds.length;
+          return activityIds.length === event.activityIds.length
+            ? event
+            : { ...event, activityIds };
+        }),
         expectedOutcomes: workspace.planner.expectedOutcomes.map((outcome) => {
           const activityIds = outcome.activityIds.filter((id) => !removedIds.has(id));
           impact.roadmapLinksRemoved += outcome.activityIds.length - activityIds.length;
@@ -325,6 +335,14 @@ export function deleteRole(workspace: Workspace, roleId: string): DeletionResult
           impact.improvementsOwnersCleared += 1;
           return { ...action, ownerRoleId: null };
         }),
+        calendarEvents: workspace.planner.calendarEvents.map((event) => {
+          const roleIds = event.roleIds.filter((id) => id !== roleId);
+          impact.calendarLinksRemoved += event.roleIds.length - roleIds.length;
+          return roleIds.length === event.roleIds.length ? event : { ...event, roleIds };
+        }),
+        sops: workspace.planner.sops.map((sop) =>
+          sop.ownerRoleId === roleId ? { ...sop, ownerRoleId: null } : sop,
+        ),
         settings: {
           ...workspace.planner.settings,
           myRoleId:
@@ -567,7 +585,17 @@ export function deleteContact(workspace: Workspace, contactId: string): Deletion
   });
   return {
     workspace: {
-      planner: { ...workspace.planner, contacts, tasks, executions },
+      planner: {
+        ...workspace.planner,
+        contacts,
+        tasks,
+        executions,
+        calendarEvents: workspace.planner.calendarEvents.map((event) => {
+          const contactIds = event.contactIds.filter((id) => id !== contactId);
+          impact.calendarLinksRemoved += event.contactIds.length - contactIds.length;
+          return contactIds.length === event.contactIds.length ? event : { ...event, contactIds };
+        }),
+      },
       fiveS: workspace.fiveS,
     },
     impact,
@@ -643,6 +671,11 @@ export function deleteMilestone(workspace: Workspace, milestoneId: string): Dele
               ? milestone
               : { ...milestone, dependencyMilestoneIds };
           }),
+        calendarEvents: workspace.planner.calendarEvents.map((event) => {
+          if (event.roadmapMilestoneId !== milestoneId) return event;
+          impact.calendarLinksRemoved += 1;
+          return { ...event, roadmapMilestoneId: null };
+        }),
         expectedOutcomes: workspace.planner.expectedOutcomes.map((outcome) => {
           if (outcome.milestoneId !== milestoneId) return outcome;
           impact.roadmapLinksRemoved += 1;
@@ -670,6 +703,25 @@ export function deleteExpectedOutcome(workspace: Workspace, outcomeId: string): 
         expectedOutcomes: workspace.planner.expectedOutcomes.filter(
           (item) => item.id !== outcomeId,
         ),
+      },
+      fiveS: workspace.fiveS,
+    },
+    impact,
+  };
+}
+
+/** Delete a standalone calendar event (M19); linked sources stay. */
+export function deleteCalendarEvent(workspace: Workspace, eventId: string): DeletionResult {
+  const impact = emptyImpact();
+  if (!workspace.planner.calendarEvents.some((item) => item.id === eventId)) {
+    return { workspace, impact };
+  }
+  impact.found = true;
+  return {
+    workspace: {
+      planner: {
+        ...workspace.planner,
+        calendarEvents: workspace.planner.calendarEvents.filter((item) => item.id !== eventId),
       },
       fiveS: workspace.fiveS,
     },

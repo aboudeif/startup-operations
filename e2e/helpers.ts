@@ -24,6 +24,7 @@ export async function goToTab(
     | "Contacts"
     | "History"
     | "Roadmap"
+    | "Calendar"
     | "Reports"
     | "5S Management"
     | "Documents"

@@ -158,6 +158,10 @@ export function deleteProduct(state: AppState, productId: string): AppState {
       productIds: initiative.productIds.filter((id) => id !== productId),
       productPillarIds: initiative.productPillarIds.filter((id) => !pillarIds.has(id)),
     })),
+    calendarEvents: state.calendarEvents.map((event) => ({
+      ...event,
+      productIds: event.productIds.filter((id) => id !== productId),
+    })),
   };
 }
 

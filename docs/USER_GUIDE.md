@@ -315,6 +315,22 @@ Nothing is copied — completing a task in Tasks moves the roadmap.
 Changes are recorded in History. See
 [docs/ROADMAP_MODEL.md](ROADMAP_MODEL.md).
 
+## Calendar
+
+The **Calendar** tab shows every dated record of this startup —
+tasks, executions and activity reviews, improvements, 5S due dates,
+role handoffs and routines, contact meetings and follow-ups,
+roadmap milestones, SOP reviews, and startup/performance-review
+events — in Monthly, Weekly, Daily, Agenda, and Timeline views,
+filterable by module, role, and contact. Entries are live views of
+their source records: drag an entry to another day (or edit its
+date) and the source record changes; **Open original** jumps to the
+owning module. Create events (meetings, launches, performance
+reviews) and tasks from the calendar, set recurrence and local
+reminders, pick the display time zone, and export an `.ics` file
+for Google/Outlook/Apple Calendar. See
+[docs/CALENDAR_MODEL.md](CALENDAR_MODEL.md).
+
 ## Backup, restore, and moving data
 
 Full details: [docs/BACKUP_RESTORE.md](BACKUP_RESTORE.md). In short:

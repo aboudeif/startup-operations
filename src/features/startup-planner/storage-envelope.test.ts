@@ -174,6 +174,8 @@ describe("planner storage envelope + migration (M1)", () => {
           productIds: [],
           sopIds: [],
           flowSteps: [],
+          nextExecutionDate: "",
+          reviewDate: "",
         },
       ],
     };

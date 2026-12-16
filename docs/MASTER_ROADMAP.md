@@ -5,7 +5,7 @@
 Baseline: v1.1.2 (M10 / Release A delivered)
 Product Direction: Startup Operations Workspace
 Architecture Direction: Local-first, Modular, Desktop + Web
-Status: In execution — M10–M18 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0; Release E = M16–M17, v1.5.0; M18 schema v12, Release F with M19)
+Status: In execution — M10–M19 delivered (Release C = M13, v1.3.0; Release D = M14–M15, v1.4.0; Release E = M16–M17, v1.5.0; Release F = M18–M19, v1.6.0)
 
 ---
 
@@ -201,7 +201,7 @@ Per-activity history (creation/documentation/flow versions/role changes/executio
 
 Objectives → Pillars → Products → Initiatives → Milestones → Activities → Tasks → Improvement Actions → Outcomes; live status from real data; timeline/milestones/progress/dependencies/planned vs actual/delayed/blocked/completed/history; progress rules linked to activities/tasks/outcomes with user-chosen measurement.
 
-### M19 — Unified Operational Calendar
+### M19 — Unified Operational Calendar — DELIVERED (schema v13; Calendar tab monthly/weekly/daily/agenda/timeline over all modules' source dates, drag-drop edits source, recurrence/reminders/time zones, ICS readiness; docs/CALENDAR_MODEL.md)
 
 Events from activities/tasks/5S/roles/contacts/roadmap/SOPs/startup/performance; monthly/weekly/daily/agenda/timeline views; create event/task, drag reschedule, open source, overdue/upcoming, recurrence, reminders, time zones, filters, multi-link events. Calendar is a view over source data — no copies; editing updates source. Future Google/Outlook readiness without dependency.
 

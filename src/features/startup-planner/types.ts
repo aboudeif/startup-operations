@@ -6,6 +6,7 @@ import type {
   InteractionKind,
   FlowStepKind,
   AuditEntityKind,
+  CalendarEventKind,
   AuditEventKind,
   AuditSource,
   ImprovementPriority,
@@ -28,6 +29,7 @@ import type { FiveSSectionKey } from "./five-s-types";
 export type {
   AuditEntityKind,
   AuditEventKind,
+  CalendarEventKind,
   AuditSource,
   ContactKind,
   ContactType,
@@ -157,6 +159,10 @@ export interface Activity {
   sopIds: string[];
   /** This activity's own flow map, in order (M13). */
   flowSteps: ActivityFlowStep[];
+  /** Next planned execution date (M19 calendar), or "". */
+  nextExecutionDate: string;
+  /** Next activity review date (M19 calendar), or "". */
+  reviewDate: string;
 }
 
 export interface ChainType {
@@ -203,6 +209,10 @@ export interface Sop {
   purpose: string;
   /** Procedure steps, one per line. */
   steps: string;
+  /** Next review/update date (M19 calendar), or "". */
+  reviewDate: string;
+  /** Role owning the review (M19), or null. */
+  ownerRoleId: string | null;
 }
 
 /** User-defined bottleneck thresholds (docs/BOTTLENECK_RULES.md). */
@@ -225,6 +235,8 @@ export interface WorkspaceSettings {
    * This is a view preference recorded as data, not an account.
    */
   myRoleId: string | null;
+  /** IANA time zone for calendar display (M19); "" = device local. */
+  calendarTimeZone: string;
 }
 
 /** One strategic objective of the startup (M11; roadmap link in M18). */
@@ -349,6 +361,8 @@ export interface AppState {
   roadmapMilestones: RoadmapMilestone[];
   /** Expected outcomes measured against actuals (M18, schema v12). */
   expectedOutcomes: ExpectedOutcome[];
+  /** Standalone calendar events (M19, schema v13). */
+  calendarEvents: CalendarEvent[];
 }
 
 /** One checklist line inside a task or routine (M14). */
@@ -526,6 +540,8 @@ export interface Contact {
   activityIds: string[];
   productIds: string[];
   interactions: ContactInteraction[];
+  /** Next meeting/follow-up date (M19 calendar), or "". */
+  nextFollowUpDate: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -723,6 +739,42 @@ export interface ExpectedOutcome {
   targetValue: number;
   actualValue: number;
   activityIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * A standalone calendar event (M19, docs/CALENDAR_MODEL.md): a dated
+ * thing with no other source record — meetings, handoffs, launches,
+ * performance reviews, startup events, deadlines. Everything else on
+ * the calendar is derived from its source module and never stored
+ * here. Links are IDs (multi-activity/role/contact/product), so one
+ * event can involve several activities and contacts. Times are ISO
+ * timestamps with an IANA `timeZone` label for display; all-day
+ * events use local calendar dates in startAt/endAt (YYYY-MM-DD).
+ */
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  description: string;
+  kind: CalendarEventKind;
+  /** ISO timestamp, or YYYY-MM-DD when allDay. */
+  startAt: string;
+  endAt: string;
+  allDay: boolean;
+  /** IANA zone the event was planned in; "" = workspace/device zone. */
+  timeZone: string;
+  location: string;
+  activityIds: string[];
+  roleIds: string[];
+  contactIds: string[];
+  productIds: string[];
+  roadmapMilestoneId: string | null;
+  recurrence: TaskRecurrence;
+  recurrenceInterval: number;
+  recurrenceEndDate: string;
+  /** Local reminder lead time; null = no reminder. */
+  reminderMinutesBefore: number | null;
   createdAt: string;
   updatedAt: string;
 }
