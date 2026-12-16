@@ -75,6 +75,36 @@ anything changes, the file is validated:
    the on-device backup slots, and the restore itself can be undone
    immediately (toast action or Ctrl/Cmd+Z).
 
+Restore is a transaction-like protocol (B-28), because localStorage
+has no multi-key transactions and a half-restored workspace (new
+planner, old 5S board) must never be the final state:
+
+1. The exact current payloads (both mains, both backup slots, theme)
+   are snapshotted; a read failure aborts before any write.
+2. The incoming documents are staged and the prior payloads copied to
+   rollback keys under a restore manifest. Staging duplicates the
+   workspace temporarily, so a nearly-full store can fail here with a
+   quota error — the restore then aborts with your current data
+   exactly untouched (free space or export first, then retry).
+3. Your current documents are preserved in the backup slots with
+   verified writes. If that preservation fails, the restore aborts
+   and rolls the backup slots back; the originals are never
+   overwritten without their backup copy (B-27). During recovery the
+   damaged payload itself is preserved, unless the slot already holds
+   a valid restorable copy (B-20/B-21).
+4. Both documents are applied from the staged bytes with verified
+   writes. A failure on either rolls both mains, the backup slots,
+   and the theme back to the exact prior payloads.
+5. Removing the manifest commits the restore; staging/rollback keys
+   are then cleaned up. A crash or interruption before that point is
+   detected on next load and rolled back automatically (an
+   unacknowledged restore does not stand); if rollback itself cannot
+   complete, saving stays paused and recovery is retried on load so
+   nothing overwrites the data recovery still needs.
+
+Theme is a best-effort preference: a theme write failure is reported
+but never rolls back the restored documents.
+
 The same file restores identically in the web app and the desktop
 app, which is the supported way to move between them.
 
@@ -94,10 +124,18 @@ app, which is the supported way to move between them.
 ## Reliability notes
 
 - Saves report failures (including quota) instead of throwing or
-  claiming success; the header shows the save state.
+  claiming success; the header shows per-document save state and only
+  claims "Saved" when both the planner and the 5S board saved (B-29).
+- Backup-preservation failures (migration/repair, import, restore,
+  start-fresh) never overwrite the original: the action aborts or
+  saving stays blocked, recovery state stays explicit, and the UI
+  says so instead of claiming a backup was kept (B-27).
 - Import/restore validation, migration, quota handling, reload
   persistence, and a large workspace (500 activities / 2,000 subtasks /
-  1,000 5S tasks) are covered by `storage-service.test.ts`.
+  1,000 5S tasks) are covered by `storage-service.test.ts`;
+  restore-transaction phase/document failures, interrupted-restore
+  recovery, backup-preservation failures, and per-document save state
+  by `data-reliability.test.ts`.
 - Supported browsers are the current Chrome, Edge, Firefox, and
   Safari; the app needs `localStorage`, `structuredClone`, and file
   download/upload, all broadly available there. Desktop builds use

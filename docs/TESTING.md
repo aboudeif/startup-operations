@@ -20,6 +20,12 @@ network access (Playwright's browser download in CI aside).
   `storage-service.test.ts`: sanitize, envelope classification
   (valid/corrupt/unsupported), quota failures, backup slots, import
   classification, large-workspace round-trip.
+- **Data reliability (M10-D)** — `data-reliability.test.ts`: B-27
+  backup-preservation failures never overwrite the original, B-28
+  restore-transaction failure injection at every phase and per
+  document plus interrupted-restore recovery, B-29 per-document save
+  state. `e2e/hydration.spec.ts` guards B-26 (no page/console errors
+  on load, empty/legacy/corrupt storage).
 - **Migration** — `migration.test.ts`: every supported schema version
   (v1 raw, v2/v3/v4 envelopes) loads losslessly with defaults filled
   in; v5 round-trips exactly; newer schemas are unsupported, never

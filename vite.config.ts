@@ -5,18 +5,23 @@
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 //
-// The app is a static SPA in both deployments: the web build emits
-// dist/client/_shell.html (see vercel.json rewrites) and the desktop
-// (Tauri) build (DESKTOP_BUILD=1, `npm run build:desktop`) bundles the
-// same shell offline as dist/client/index.html via
-// scripts/prepare-desktop.mjs. No server or backend is involved.
+// The app is a static single-route SPA in both deployments, with no
+// server or backend. The one route ("/") is prerendered IN FULL to
+// dist/client/index.html (B-26): TanStack Start's SPA-shell mode
+// instead emitted a masked shell containing only the root match, so
+// the client rendered the planner during hydration against an empty
+// shell and React logged hydration mismatch #418 on every load.
+// Prerendering the real route makes the static HTML match the
+// client's deterministic first render (stored data loads in an
+// effect after hydration); the web deployment rewrites to
+// /index.html (vercel.json) and the desktop (Tauri) build bundles
+// the same file offline (scripts/prepare-desktop.mjs verifies it).
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
   cloudflare: false,
   tanstackStart: {
-    spa: {
-      enabled: true,
-    },
+    prerender: { enabled: true },
+    pages: [{ path: "/", prerender: { enabled: true } }],
   },
 });

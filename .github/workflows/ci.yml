@@ -29,10 +29,10 @@ jobs:
       # tests, named separately so a failure is attributable.
       - name: Integration + migration tests
         run: npm run test:integration
-      - name: Web build (static SPA shell)
+      - name: Web build (prerendered static SPA)
         run: npm run build
       - name: Web entry must exist
-        run: test -f dist/client/_shell.html
+        run: test -f dist/client/index.html
       - name: Desktop bundle build (static SPA)
         run: npm run build:desktop
       - name: Desktop entry must exist and reference bundled assets

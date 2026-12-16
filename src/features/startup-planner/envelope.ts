@@ -151,24 +151,62 @@ export function writeEnvelope<TData>(
 }
 
 /**
+ * Write (or, with `value: null`, remove) one raw key and verify the
+ * readback, so a store that silently drops or truncates a write is
+ * reported as a failure instead of a false success. Failures are
+ * returned, never thrown. Used by backup preservation (B-27) and by
+ * every step of the restore transaction (B-28).
+ */
+export function writeRawVerified(
+  storage: StorageLike | null,
+  key: string,
+  value: string | null,
+): SaveResult {
+  if (!storage) return { ok: false, reason: "unavailable", error: null };
+  try {
+    if (value === null) storage.removeItem(key);
+    else storage.setItem(key, value);
+    if (storage.getItem(key) !== value) {
+      return {
+        ok: false,
+        reason: "unknown",
+        error: new Error(`Storage write verification failed for key ${key}`),
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: isQuotaError(error) ? "quota" : "unknown", error };
+  }
+}
+
+/**
  * Preserve an original raw payload in the backup slot before anything
  * overwrites the main key (migration, repair, import, recovery).
- * Best-effort: returns false when the backup itself could not be written
- * (e.g. quota), so callers can warn instead of proceeding silently.
+ * Returns the full result: when preservation fails (e.g. quota) the
+ * caller must NOT overwrite the original (B-27) — it stays in the main
+ * key, in a clear recovery/error state, until preservation succeeds.
  */
+export function preserveRawBackupResult(
+  storage: StorageLike | null,
+  backupKey: string,
+  raw: string,
+): SaveResult {
+  if (!storage) return { ok: false, reason: "unavailable", error: null };
+  try {
+    if (storage.getItem(backupKey) === raw) return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: isQuotaError(error) ? "quota" : "unknown", error };
+  }
+  return writeRawVerified(storage, backupKey, raw);
+}
+
+/** Boolean form of {@link preserveRawBackupResult} for existing callers. */
 export function preserveRawBackup(
   storage: StorageLike | null,
   backupKey: string,
   raw: string,
 ): boolean {
-  if (!storage) return false;
-  try {
-    if (storage.getItem(backupKey) === raw) return true;
-    storage.setItem(backupKey, raw);
-    return true;
-  } catch {
-    return false;
-  }
+  return preserveRawBackupResult(storage, backupKey, raw).ok;
 }
 
 export type StoredDocumentResult<TState> =
@@ -182,6 +220,13 @@ export type StoredDocumentResult<TState> =
       sourceKey: string;
       /** Original raw payload, for backup preservation before repair writes. */
       raw: string;
+      /**
+       * False when migration/repair needed the original preserved in
+       * the backup slot but that write failed (B-27): the caller must
+       * not autosave over the original until preservation succeeds.
+       * True when no preservation was needed or it succeeded.
+       */
+      backupPreserved: boolean;
     }
   | {
       status: "corrupt" | "unsupported";
@@ -256,9 +301,11 @@ export function loadStoredDocument<TState>(options: {
     }
 
     const { state, issueCount } = toState(parsed.data);
-    if (parsed.migrated || issueCount > 0) {
-      preserveRawBackup(storage, backupKey, raw);
-    }
+    // B-27: report preservation failure instead of ignoring it. The
+    // main key is untouched here; the caller blocks autosave over the
+    // original until the backup write succeeds.
+    const backupPreserved =
+      parsed.migrated || issueCount > 0 ? preserveRawBackup(storage, backupKey, raw) : true;
     return {
       status: "valid",
       state,
@@ -266,6 +313,7 @@ export function loadStoredDocument<TState>(options: {
       migrated: parsed.migrated,
       sourceKey,
       raw,
+      backupPreserved,
     };
   }
 
@@ -309,5 +357,7 @@ export function loadBackupDocument<TState>(options: {
     migrated: parsed.migrated,
     sourceKey: backupKey,
     raw,
+    // This payload IS the backup slot; nothing further to preserve.
+    backupPreserved: true,
   };
 }

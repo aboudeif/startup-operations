@@ -38,6 +38,7 @@ import {
   EXPORT_FILENAMES,
   HEADER_PILLAR_LIMITS,
   UNDO_TOAST_DURATION_MS,
+  type RequiredDocument,
 } from "../../config/app-config";
 import { STRINGS } from "../../config/i18n-en";
 import { createEmptyFiveSState } from "./5sService";
@@ -56,6 +57,13 @@ import type { SaveResult } from "./envelope";
 import type { FiveSState } from "./five-s-types";
 import { downloadTextFile } from "./helpers";
 import { repairWorkspace, type Workspace } from "./integrity";
+import {
+  aggregateSaveState,
+  initialSaveState,
+  recordRecovery,
+  recordSaveResult,
+  type WorkspaceSaveState,
+} from "./save-state";
 import { backupFilename, storageService, type WorkspaceBackupResult } from "./storage-service";
 import type { Activity, AppState } from "./types";
 import { createUndoSnapshot, restoreUndoSnapshot, type UndoSnapshot } from "./undo";
@@ -119,9 +127,21 @@ export function StartupPlannerPage() {
   const [fiveSRecovery, setFiveSRecovery] = useState<RecoveryState | null>(null);
   // One error toast per save-failure episode, not one per keystroke.
   const saveFailureNotified = useRef({ planner: false, fiveS: false });
-  // Save-state / local-data clarity indicator (M6).
-  const [saveStatus, setSaveStatus] = useState<"saved" | "error">("saved");
-  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  // Per-document save state (B-29): "Saved" requires BOTH documents'
+  // latest saves to have succeeded; one document's success can never
+  // mask the other's failure. Starts pending, never "Saved".
+  const [saveState, setSaveState] = useState<WorkspaceSaveState>(initialSaveState);
+  // Original raw payloads whose backup-slot preservation failed on
+  // load (migration/repair, B-27): autosave/commit for that document
+  // retries preservation first and must not overwrite the original
+  // until it succeeds.
+  const pendingBackupRef = useRef<Record<RequiredDocument, string | null>>({
+    planner: null,
+    fiveS: null,
+  });
+  // True while an interrupted restore still awaits rollback (B-28):
+  // autosave stays blocked so recovery data is never overwritten.
+  const [restoreRecoveryPending, setRestoreRecoveryPending] = useState(false);
   // Last reversible deletion, restorable from the toast or Ctrl/Cmd+Z.
   const undoSnapshotRef = useRef<UndoSnapshot | null>(null);
   // Element that opened the activity editor, for focus return (the
@@ -130,14 +150,12 @@ export function StartupPlannerPage() {
   const visibleHeaderPillars = state.pillars.slice(0, HEADER_PILLAR_LIMITS.desktop);
   const hiddenHeaderPillars = state.pillars.length - visibleHeaderPillars.length;
 
-  const notifySaveResult = (document: "planner" | "fiveS", result: SaveResult): boolean => {
+  const notifySaveResult = (document: RequiredDocument, result: SaveResult): boolean => {
+    setSaveState((current) => recordSaveResult(current, document, result));
     if (result.ok) {
       saveFailureNotified.current[document] = false;
-      setSaveStatus("saved");
-      setLastSavedAt(new Date());
       return true;
     }
-    setSaveStatus("error");
     if (!saveFailureNotified.current[document]) {
       saveFailureNotified.current[document] = true;
       toast.error(
@@ -147,17 +165,80 @@ export function StartupPlannerPage() {
     return false;
   };
 
+  /**
+   * B-27 guard: if this document's original payload still needs its
+   * backup-slot copy, retry preservation now. Returns false (and
+   * records the document as not saved) when preservation still fails,
+   * so the caller must not overwrite the original.
+   */
+  const ensureBackupPreserved = (document: RequiredDocument): boolean => {
+    const pendingRaw = pendingBackupRef.current[document];
+    if (pendingRaw === null) return true;
+    const result =
+      document === "planner"
+        ? storageService.preservePlannerBackupResult(pendingRaw)
+        : storageService.preserveFiveSBackupResult(pendingRaw);
+    if (result.ok) {
+      pendingBackupRef.current[document] = null;
+      return true;
+    }
+    setSaveState((current) => recordSaveResult(current, document, result));
+    if (!saveFailureNotified.current[document]) {
+      saveFailureNotified.current[document] = true;
+      toast.error(
+        result.reason === "quota"
+          ? STRINGS.storage.backupPreservationFailedQuota
+          : STRINGS.storage.backupPreservationFailed,
+      );
+    }
+    return false;
+  };
+
+  /**
+   * B-28 guard: while an interrupted restore awaits rollback, no
+   * autosave/commit may overwrite the mains or recovery data. Retries
+   * recovery first; returns true only when saving is safe again.
+   */
+  const ensureRestoreRecovered = (): boolean => {
+    if (!restoreRecoveryPending) return true;
+    const recovery = storageService.recoverPendingRestore();
+    if (recovery.recoveryPending) return false;
+    setRestoreRecoveryPending(false);
+    return true;
+  };
+
+  // Recovery state is cleared only after the replacement document has
+  // actually saved (B-27); a failed save leaves the recovery panel and
+  // the preserved original exactly as they were.
+  const clearPlannerRecoveryState = () => {
+    setPlannerRecovery(null);
+    setSaveState((current) => recordRecovery(current, "planner", false));
+  };
+  const clearFiveSRecoveryState = () => {
+    setFiveSRecovery(null);
+    setSaveState((current) => recordRecovery(current, "fiveS", false));
+  };
+
   useEffect(() => {
-    const { planner, fiveS, theme } = storageService.load();
+    const { planner, fiveS, theme, restoreRecovery } = storageService.load();
     let plannerState = structuredClone(DEFAULT_STATE);
     let fiveSBoard = createEmptyFiveSState();
     let repairedCount = 0;
     let migrated = false;
+    let backupPreservationFailed = false;
+
+    if (restoreRecovery.recoveryPending) setRestoreRecoveryPending(true);
 
     if (planner.status === "valid") {
       plannerState = planner.state;
       repairedCount += planner.issueCount;
       migrated = migrated || planner.migrated;
+      if (!planner.backupPreserved) {
+        // B-27: original could not be copied to the backup slot;
+        // autosave must not overwrite it until preservation succeeds.
+        pendingBackupRef.current.planner = planner.raw;
+        backupPreservationFailed = true;
+      }
     } else if (planner.status !== "none") {
       setPlannerRecovery({
         status: planner.status,
@@ -165,12 +246,17 @@ export function StartupPlannerPage() {
         schemaVersion: planner.schemaVersion,
         canRestoreBackup: storageService.loadPlannerBackup()?.status === "valid",
       });
+      setSaveState((current) => recordRecovery(current, "planner", true));
     }
 
     if (fiveS.status === "valid") {
       fiveSBoard = fiveS.state;
       repairedCount += fiveS.issueCount;
       migrated = migrated || fiveS.migrated;
+      if (!fiveS.backupPreserved) {
+        pendingBackupRef.current.fiveS = fiveS.raw;
+        backupPreservationFailed = true;
+      }
     } else if (fiveS.status !== "none") {
       setFiveSRecovery({
         status: fiveS.status,
@@ -178,6 +264,7 @@ export function StartupPlannerPage() {
         schemaVersion: fiveS.schemaVersion,
         canRestoreBackup: storageService.loadFiveSBackup()?.status === "valid",
       });
+      setSaveState((current) => recordRecovery(current, "fiveS", true));
     }
 
     // Cross-repair 5S references against the planner when both loaded.
@@ -193,8 +280,22 @@ export function StartupPlannerPage() {
         repairedCount += repaired.issues.length;
         plannerState = repaired.planner;
         fiveSBoard = repaired.fiveS ?? fiveSBoard;
-        // Preserve the original 5S payload before autosave writes repairs.
-        storageService.preserveFiveSBackup(fiveS.raw);
+        // Preserve BOTH original payloads before autosave writes the
+        // repairs (cross-repair can modify either document). A failed
+        // preservation blocks that document's autosave (B-27) instead
+        // of being silently ignored.
+        if (planner.status === "valid" && pendingBackupRef.current.planner === null) {
+          if (!storageService.preservePlannerBackup(planner.raw)) {
+            pendingBackupRef.current.planner = planner.raw;
+            backupPreservationFailed = true;
+          }
+        }
+        if (pendingBackupRef.current.fiveS === null) {
+          if (!storageService.preserveFiveSBackup(fiveS.raw)) {
+            pendingBackupRef.current.fiveS = fiveS.raw;
+            backupPreservationFailed = true;
+          }
+        }
       }
     }
 
@@ -204,21 +305,40 @@ export function StartupPlannerPage() {
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
     setHydrated(true);
-    if (repairedCount > 0) toast.warning(STRINGS.storage.repaired(repairedCount));
+    if (restoreRecovery.action === "rolled-back") {
+      toast.warning(STRINGS.backup.restoreInterruptedRolledBack);
+    } else if (restoreRecovery.recoveryPending) {
+      toast.error(STRINGS.backup.restoreRecoveryPending);
+    }
+    if (backupPreservationFailed) {
+      // Never claim "the original was kept as a backup" when it was not.
+      toast.error(STRINGS.storage.backupPreservationFailed);
+    } else if (repairedCount > 0) toast.warning(STRINGS.storage.repaired(repairedCount));
     else if (migrated) toast.info(STRINGS.storage.migrated);
     // Load once on mount; recovery state is set from the same pass.
   }, []);
 
-  // Autosave: never while the document is in recovery, so corrupt or
-  // unsupported payloads survive until the user chooses what to do.
+  // Autosave: never while the document is in recovery, while its
+  // original still awaits backup preservation (B-27), or while an
+  // interrupted restore awaits rollback (B-28) — the preserved
+  // payloads survive until saving is provably safe.
   useEffect(() => {
-    if (hydrated && !plannerRecovery)
+    if (
+      hydrated &&
+      !plannerRecovery &&
+      ensureRestoreRecovered() &&
+      ensureBackupPreserved("planner")
+    )
       notifySaveResult("planner", storageService.savePlanner(state));
-  }, [state, hydrated, plannerRecovery]);
+    // Guards read refs/state set by the load pass and prior saves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, hydrated, plannerRecovery, restoreRecoveryPending]);
 
   useEffect(() => {
-    if (hydrated && !fiveSRecovery) notifySaveResult("fiveS", storageService.saveFiveS(fiveSState));
-  }, [fiveSState, hydrated, fiveSRecovery]);
+    if (hydrated && !fiveSRecovery && ensureRestoreRecovered() && ensureBackupPreserved("fiveS"))
+      notifySaveResult("fiveS", storageService.saveFiveS(fiveSState));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fiveSState, hydrated, fiveSRecovery, restoreRecoveryPending]);
 
   useEffect(() => {
     if (hydrated) {
@@ -291,10 +411,13 @@ export function StartupPlannerPage() {
     options: { force?: boolean; undoSnapshot?: UndoSnapshot } = {},
   ): boolean => {
     setState(next);
-    // `force` is for recovery/import actions that have just cleared the
-    // recovery state in the same tick (the state variable is still stale).
+    // `force` is for recovery/import actions replacing the preserved
+    // payload; recovery state itself is cleared by the caller only
+    // after this save succeeds (B-27), never before it.
     const saved =
-      plannerRecovery && !options.force
+      (plannerRecovery && !options.force) ||
+      !ensureRestoreRecovered() ||
+      !ensureBackupPreserved("planner")
         ? false
         : notifySaveResult("planner", storageService.savePlanner(next));
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
@@ -312,7 +435,9 @@ export function StartupPlannerPage() {
   ): boolean => {
     setFiveSState(next);
     const saved =
-      fiveSRecovery && !options.force
+      (fiveSRecovery && !options.force) ||
+      !ensureRestoreRecovered() ||
+      !ensureBackupPreserved("fiveS")
         ? false
         : notifySaveResult("fiveS", storageService.saveFiveS(next));
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
@@ -322,16 +447,21 @@ export function StartupPlannerPage() {
   /**
    * Apply a centralized deletion (or other workspace-wide change):
    * planner and 5S are saved together, and linked 5S cleanup is
-   * skipped with a warning while the 5S board is in recovery.
+   * skipped with a warning while the 5S board is in recovery (the
+   * save indicator then shows recovery, never "Saved" — B-29).
+   * Returns per-document outcomes so recovery/import callers clear
+   * recovery state only for documents that actually saved (B-27).
    */
-  const commitWorkspace = (
+  const commitWorkspaceDetailed = (
     workspace: Workspace,
     successMessage?: string,
     options: { forcePlanner?: boolean; undoSnapshot?: UndoSnapshot } = {},
-  ): boolean => {
+  ): { plannerSaved: boolean; fiveSSaved: boolean; saved: boolean } => {
     setState(workspace.planner);
     const plannerSaved =
-      plannerRecovery && !options.forcePlanner
+      (plannerRecovery && !options.forcePlanner) ||
+      !ensureRestoreRecovered() ||
+      !ensureBackupPreserved("planner")
         ? false
         : notifySaveResult("planner", storageService.savePlanner(workspace.planner));
     let fiveSSaved = true;
@@ -339,12 +469,21 @@ export function StartupPlannerPage() {
       toast.warning(STRINGS.storage.fiveSCleanupSkipped);
     } else {
       setFiveSState(workspace.fiveS);
-      fiveSSaved = notifySaveResult("fiveS", storageService.saveFiveS(workspace.fiveS));
+      fiveSSaved =
+        !ensureRestoreRecovered() || !ensureBackupPreserved("fiveS")
+          ? false
+          : notifySaveResult("fiveS", storageService.saveFiveS(workspace.fiveS));
     }
     const saved = plannerSaved && fiveSSaved;
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
-    return saved;
+    return { plannerSaved, fiveSSaved, saved };
   };
+
+  const commitWorkspace = (
+    workspace: Workspace,
+    successMessage?: string,
+    options: { forcePlanner?: boolean; undoSnapshot?: UndoSnapshot } = {},
+  ): boolean => commitWorkspaceDetailed(workspace, successMessage, options).saved;
 
   const applyDeletion = (result: DeletionResult, successMessage: string) => {
     if (!result.impact.found) return;
@@ -395,17 +534,53 @@ export function StartupPlannerPage() {
         ? { planner: imported.state, fiveS: fiveSState, issues: [] }
         : repairWorkspace(imported.state, fiveSState);
       const issueCount = imported.issueCount + repaired.issues.length;
-      // Keep the replaced data restorable from the backup slot.
-      if (!plannerRecovery) {
-        storageService.preservePlannerBackup(storageService.exportPlanner(state));
+      if (!ensureRestoreRecovered()) {
+        toast.error(STRINGS.backup.restoreRecoveryPending);
+        return;
       }
-      setPlannerRecovery(null);
-      const saved = commitWorkspace(
+      // B-27: keep the replaced data restorable from the backup slot,
+      // and abort the import — original untouched, recovery state
+      // intact — when that preservation fails. During recovery the
+      // payload to preserve is the damaged original, unless the slot
+      // already holds a valid restorable copy (B-20/B-21 rule).
+      const plannerBackupValid = storageService.loadPlannerBackup()?.status === "valid";
+      const plannerPreservation =
+        plannerRecovery && plannerBackupValid
+          ? { ok: true as const }
+          : ensureBackupPreserved("planner")
+            ? storageService.preservePlannerBackupResult(
+                plannerRecovery ? plannerRecovery.raw : storageService.exportPlanner(state),
+              )
+            : { ok: false as const, reason: "unknown" as const, error: null };
+      if (!plannerPreservation.ok) {
+        toast.error(
+          plannerPreservation.reason === "quota"
+            ? STRINGS.storage.backupPreservationFailedQuota
+            : STRINGS.storage.backupPreservationFailed,
+        );
+        return;
+      }
+      // Cross-repair rewrites the 5S board too; preserve it first.
+      if (!fiveSRecovery && repaired.issues.length > 0) {
+        const fiveSPreservation = ensureBackupPreserved("fiveS")
+          ? storageService.preserveFiveSBackupResult(storageService.exportFiveS(fiveSState))
+          : { ok: false as const, reason: "unknown" as const, error: null };
+        if (!fiveSPreservation.ok) {
+          toast.error(
+            fiveSPreservation.reason === "quota"
+              ? STRINGS.storage.backupPreservationFailedQuota
+              : STRINGS.storage.backupPreservationFailed,
+          );
+          return;
+        }
+      }
+      const result = commitWorkspaceDetailed(
         { planner: repaired.planner, fiveS: repaired.fiveS ?? fiveSState },
         issueCount > 0 ? undefined : STRINGS.storage.importDone,
         { forcePlanner: true },
       );
-      if (saved && issueCount > 0) toast.warning(STRINGS.storage.importRepaired(issueCount));
+      if (result.plannerSaved) clearPlannerRecoveryState();
+      if (result.saved && issueCount > 0) toast.warning(STRINGS.storage.importRepaired(issueCount));
     };
     reader.onerror = () => toast.error(STRINGS.storage.importInvalid);
     reader.readAsText(file);
@@ -453,41 +628,60 @@ export function StartupPlannerPage() {
 
   const confirmRestore = () => {
     if (!pendingRestore) return;
+    // A migration/repair original still awaiting backup preservation
+    // (B-27) must reach the backup slot before the restore replaces
+    // that slot with the current document; abort if it still cannot.
+    if (!ensureBackupPreserved("planner") || !ensureBackupPreserved("fiveS")) {
+      toast.error(STRINGS.storage.backupPreservationFailed);
+      return;
+    }
     const undoSnapshot = createUndoSnapshot(workspace);
     const plannerBackupWasValid = storageService.loadPlannerBackup()?.status === "valid";
     const fiveSBackupWasValid = storageService.loadFiveSBackup()?.status === "valid";
-    const result = storageService.restoreWorkspaceBackup(pendingRestore, workspace);
-    // During recovery the in-memory workspace is defaults/empty, so the
-    // copies restoreWorkspaceBackup just preserved are meaningless;
-    // keep the damaged payloads themselves in the backup slots instead
-    // of losing them when the restore overwrites the main keys (B-21).
-    // …unless the slot already holds a valid restorable copy, which
-    // is worth more than the damaged payload (same rule as B-20).
-    if (plannerRecovery && !plannerBackupWasValid) {
-      storageService.preservePlannerBackup(plannerRecovery.raw);
-    }
-    if (fiveSRecovery && !fiveSBackupWasValid) {
-      storageService.preserveFiveSBackup(fiveSRecovery.raw);
-    }
+    // Transaction-like restore (B-28). During recovery the in-memory
+    // workspace is defaults/empty, so the payload preserved in each
+    // backup slot is the damaged original itself (B-21) — unless the
+    // slot already holds a valid restorable copy, which is worth more
+    // (B-20 rule). Preservation happens inside the transaction, before
+    // any main key is overwritten, and its failure aborts the restore
+    // with the original intact (B-27).
+    const result = storageService.restoreWorkspaceBackup(pendingRestore, workspace, {
+      preservePlannerRaw: plannerRecovery?.raw,
+      preserveFiveSRaw: fiveSRecovery?.raw,
+      keepExistingPlannerBackup: Boolean(plannerRecovery && plannerBackupWasValid),
+      keepExistingFiveSBackup: Boolean(fiveSRecovery && fiveSBackupWasValid),
+    });
     setPendingRestore(null);
-    setPlannerRecovery(null);
-    setFiveSRecovery(null);
+    if (!result.ok) {
+      // Nothing was restored: in-memory state and recovery state stay
+      // exactly as they were. The failed document is marked not-saved
+      // so the indicator can never claim "Saved" (B-29).
+      if (result.failedDocument) notifySaveResult(result.failedDocument, result.planner);
+      if (result.recoveryPending) {
+        setRestoreRecoveryPending(true);
+        toast.error(STRINGS.backup.restoreRecoveryPending);
+      } else {
+        toast.error(STRINGS.backup.restoreFailedRolledBack);
+      }
+      return;
+    }
+    pendingBackupRef.current = { planner: null, fiveS: null };
+    clearPlannerRecoveryState();
+    clearFiveSRecoveryState();
     setState(pendingRestore.workspace.planner);
     setFiveSState(pendingRestore.workspace.fiveS);
     if (pendingRestore.theme) setDark(pendingRestore.theme === "dark");
-    const plannerOk = notifySaveResult("planner", result.planner);
-    const fiveSOk = notifySaveResult("fiveS", result.fiveS);
-    if (plannerOk && fiveSOk) {
-      notifySuccess(
-        pendingRestore.issueCount > 0
-          ? STRINGS.backup.restoredRepaired(pendingRestore.issueCount)
-          : STRINGS.backup.restored,
-        undoSnapshot,
-      );
-      // Navigate after the confirm dialog closes: its focus return
-      // would otherwise re-select the Setup tab (focus activates it).
-      requestAnimationFrame(() => setTab("chain"));
-    }
+    notifySaveResult("planner", result.planner);
+    notifySaveResult("fiveS", result.fiveS);
+    notifySuccess(
+      pendingRestore.issueCount > 0
+        ? STRINGS.backup.restoredRepaired(pendingRestore.issueCount)
+        : STRINGS.backup.restored,
+      undoSnapshot,
+    );
+    // Navigate after the confirm dialog closes: its focus return
+    // would otherwise re-select the Setup tab (focus activates it).
+    requestAnimationFrame(() => setTab("chain"));
   };
 
   // --- Recovery actions -------------------------------------------------
@@ -501,34 +695,49 @@ export function StartupPlannerPage() {
     const repaired = fiveSRecovery
       ? { planner: backup.state, fiveS: fiveSState }
       : repairWorkspace(backup.state, fiveSState);
-    setPlannerRecovery(null);
-    if (
-      commitWorkspace(
-        { planner: repaired.planner, fiveS: repaired.fiveS ?? fiveSState },
-        STRINGS.recovery.restored,
-        { forcePlanner: true },
-      )
-    ) {
+    // Recovery clears only after the replacement actually saves
+    // (B-27); on failure the panel and preserved original remain.
+    const result = commitWorkspaceDetailed(
+      { planner: repaired.planner, fiveS: repaired.fiveS ?? fiveSState },
+      STRINGS.recovery.restored,
+      { forcePlanner: true },
+    );
+    if (result.plannerSaved) {
+      clearPlannerRecoveryState();
       setTab("chain");
     }
   };
 
   const startFreshPlanner = () => {
-    // The backup slot is untouched (it holds either the damaged
-    // payload or an earlier restorable copy, B-20); only the main and
-    // legacy keys are cleared. 5S tasks are kept but unlinked from the
-    // old planner by repairing them against the defaults.
-    storageService.clearPlanner();
+    // Preserve the damaged payload in the backup slot first, unless a
+    // valid restorable backup already lives there (B-20). If
+    // preservation fails, abort: the original is never overwritten
+    // without its backup copy (B-27), and recovery state stays.
+    if (
+      plannerRecovery &&
+      storageService.loadPlannerBackup()?.status !== "valid" &&
+      !storageService.preservePlannerBackup(plannerRecovery.raw)
+    ) {
+      toast.error(STRINGS.storage.backupPreservationFailed);
+      return;
+    }
+    // 5S tasks are kept but unlinked from the old planner by
+    // repairing them against the defaults. The defaults overwrite the
+    // main key through the verified save — storage is never cleared
+    // first into a gap a failed save would lose the original in.
     const defaults = structuredClone(DEFAULT_STATE);
     const repaired = fiveSRecovery
       ? { planner: defaults, fiveS: fiveSState }
       : repairWorkspace(defaults, fiveSState);
-    setPlannerRecovery(null);
-    commitWorkspace(
+    const result = commitWorkspaceDetailed(
       { planner: repaired.planner, fiveS: repaired.fiveS ?? fiveSState },
       STRINGS.recovery.startedFresh,
       { forcePlanner: true },
     );
+    if (result.plannerSaved) {
+      clearPlannerRecoveryState();
+      storageService.clearLegacyPlanner();
+    }
   };
 
   const restoreFiveSBackup = () => {
@@ -540,14 +749,23 @@ export function StartupPlannerPage() {
     const repaired = plannerRecovery
       ? { fiveS: backup.state }
       : repairWorkspace(state, backup.state);
-    setFiveSRecovery(null);
-    commitFiveS(repaired.fiveS ?? backup.state, STRINGS.recovery.restored, { force: true });
+    if (commitFiveS(repaired.fiveS ?? backup.state, STRINGS.recovery.restored, { force: true })) {
+      clearFiveSRecoveryState();
+    }
   };
 
   const startFreshFiveS = () => {
-    storageService.clearFiveS();
-    setFiveSRecovery(null);
-    commitFiveS(createEmptyFiveSState(), STRINGS.recovery.startedFresh, { force: true });
+    if (
+      fiveSRecovery &&
+      storageService.loadFiveSBackup()?.status !== "valid" &&
+      !storageService.preserveFiveSBackup(fiveSRecovery.raw)
+    ) {
+      toast.error(STRINGS.storage.backupPreservationFailed);
+      return;
+    }
+    if (commitFiveS(createEmptyFiveSState(), STRINGS.recovery.startedFresh, { force: true })) {
+      clearFiveSRecoveryState();
+    }
   };
 
   // Open the in-app confirmation. From the mobile Actions dialog the
@@ -563,29 +781,57 @@ export function StartupPlannerPage() {
   };
 
   const confirmReset = () => {
-    storageService.clearPlanner({ includeBackup: true });
-    storageService.clearFiveS({ includeBackup: true });
-    setPlannerRecovery(null);
-    setFiveSRecovery(null);
-    setState(structuredClone(DEFAULT_STATE));
-    setFiveSState(createEmptyFiveSState());
     setResetOpen(false);
-    toast.success(STRINGS.reset.done);
+    if (!ensureRestoreRecovered()) {
+      toast.error(STRINGS.backup.restoreRecoveryPending);
+      return;
+    }
+    // Save the defaults over the mains first (verified per document);
+    // only then clear backups/legacy. A failed save leaves the
+    // previous data and any recovery state intact instead of a
+    // cleared-then-failed gap, and success is claimed only when both
+    // documents actually saved (B-27/B-29).
+    const defaults = structuredClone(DEFAULT_STATE);
+    const emptyFiveS = createEmptyFiveSState();
+    const plannerSaved = notifySaveResult("planner", storageService.savePlanner(defaults));
+    const fiveSSaved = notifySaveResult("fiveS", storageService.saveFiveS(emptyFiveS));
+    if (!plannerSaved || !fiveSSaved) {
+      toast.error(STRINGS.reset.failed);
+      return;
+    }
+    pendingBackupRef.current = { planner: null, fiveS: null };
+    clearPlannerRecoveryState();
+    clearFiveSRecoveryState();
+    setState(defaults);
+    setFiveSState(emptyFiveS);
+    if (!storageService.clearBackups()) toast.warning(STRINGS.reset.backupClearFailed);
+    else toast.success(STRINGS.reset.done);
   };
 
+  // Aggregate per-document state (B-29): "Saved" only when both
+  // required documents' latest saves succeeded.
+  const aggregateSave = aggregateSaveState(saveState);
   const saveIndicator =
-    plannerRecovery || fiveSRecovery
+    aggregateSave.status === "recovery" || restoreRecoveryPending
       ? { label: STRINGS.saveState.recovery, error: true }
-      : saveStatus === "error"
-        ? { label: STRINGS.saveState.error, error: true }
-        : {
-            label: lastSavedAt
-              ? STRINGS.saveState.saved(
-                  lastSavedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-                )
-              : STRINGS.saveState.savedShort,
-            error: false,
-          };
+      : aggregateSave.status === "error"
+        ? {
+            label: STRINGS.saveState.errorDocuments(
+              aggregateSave.failedDocuments.map((doc) => STRINGS.documents[doc]).join(", "),
+            ),
+            error: true,
+          }
+        : aggregateSave.status === "saved" && aggregateSave.lastSavedAt
+          ? {
+              label: STRINGS.saveState.saved(
+                aggregateSave.lastSavedAt.toLocaleTimeString([], {
+                  hour: "numeric",
+                  minute: "2-digit",
+                }),
+              ),
+              error: false,
+            }
+          : { label: STRINGS.saveState.saving, error: false };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -976,7 +1222,6 @@ export function StartupPlannerPage() {
                   state={state}
                   fiveSState={fiveSState}
                   fiveSUnavailable={fiveSRecovery !== null}
-                  onOpenActivity={openActivity}
                   onGoToPlanner={() => setTab("chain")}
                 />
               </Suspense>

@@ -5,7 +5,6 @@ import {
   Boxes,
   CheckCircle2,
   FolderKanban,
-  GitBranch,
   HeartPulse,
   Scale,
   ShieldAlert,
@@ -33,7 +32,6 @@ import { metricTotalsByPeriod } from "../domain";
 import type { FiveSState } from "../five-s-types";
 import { formatMoney, round2 } from "../helpers";
 import type { Activity, AppState } from "../types";
-import { FlowMap } from "./flow-map";
 import { EmptyState, KpiCard } from "./shared";
 
 function FiveSCompletionCard({
@@ -181,13 +179,11 @@ export function ReportsTab({
   state,
   fiveSState,
   fiveSUnavailable = false,
-  onOpenActivity,
   onGoToPlanner,
 }: {
   state: AppState;
   fiveSState: FiveSState;
   fiveSUnavailable?: boolean;
-  onOpenActivity?: (activity: Activity) => void;
   onGoToPlanner?: () => void;
 }) {
   const fiveSSummary = summarizeFiveS(fiveSState);
@@ -603,20 +599,9 @@ export function ReportsTab({
           </Card>
         </div>
 
-        <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
-
-        <Card className="xl:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <GitBranch className="h-4 w-4 text-primary" />
-              {STRINGS.flow.title}
-            </CardTitle>
-            <CardDescription>{STRINGS.flow.description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FlowMap state={state} onOpenActivity={onOpenActivity} />
-          </CardContent>
-        </Card>
+        <div className="lg:col-span-2">
+          <FiveSCompletionCard fiveSState={fiveSState} fiveSUnavailable={fiveSUnavailable} />
+        </div>
       </div>
     </div>
   );

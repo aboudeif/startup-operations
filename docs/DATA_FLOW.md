@@ -16,9 +16,10 @@ Export: state ──▶ JSON file download
 Import: JSON file ──▶ parse ──▶ sanitize ──▶ replace state ──▶ autosave
 ```
 
-Everything is client-side. The web build is a static SPA shell
-(`vercel.json` rewrites to `_shell.html`); the Tauri desktop build bundles
-the same shell and runs it in a webview, where `localStorage` persists per
+Everything is client-side. The web build prerenders the single route
+in full to a static `index.html` (`vercel.json` rewrites to it; B-26 —
+the earlier masked SPA shell caused hydration mismatch #418); the Tauri
+desktop build bundles the same file and runs it in a webview, where `localStorage` persists per
 installation. Web and desktop data are independent copies — moving data
 between them is export/import.
 

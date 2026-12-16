@@ -13,6 +13,9 @@ export const STRINGS = {
     confirm: "Reset everything",
     cancel: "Cancel",
     done: "Reset complete",
+    failed:
+      "Reset could not be completed on this device. Your previous data was not replaced — export a backup and try again.",
+    backupClearFailed: "Reset complete, but an old backup could not be removed from this device.",
   },
   deleteActivity: {
     title: "Delete this activity?",
@@ -210,19 +213,22 @@ export const STRINGS = {
   flow: {
     title: "Flow Map",
     description:
-      "How activities connect across lanes. Select a node to see its details and highlight what feeds into it and where it hands off; open it to edit.",
+      "How activities connect across lanes. Select a node to see its details inside the map and highlight what feeds into it and where it hands off; click empty space to clear the selection, or open the activity to edit it.",
     emptyTitle: "No activities yet",
     emptyDescription:
-      "Add activities in the Planner tab, then use Connects To in the activity editor to map the operating flow.",
+      "Add activities in the lanes below, then use Connects To in the activity editor to map the operating flow.",
     noLinks:
       "No flow links yet. Open an activity and use Connects To to map the next step. Activities without links are shown as independent — that is not automatically a problem.",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     fit: "Fit to screen",
+    fitHint: "Show the whole graph inside the map",
     resetView: "Reset view",
+    resetHint: "Return to the default view at 100%",
     zoomLevel: (percent: number) => `${percent}%`,
+    wheelHint: "Ctrl/⌘ + scroll to zoom — plain scroll moves the page.",
     panHint:
-      "Drag to pan, scroll or pinch to zoom. Keyboard: Tab to a node, Enter to select, arrow keys move to related activities, + / − zoom, 0 fits.",
+      "Drag to pan, pinch to zoom, click empty space or press Esc to clear the selection. Keyboard: Tab to a node, Enter to select, arrow keys move to related activities; with the map focused, arrow keys pan, + / − zoom, 0 fits, 1 resets.",
     legendDownstream: "Downstream (to a later lane)",
     legendBackLink: "Back-link (returns to an earlier lane)",
     legendSameLane: "Same lane",
@@ -237,6 +243,7 @@ export const STRINGS = {
     nodeLabel: (lane: string, incoming: number, outgoing: number) =>
       `Lane ${lane}, ${incoming} incoming, ${outgoing} outgoing. Press Enter for details, arrow keys to move to related activities.`,
     detailsTitle: "Activity details",
+    closeDetails: "Close activity details",
     selectHint: "Select an activity node to see its details and connections.",
     openActivity: "Open activity",
     incoming: "Incoming (feeds into this)",
@@ -308,7 +315,8 @@ export const STRINGS = {
     },
     moveTo: "Move to",
     moveTaskTo: (title: string) => `Move "${title}" to another 5S section`,
-    dragTask: (title: string) => `Drag "${title}" to another section, or use Move to`,
+    newTaskOptions: "Owner, priority & due date for new tasks",
+    taskListLabel: (section: string) => `${section} tasks`,
     overdue: (days: number) => `Overdue by ${days} day${days === 1 ? "" : "s"}`,
     dueToday: "Due today",
     completedOn: (date: string) => `Completed ${date}`,
@@ -443,6 +451,14 @@ export const STRINGS = {
     fiveSExportDone: "5S report exported",
     fiveSCleanupSkipped:
       "5S data needs recovery, so linked 5S tasks could not be cleaned up. Open the 5S tab to recover it.",
+    backupPreservationFailed:
+      "Your original data could not be copied to the backup slot (storage may be full), so it has NOT been overwritten. Export a backup, free up space, then try again.",
+    backupPreservationFailedQuota:
+      "Browser storage is full, so your original data could not be copied to the backup slot and has NOT been overwritten. Export a backup, free up space, then try again.",
+  },
+  documents: {
+    planner: "Planner",
+    fiveS: "5S board",
   },
   recovery: {
     plannerTitle: "Your planner data could not be loaded",
@@ -459,9 +475,9 @@ export const STRINGS = {
     restoreFailed: "That backup could not be restored. Your saved data is still preserved.",
     startFreshTitle: "Start fresh and discard the saved data?",
     startFreshPlannerDescription:
-      "The planner will be reset to defaults. The damaged data stays preserved in the backup slot, and your 5S tasks are kept but unlinked from the old planner. This cannot be undone from here.",
+      "The planner will be reset to defaults. Any restorable backup is kept, the damaged data is preserved in the backup slot when no restorable backup exists, and your 5S tasks are kept but unlinked from the old planner. This cannot be undone from here.",
     startFreshFiveSDescription:
-      "The 5S board will start empty. The damaged data stays preserved in the backup slot. This cannot be undone from here.",
+      "The 5S board will start empty. Any restorable backup is kept, and the damaged data is preserved in the backup slot when no restorable backup exists. This cannot be undone from here.",
     startFreshConfirm: "Start fresh",
     cancel: "Cancel",
     startedFresh: "Started fresh. The previous data remains in the backup slot.",
@@ -519,6 +535,7 @@ export const STRINGS = {
     savedShort: "Saved",
     saving: "Saving…",
     error: "Not saved — export a backup",
+    errorDocuments: (documents: string) => `Not saved: ${documents} — export a backup`,
     recovery: "Recovery needed — data preserved",
     localOnly:
       "Local-first: your data is stored only in this browser/app on this device. Export a backup to move it.",
@@ -741,5 +758,11 @@ export const STRINGS = {
       `That backup uses storage format v${schemaVersion}, which is newer than this app understands. Update the app, then restore again. Nothing was changed.`,
     plannerExportNote:
       "The header Export/Import buttons move only the planner document; use the workspace backup to move everything.",
+    restoreFailedRolledBack:
+      "Restore could not be completed, so nothing was changed: your current data is exactly as it was. Export a backup, free up space, then try again.",
+    restoreRecoveryPending:
+      "Restore was interrupted and recovery is still pending. Your data is preserved and saving is paused — export a backup, free up space, then reload the app.",
+    restoreInterruptedRolledBack:
+      "A previous restore was interrupted, so your data was rolled back to exactly how it was before that restore.",
   },
 } as const;

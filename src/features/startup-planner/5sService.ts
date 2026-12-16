@@ -194,14 +194,20 @@ export function loadFiveSBackup(
 export function clearFiveSStorage(
   storage: StorageLike | null = defaultStorage(),
   options: { includeBackup?: boolean } = {},
-): void {
-  if (!storage) return;
-  try {
-    storage.removeItem(FIVE_S_STORAGE_KEY);
-    if (options.includeBackup) storage.removeItem(STORAGE_KEYS.fiveSBackup);
-  } catch {
-    // Removal is best-effort; the next save overwrites the main key.
+): boolean {
+  if (!storage) return false;
+  let cleared = true;
+  const keys = [FIVE_S_STORAGE_KEY, ...(options.includeBackup ? [STORAGE_KEYS.fiveSBackup] : [])];
+  for (const key of keys) {
+    try {
+      storage.removeItem(key);
+      if (storage.getItem(key) !== null) cleared = false;
+    } catch {
+      // Report, never claim a reset removed data it could not remove.
+      cleared = false;
+    }
   }
+  return cleared;
 }
 
 export type FiveSTaskDraft = Partial<

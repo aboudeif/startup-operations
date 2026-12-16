@@ -22,16 +22,29 @@ export async function goToTab(
   await page.getByRole("tab", { name }).click();
 }
 
+/**
+ * The activity's lane card. Since M10-A moved the Flow Map onto the
+ * Planner page, the same activity also appears as a map node
+ * (role=button) and as flow-analysis chips named exactly like it;
+ * the card is the one whose accessible name continues with its
+ * owner line.
+ */
+export function activityCard(page: Page, name: string) {
+  return page.getByRole("button", {
+    name: new RegExp(`^${name} (Owner:|No owner assigned)`),
+  });
+}
+
 /** Add an activity through the lane's inline add form. */
 export async function addActivity(page: Page, lane: string, name: string): Promise<void> {
   await page.getByRole("button", { name: `Add activity to ${lane}` }).click();
   await page.getByPlaceholder("Activity name").fill(name);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: new RegExp(`^${name}\\b`) })).toBeVisible();
+  await expect(activityCard(page, name)).toBeVisible();
 }
 
 export async function openActivity(page: Page, name: string): Promise<void> {
-  await page.getByRole("button", { name: new RegExp(`^${name}\\b`) }).click();
+  await activityCard(page, name).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Edit Activity" })).toBeVisible();
 }

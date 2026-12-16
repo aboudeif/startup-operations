@@ -19,6 +19,7 @@ schema versions are centralized in `src/config/app-config.ts`.
 | Planner (`AppState`)    | `startup-planner-v2`    | `value-chain-studio-v1` | `startup-planner-v2-backup`    |
 | 5S board (`FiveSState`) | `startup-planner-5s-v1` | —                       | `startup-planner-5s-v1-backup` |
 | Theme                   | `startup-planner-theme` | —                       | — (best-effort)                |
+| Restore transaction     | `startup-planner-restore-manifest` + staging/rollback keys | — | Removed on commit/rollback (B-28) |
 
 ## Envelope (schema version 5, current)
 
@@ -120,7 +121,24 @@ For a corrupt/unsupported document the user can:
 The backup slot is written before migration, integrity repair, import
 replacement, and restore — never by routine autosave, and corruption
 detection never overwrites an existing restorable backup (B-20).
-The explicit full Reset clears main keys, legacy keys, and backups.
+If a backup-slot write fails (e.g. quota), the original is NOT
+overwritten: valid loads report `backupPreserved: false` and autosave
+for that document stays blocked (retrying preservation) until it
+succeeds; import/restore/start-fresh abort with recovery state intact,
+and recovery state clears only after the replacement document has
+actually saved (B-27). Backup writes are readback-verified.
+The explicit full Reset saves the defaults over the mains first
+(verified per document), then clears backup slots and legacy keys;
+success is claimed only when both documents saved.
+
+Workspace restore is transaction-like (B-28): snapshot exact prior
+payloads, stage incoming documents + rollback snapshots under a
+manifest (`startup-planner-restore-*` keys, format centralized in
+`app-config.ts`), preserve current documents in the backup slots,
+apply both documents with verified writes, commit by removing the
+manifest. Any failure rolls back to the exact prior payloads; an
+interrupted restore is rolled back on next load, and while recovery
+is pending autosave is blocked. See `docs/BACKUP_RESTORE.md`.
 
 ## Save failures and quota
 
@@ -129,6 +147,11 @@ Saves return a result instead of throwing. Quota errors
 failures. The UI shows an error toast once per failure episode ("storage
 is full — export a backup") and never shows a success toast for a change
 whose save failed: mutations persist first, then report success.
+Save state is tracked per required document (`save-state.ts`; required
+documents centralized in `app-config.ts`): the header claims "Saved"
+only when both the planner and the 5S board's latest saves succeeded,
+names failed documents otherwise, and shows pending/recovery honestly
+instead of a default "Saved" (B-29).
 
 ## Referential integrity
 

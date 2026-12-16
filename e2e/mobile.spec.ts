@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addActivity, goToTab, gotoApp } from "./helpers";
+import { addActivity, goToTab, gotoApp, activityCard } from "./helpers";
 
 /**
  * M8 mobile viewport smoke (Pixel 7 project in playwright.config.ts):
@@ -26,5 +26,5 @@ test("mobile smoke: navigate all tabs and add an activity without overflow", asy
     await goToTab(page, tab);
     await expectNoHorizontalOverflow(page);
   }
-  await expect(page.getByRole("button", { name: /^Mobile activity/ })).toBeVisible();
+  await expect(activityCard(page, "Mobile activity")).toBeVisible();
 });

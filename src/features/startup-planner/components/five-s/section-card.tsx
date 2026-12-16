@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDownToLine, ArrowRightLeft, Plus } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +26,7 @@ import {
 } from "../../five-s-types";
 import type { Role } from "../../types";
 
-const selectClassName = "h-11 w-full rounded-md border border-input bg-background/80 px-2 text-xs";
+const selectClassName = "h-10 w-full rounded-md border border-input bg-background/80 px-2 text-xs";
 
 interface SectionCardProps {
   section: FiveSSectionMeta;
@@ -41,6 +41,9 @@ interface SectionCardProps {
   onDelete: (taskId: string) => void;
   onDropTask: () => void;
   onDragStart: (taskId: string) => void;
+  onDragEnd: () => void;
+  /** True while a task from another section is being dragged. */
+  isDropTargetEnabled: boolean;
   onMove: (taskId: string, to: FiveSSectionKey) => void;
 }
 
@@ -57,8 +60,11 @@ export function SectionCard({
   onDelete,
   onDropTask,
   onDragStart,
+  onDragEnd,
+  isDropTargetEnabled,
   onMove,
 }: SectionCardProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
   const [selectedActivityId, setSelectedActivityId] = useState("");
   const [freeTextTitle, setFreeTextTitle] = useState("");
   const [defaultOwner, setDefaultOwner] = useState("");
@@ -69,6 +75,15 @@ export function SectionCard({
     priority: defaultPriority,
     dueDate: defaultDueDate || null,
   };
+  // Non-default creation options stay visible on the collapsed summary
+  // so a set owner/priority/due date is never hidden state.
+  const activeDefaults = [
+    roles.find((role) => role.id === defaultOwner)?.name,
+    defaultPriority !== DEFAULT_FIVE_S_PRIORITY
+      ? STRINGS.fiveS.priorityBadge(STRINGS.fiveS.priorities[defaultPriority])
+      : null,
+    defaultDueDate ? STRINGS.fiveS.due(defaultDueDate) : null,
+  ].filter((part): part is string => Boolean(part));
   const submitFreeText = () => {
     const title = freeTextTitle.trim();
     if (!title) return;
@@ -77,6 +92,12 @@ export function SectionCard({
   };
   const completed = tasks.filter((task) => task.completed).length;
   const progress = tasks.length ? (completed / tasks.length) * 100 : 0;
+
+  // A drag that ends without a drop (Esc, drop outside) must not
+  // leave the drop-target highlight stuck on.
+  useEffect(() => {
+    if (!isDropTargetEnabled) setIsDragOver(false);
+  }, [isDropTargetEnabled]);
 
   useEffect(() => {
     if (
@@ -90,11 +111,24 @@ export function SectionCard({
   return (
     <Card
       className={cn(
-        "flex h-full flex-col overflow-hidden border-border/80 bg-card/95 backdrop-blur-sm xl:min-h-[34rem]",
+        "flex flex-col overflow-hidden border-border/80 bg-card/95 backdrop-blur-sm xl:min-h-[34rem]",
         section.accentClass,
+        isDragOver && isDropTargetEnabled && "ring-2 ring-primary",
       )}
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={onDropTask}
+      onDragOver={(event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        if (isDropTargetEnabled) setIsDragOver(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setIsDragOver(false);
+        }
+      }}
+      onDrop={() => {
+        setIsDragOver(false);
+        onDropTask();
+      }}
     >
       <CardHeader className="border-b border-border/70 pb-4">
         <div className="flex items-start justify-between gap-3">
@@ -179,75 +213,93 @@ export function SectionCard({
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label className="text-[10px]" htmlFor={`five-s-${section.key}-owner`}>
-                {STRINGS.fiveS.owner}
-              </Label>
-              <select
-                id={`five-s-${section.key}-owner`}
-                value={defaultOwner}
-                onChange={(event) => setDefaultOwner(event.target.value)}
-                className={selectClassName}
-                aria-label={STRINGS.fiveSExtra.fieldForNewTasks(STRINGS.fiveS.owner, section.title)}
-              >
-                <option value="">{STRINGS.fiveS.unassigned}</option>
-                {roles.map((role) => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-[10px]" htmlFor={`five-s-${section.key}-priority`}>
-                {STRINGS.fiveS.priority}
-              </Label>
-              <select
-                id={`five-s-${section.key}-priority`}
-                value={defaultPriority}
-                onChange={(event) => setDefaultPriority(event.target.value as FiveSPriority)}
-                className={selectClassName}
-                aria-label={STRINGS.fiveSExtra.fieldForNewTasks(
-                  STRINGS.fiveS.priority,
-                  section.title,
+          <details className="group rounded-xl border border-border/70 bg-background/70 px-3">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 py-1 text-[11px] font-medium [&::-webkit-details-marker]:hidden">
+              <span>
+                {STRINGS.fiveS.newTaskOptions}
+                {activeDefaults.length > 0 && (
+                  <span className="font-normal text-muted-foreground">
+                    {" · "}
+                    {activeDefaults.join(" · ")}
+                  </span>
                 )}
-              >
-                {FIVE_S_PRIORITIES.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {STRINGS.fiveS.priorities[priority]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="col-span-2 space-y-1">
-              <Label className="text-[10px]" htmlFor={`five-s-${section.key}-due`}>
-                {STRINGS.fiveS.dueDate}
-              </Label>
-              <Input
-                id={`five-s-${section.key}-due`}
-                type="date"
-                value={defaultDueDate}
-                onChange={(event) => setDefaultDueDate(event.target.value)}
-                aria-label={STRINGS.fiveSExtra.fieldForNewTasks(
-                  STRINGS.fiveS.dueDate,
-                  section.title,
-                )}
-                className="h-11 bg-background/80 text-xs"
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition group-open:rotate-180"
               />
+            </summary>
+            <div className="grid grid-cols-2 gap-2 pb-3 pt-1">
+              <div className="space-y-1">
+                <Label className="text-[10px]" htmlFor={`five-s-${section.key}-owner`}>
+                  {STRINGS.fiveS.owner}
+                </Label>
+                <select
+                  id={`five-s-${section.key}-owner`}
+                  value={defaultOwner}
+                  onChange={(event) => setDefaultOwner(event.target.value)}
+                  className={selectClassName}
+                  aria-label={STRINGS.fiveSExtra.fieldForNewTasks(
+                    STRINGS.fiveS.owner,
+                    section.title,
+                  )}
+                >
+                  <option value="">{STRINGS.fiveS.unassigned}</option>
+                  {roles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px]" htmlFor={`five-s-${section.key}-priority`}>
+                  {STRINGS.fiveS.priority}
+                </Label>
+                <select
+                  id={`five-s-${section.key}-priority`}
+                  value={defaultPriority}
+                  onChange={(event) => setDefaultPriority(event.target.value as FiveSPriority)}
+                  className={selectClassName}
+                  aria-label={STRINGS.fiveSExtra.fieldForNewTasks(
+                    STRINGS.fiveS.priority,
+                    section.title,
+                  )}
+                >
+                  {FIVE_S_PRIORITIES.map((priority) => (
+                    <option key={priority} value={priority}>
+                      {STRINGS.fiveS.priorities[priority]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-span-2 space-y-1">
+                <Label className="text-[10px]" htmlFor={`five-s-${section.key}-due`}>
+                  {STRINGS.fiveS.dueDate}
+                </Label>
+                <Input
+                  id={`five-s-${section.key}-due`}
+                  type="date"
+                  value={defaultDueDate}
+                  onChange={(event) => setDefaultDueDate(event.target.value)}
+                  aria-label={STRINGS.fiveSExtra.fieldForNewTasks(
+                    STRINGS.fiveS.dueDate,
+                    section.title,
+                  )}
+                  className="h-10 bg-background/80 text-xs"
+                />
+              </div>
             </div>
-          </div>
+          </details>
         </div>
 
-        <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
-          <div className="flex items-center gap-2 font-medium text-foreground">
-            <ArrowRightLeft className="h-3.5 w-3.5" />
-            {STRINGS.fiveS.moveHintTitle}
-          </div>
-          <div className="mt-1 flex items-center gap-1">
-            <ArrowDownToLine className="h-3.5 w-3.5" />
+        <div className="flex items-start gap-2 rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+          <ArrowRightLeft aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <p>
+            <span className="font-medium text-foreground">{STRINGS.fiveS.moveHintTitle}</span>
+            {" — "}
             {STRINGS.fiveS.moveHint}
-          </div>
+          </p>
         </div>
 
         <TaskList
@@ -261,6 +313,7 @@ export function SectionCard({
           onUpdate={onUpdate}
           onDelete={onDelete}
           onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
           onMove={onMove}
         />
       </CardContent>

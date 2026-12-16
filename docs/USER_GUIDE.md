@@ -167,7 +167,8 @@ each a task list with progress. A task has a title, owner role (or
 Unassigned), priority (low/medium/high), due date, and completion state.
 
 - **Create** tasks as free text in any section, or from a planner
-  activity. Creating from an activity copies its name and keeps a
+  activity. Each section's collapsed "Owner, priority & due date for
+  new tasks" row sets those fields for the tasks you create next. Creating from an activity copies its name and keeps a
   "From activity" link for reference — after that the task is
   independent: renaming or completing one side does not change the
   other, and deleting the source activity keeps the task and clears the

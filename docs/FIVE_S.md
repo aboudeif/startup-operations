@@ -47,17 +47,33 @@ These rules are also shown in the 5S tab:
   "Overdue by N days" badge (text, not color alone); due today is
   called out separately; completed tasks show their completion date
   and are never overdue.
-- Priority and ownership (including "Unassigned") are always shown
-  as badges.
+- Priority and ownership are shown as badges when they differ from
+  the defaults (medium priority, unassigned): absence of a badge is
+  the default, and the editor always shows the exact values. Due
+  date, overdue/due-today, completion date, and source provenance
+  badges show whenever they apply (M10-B density pass).
 
 ## Interaction
 
-- Drag & drop between sections is kept. Every task also has a
-  **Move to** menu — the touch and keyboard alternative (native
-  select, fully keyboard-operable). Edit/delete actions are always
-  visible, not hover-revealed. Empty sections explain how to add or
-  move tasks in. Section and overall progress bars visualize
-  completion.
+- Drag & drop between sections is kept: dragging starts from the
+  card body/grip (never from a control inside the card), the target
+  section highlights while a task from another section is over it,
+  and ending a drag without dropping clears the drag state. Every
+  task also has a **Move to** menu — the touch and keyboard
+  alternative (native select, fully keyboard-operable). Edit/delete
+  actions are always visible, not hover-revealed. Empty sections
+  explain how to add or move tasks in. Section and overall progress
+  bars visualize completion.
+- Layout (M10-B, against the 2026-04-27 reference board): hero,
+  flow/summary, then the board; the relationship note and report
+  cards follow the board. Board columns size to their own content
+  and each section's task list scrolls internally past
+  `FIVE_S_LAYOUT.taskListMaxHeightPx`, so a long list cannot stretch
+  the other columns. Owner/priority/due-date creation defaults live
+  in a collapsed "Owner, priority & due date for new tasks" disclosure
+  per section (non-default values stay visible on its summary); they
+  apply to both free-text and activity-created tasks, exactly as
+  before.
 
 ## Reporting (`fiveSReport`, React-free)
 
