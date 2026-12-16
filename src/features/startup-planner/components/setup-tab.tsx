@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Trash2, UserRoundCog } from "lucide-react";
+import { Download, History, Plus, Trash2, Upload, UserRoundCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,10 @@ export function SetupTab({
   update,
   onDeleteLane,
   onDeleteRole,
+  storageUsageBytes,
+  onDownloadBackup,
+  onExportWorkspace,
+  onRestoreFile,
 }: {
   state: AppState;
   fiveSState: FiveSState;
@@ -36,6 +40,11 @@ export function SetupTab({
   update: (p: Partial<AppState>, successMessage?: string) => boolean;
   onDeleteLane: (id: string) => void;
   onDeleteRole: (id: string) => void;
+  /** Approximate local storage usage, from the storage service (M7). */
+  storageUsageBytes: number;
+  onDownloadBackup: () => void;
+  onExportWorkspace: () => void;
+  onRestoreFile: (file: File) => void;
 }) {
   const [stageName, setStageName] = useState("");
   const [color, setColor] = useState(PALETTE[0]);
@@ -358,6 +367,56 @@ export function SetupTab({
       </div>
 
       <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 xl:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <History aria-hidden="true" className="h-4 w-4 text-primary" />
+              {STRINGS.backup.title}
+            </CardTitle>
+            <CardDescription>{STRINGS.backup.description}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {STRINGS.backup.usage(Math.max(1, Math.round(storageUsageBytes / 1024)))}
+            </p>
+            <div className="grid gap-2">
+              <Button onClick={onDownloadBackup} className="min-h-11 w-full cursor-pointer">
+                <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
+                {STRINGS.backup.downloadBackup}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={onExportWorkspace}
+                className="min-h-11 w-full cursor-pointer"
+              >
+                <Upload aria-hidden="true" className="mr-1.5 h-4 w-4" />
+                {STRINGS.backup.exportWorkspace}
+              </Button>
+              <label>
+                <input
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  aria-label={STRINGS.backup.restore}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onRestoreFile(file);
+                    e.target.value = "";
+                  }}
+                />
+                <Button variant="outline" asChild className="min-h-11 w-full">
+                  <span className="cursor-pointer">
+                    <History aria-hidden="true" className="mr-1.5 h-4 w-4" />
+                    {STRINGS.backup.restore}
+                  </span>
+                </Button>
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">{STRINGS.backup.restoreHelp}</p>
+            <p className="text-xs text-muted-foreground">{STRINGS.backup.plannerExportNote}</p>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">{STRINGS.settings.title}</CardTitle>

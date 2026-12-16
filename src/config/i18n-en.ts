@@ -706,4 +706,36 @@ export const STRINGS = {
     description: "The page you're looking for doesn't exist or has been moved.",
     goHome: "Go home",
   },
+  backup: {
+    title: "Backup & portability",
+    description:
+      "Your data lives only on this device. Download a backup file to keep it safe or move it to another browser or computer — no account or server involved.",
+    usage: (kilobytes: number) => `Stored on this device: about ${kilobytes} KB.`,
+    downloadBackup: "Download backup",
+    exportWorkspace: "Export full workspace",
+    restore: "Restore from backup",
+    restoreHelp:
+      "Restoring replaces the planner, 5S board, and theme with the backup contents. You will see a summary and confirm first; your current data is kept in the backup slots and the restore can be undone.",
+    backupDone: "Backup downloaded",
+    workspaceExported: "Workspace exported",
+    restoreTitle: "Restore this backup?",
+    restoreSummary: (
+      exportedAt: string,
+      schemaVersion: number,
+      lanes: number,
+      roles: number,
+      activities: number,
+      fiveSTasks: number,
+    ) =>
+      `Backup from ${exportedAt} (storage format v${schemaVersion}): ${lanes} lanes, ${roles} roles, ${activities} activities, ${fiveSTasks} 5S tasks.\nRestoring replaces your current planner, 5S board, and theme. Your current data stays in the backup slots, and you can undo right after restoring.`,
+    restoreConfirm: "Restore backup",
+    restored: "Backup restored",
+    restoredRepaired: (count: number) =>
+      `Backup restored with ${count} broken reference${count === 1 ? "" : "s"} repaired.`,
+    invalid: "That file is not a valid workspace backup. Nothing was changed.",
+    unsupported: (schemaVersion: number) =>
+      `That backup uses storage format v${schemaVersion}, which is newer than this app understands. Update the app, then restore again. Nothing was changed.`,
+    plannerExportNote:
+      "The header Export/Import buttons move only the planner document; use the workspace backup to move everything.",
+  },
 } as const;

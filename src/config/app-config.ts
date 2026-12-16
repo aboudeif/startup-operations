@@ -70,6 +70,20 @@ export const EXPORT_FILENAMES = {
   fiveS: "5s-management-report.json",
   corruptPlanner: "startup-planner-corrupt-backup.json",
   corruptFiveS: "5s-corrupt-backup.json",
+  /** Full-workspace export (planner + 5S + theme in one envelope). */
+  workspace: "startup-operations-workspace.json",
+  /** Manual backup download; the ISO date is appended before `.json`. */
+  backupPrefix: "startup-operations-backup-",
+} as const;
+
+/**
+ * Full-workspace backup format (M7, docs/BACKUP_RESTORE.md). The file
+ * is a normal storage envelope whose `data` carries this `kind`
+ * discriminator plus both documents, so a planner-only or 5S-only
+ * export can never be mistaken for a workspace backup (or the reverse).
+ */
+export const WORKSPACE_BACKUP = {
+  kind: "startup-operations-workspace",
 } as const;
 
 /**

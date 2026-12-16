@@ -36,20 +36,13 @@ import {
   APP_CONFIG,
   EXPORT_FILENAMES,
   HEADER_PILLAR_LIMITS,
-  STORAGE_KEYS,
   UNDO_TOAST_DURATION_MS,
 } from "../../config/app-config";
 import { STRINGS } from "../../config/i18n-en";
-import {
-  clearFiveSStorage,
-  createEmptyFiveSState,
-  loadFiveS,
-  loadFiveSBackup,
-  saveFiveSState,
-} from "./5sService";
+import { createEmptyFiveSState } from "./5sService";
 import { ConfirmDialog } from "./components/confirm-dialog";
 import { RecoveryPanel } from "./components/recovery-panel";
-import { DEFAULT_STATE, THEME_KEY } from "./constants";
+import { DEFAULT_STATE } from "./constants";
 import { ChainTab } from "./components/chain-tab";
 import {
   deleteActivity,
@@ -58,18 +51,11 @@ import {
   unlinkFiveSForRemovedSubtasks,
   type DeletionResult,
 } from "./deletions";
-import { defaultStorage, preserveRawBackup, serializeEnvelope, type SaveResult } from "./envelope";
+import type { SaveResult } from "./envelope";
 import type { FiveSState } from "./five-s-types";
 import { downloadTextFile } from "./helpers";
 import { repairWorkspace, type Workspace } from "./integrity";
-import {
-  clearPlannerStorage,
-  loadPlanner,
-  loadPlannerBackup,
-  parsePlannerPayload,
-  savePlanner,
-  toPlannerState,
-} from "./storage";
+import { backupFilename, storageService, type WorkspaceBackupResult } from "./storage-service";
 import type { Activity, AppState } from "./types";
 import { createUndoSnapshot, restoreUndoSnapshot, type UndoSnapshot } from "./undo";
 import profileImage from "/aaboudeif.png";
@@ -121,6 +107,11 @@ export function StartupPlannerPage() {
   const [hydrated, setHydrated] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  // Validated workspace backup awaiting the user's restore confirmation.
+  const [pendingRestore, setPendingRestore] = useState<Extract<
+    WorkspaceBackupResult,
+    { status: "valid" }
+  > | null>(null);
   // Non-null while a document is corrupt/unsupported: its autosave stays
   // disabled so the original payload is never overwritten (M1).
   const [plannerRecovery, setPlannerRecovery] = useState<RecoveryState | null>(null);
@@ -156,8 +147,7 @@ export function StartupPlannerPage() {
   };
 
   useEffect(() => {
-    const planner = loadPlanner();
-    const fiveS = loadFiveS();
+    const { planner, fiveS, theme } = storageService.load();
     let plannerState = structuredClone(DEFAULT_STATE);
     let fiveSBoard = createEmptyFiveSState();
     let repairedCount = 0;
@@ -172,7 +162,7 @@ export function StartupPlannerPage() {
         status: planner.status,
         raw: planner.raw,
         schemaVersion: planner.schemaVersion,
-        canRestoreBackup: loadPlannerBackup()?.status === "valid",
+        canRestoreBackup: storageService.loadPlannerBackup()?.status === "valid",
       });
     }
 
@@ -185,7 +175,7 @@ export function StartupPlannerPage() {
         status: fiveS.status,
         raw: fiveS.raw,
         schemaVersion: fiveS.schemaVersion,
-        canRestoreBackup: loadFiveSBackup()?.status === "valid",
+        canRestoreBackup: storageService.loadFiveSBackup()?.status === "valid",
       });
     }
 
@@ -203,14 +193,12 @@ export function StartupPlannerPage() {
         plannerState = repaired.planner;
         fiveSBoard = repaired.fiveS ?? fiveSBoard;
         // Preserve the original 5S payload before autosave writes repairs.
-        const storage = defaultStorage();
-        if (storage) preserveRawBackup(storage, STORAGE_KEYS.fiveSBackup, fiveS.raw);
+        storageService.preserveFiveSBackup(fiveS.raw);
       }
     }
 
     setState(plannerState);
     setFiveSState(fiveSBoard);
-    const theme = localStorage.getItem(THEME_KEY);
     const isDark = theme === "dark";
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
@@ -223,20 +211,17 @@ export function StartupPlannerPage() {
   // Autosave: never while the document is in recovery, so corrupt or
   // unsupported payloads survive until the user chooses what to do.
   useEffect(() => {
-    if (hydrated && !plannerRecovery) notifySaveResult("planner", savePlanner(state));
+    if (hydrated && !plannerRecovery)
+      notifySaveResult("planner", storageService.savePlanner(state));
   }, [state, hydrated, plannerRecovery]);
 
   useEffect(() => {
-    if (hydrated && !fiveSRecovery) notifySaveResult("fiveS", saveFiveSState(fiveSState));
+    if (hydrated && !fiveSRecovery) notifySaveResult("fiveS", storageService.saveFiveS(fiveSState));
   }, [fiveSState, hydrated, fiveSRecovery]);
 
   useEffect(() => {
     if (hydrated) {
-      try {
-        localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
-      } catch {
-        // Theme persistence is best-effort.
-      }
+      storageService.saveTheme(dark ? "dark" : "light");
       document.documentElement.classList.toggle("dark", dark);
     }
   }, [dark, hydrated]);
@@ -308,7 +293,9 @@ export function StartupPlannerPage() {
     // `force` is for recovery/import actions that have just cleared the
     // recovery state in the same tick (the state variable is still stale).
     const saved =
-      plannerRecovery && !options.force ? false : notifySaveResult("planner", savePlanner(next));
+      plannerRecovery && !options.force
+        ? false
+        : notifySaveResult("planner", storageService.savePlanner(next));
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
     return saved;
   };
@@ -324,7 +311,9 @@ export function StartupPlannerPage() {
   ): boolean => {
     setFiveSState(next);
     const saved =
-      fiveSRecovery && !options.force ? false : notifySaveResult("fiveS", saveFiveSState(next));
+      fiveSRecovery && !options.force
+        ? false
+        : notifySaveResult("fiveS", storageService.saveFiveS(next));
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
     return saved;
   };
@@ -343,13 +332,13 @@ export function StartupPlannerPage() {
     const plannerSaved =
       plannerRecovery && !options.forcePlanner
         ? false
-        : notifySaveResult("planner", savePlanner(workspace.planner));
+        : notifySaveResult("planner", storageService.savePlanner(workspace.planner));
     let fiveSSaved = true;
     if (fiveSRecovery) {
       toast.warning(STRINGS.storage.fiveSCleanupSkipped);
     } else {
       setFiveSState(workspace.fiveS);
-      fiveSSaved = notifySaveResult("fiveS", saveFiveSState(workspace.fiveS));
+      fiveSSaved = notifySaveResult("fiveS", storageService.saveFiveS(workspace.fiveS));
     }
     const saved = plannerSaved && fiveSSaved;
     if (saved && successMessage) notifySuccess(successMessage, options.undoSnapshot);
@@ -384,32 +373,30 @@ export function StartupPlannerPage() {
   const workspace: Workspace = { planner: state, fiveS: fiveSState };
 
   const exportData = () => {
-    downloadTextFile(EXPORT_FILENAMES.planner, serializeEnvelope(state));
+    downloadTextFile(EXPORT_FILENAMES.planner, storageService.exportPlanner(state));
     toast.success(STRINGS.storage.exportDone);
   };
 
   const importData = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
-      const parsed = parsePlannerPayload(String(reader.result));
-      if (parsed.status === "unsupported") {
-        toast.error(STRINGS.storage.importUnsupported(parsed.schemaVersion));
+      const imported = storageService.importPlanner(String(reader.result));
+      if (imported.status === "unsupported") {
+        toast.error(STRINGS.storage.importUnsupported(imported.schemaVersion));
         return;
       }
-      if (parsed.status !== "valid") {
+      if (imported.status !== "valid") {
         toast.error(STRINGS.storage.importInvalid);
         return;
       }
-      const imported = toPlannerState(parsed.data);
       // Repair existing 5S references against the imported planner.
       const repaired = fiveSRecovery
         ? { planner: imported.state, fiveS: fiveSState, issues: [] }
         : repairWorkspace(imported.state, fiveSState);
       const issueCount = imported.issueCount + repaired.issues.length;
       // Keep the replaced data restorable from the backup slot.
-      const storage = defaultStorage();
-      if (storage && !plannerRecovery) {
-        preserveRawBackup(storage, STORAGE_KEYS.plannerBackup, serializeEnvelope(state));
+      if (!plannerRecovery) {
+        storageService.preservePlannerBackup(storageService.exportPlanner(state));
       }
       setPlannerRecovery(null);
       const saved = commitWorkspace(
@@ -423,10 +410,73 @@ export function StartupPlannerPage() {
     reader.readAsText(file);
   };
 
+  // --- Backup & portability (M7) ---------------------------------------
+  // Full-workspace backup = planner + 5S + theme in one envelope
+  // (docs/BACKUP_RESTORE.md). Restore validates first, shows a summary,
+  // preserves the current documents in the backup slots, and is
+  // undoable like a deletion.
+
+  const downloadBackup = () => {
+    downloadTextFile(
+      backupFilename(),
+      storageService.exportWorkspace(workspace, dark ? "dark" : "light"),
+    );
+    toast.success(STRINGS.backup.backupDone);
+  };
+
+  const exportWorkspace = () => {
+    downloadTextFile(
+      EXPORT_FILENAMES.workspace,
+      storageService.exportWorkspace(workspace, dark ? "dark" : "light"),
+    );
+    toast.success(STRINGS.backup.workspaceExported);
+  };
+
+  const restoreFromFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = storageService.validateWorkspaceBackup(String(reader.result));
+      if (result.status === "unsupported") {
+        toast.error(STRINGS.backup.unsupported(result.schemaVersion));
+        return;
+      }
+      if (result.status !== "valid") {
+        toast.error(STRINGS.backup.invalid);
+        return;
+      }
+      setPendingRestore(result);
+    };
+    reader.onerror = () => toast.error(STRINGS.backup.invalid);
+    reader.readAsText(file);
+  };
+
+  const confirmRestore = () => {
+    if (!pendingRestore) return;
+    const undoSnapshot = createUndoSnapshot(workspace);
+    const result = storageService.restoreWorkspaceBackup(pendingRestore, workspace);
+    setPendingRestore(null);
+    setPlannerRecovery(null);
+    setFiveSRecovery(null);
+    setState(pendingRestore.workspace.planner);
+    setFiveSState(pendingRestore.workspace.fiveS);
+    if (pendingRestore.theme) setDark(pendingRestore.theme === "dark");
+    const plannerOk = notifySaveResult("planner", result.planner);
+    const fiveSOk = notifySaveResult("fiveS", result.fiveS);
+    if (plannerOk && fiveSOk) {
+      notifySuccess(
+        pendingRestore.issueCount > 0
+          ? STRINGS.backup.restoredRepaired(pendingRestore.issueCount)
+          : STRINGS.backup.restored,
+        undoSnapshot,
+      );
+      setTab("chain");
+    }
+  };
+
   // --- Recovery actions -------------------------------------------------
 
   const restorePlannerBackup = () => {
-    const backup = loadPlannerBackup();
+    const backup = storageService.loadPlannerBackup();
     if (backup?.status !== "valid") {
       toast.error(STRINGS.recovery.restoreFailed);
       return;
@@ -450,7 +500,7 @@ export function StartupPlannerPage() {
     // The damaged payload stays in the backup slot; only the main and
     // legacy keys are cleared. 5S tasks are kept but unlinked from the
     // old planner by repairing them against the defaults.
-    clearPlannerStorage();
+    storageService.clearPlanner();
     const defaults = structuredClone(DEFAULT_STATE);
     const repaired = fiveSRecovery
       ? { planner: defaults, fiveS: fiveSState }
@@ -464,7 +514,7 @@ export function StartupPlannerPage() {
   };
 
   const restoreFiveSBackup = () => {
-    const backup = loadFiveSBackup();
+    const backup = storageService.loadFiveSBackup();
     if (backup?.status !== "valid") {
       toast.error(STRINGS.recovery.restoreFailed);
       return;
@@ -477,7 +527,7 @@ export function StartupPlannerPage() {
   };
 
   const startFreshFiveS = () => {
-    clearFiveSStorage();
+    storageService.clearFiveS();
     setFiveSRecovery(null);
     commitFiveS(createEmptyFiveSState(), STRINGS.recovery.startedFresh, { force: true });
   };
@@ -495,8 +545,8 @@ export function StartupPlannerPage() {
   };
 
   const confirmReset = () => {
-    clearPlannerStorage(undefined, { includeBackup: true });
-    clearFiveSStorage(undefined, { includeBackup: true });
+    storageService.clearPlanner({ includeBackup: true });
+    storageService.clearFiveS({ includeBackup: true });
     setPlannerRecovery(null);
     setFiveSRecovery(null);
     setState(structuredClone(DEFAULT_STATE));
@@ -891,6 +941,13 @@ export function StartupPlannerPage() {
                         undoSnapshot: options?.undo ? createUndoSnapshot(workspace) : undefined,
                       })
                     }
+                    onExport={() => {
+                      downloadTextFile(
+                        EXPORT_FILENAMES.fiveS,
+                        storageService.exportFiveS(fiveSState),
+                      );
+                      toast.success(STRINGS.storage.fiveSExportDone);
+                    }}
                   />
                 )}
               </Suspense>
@@ -919,6 +976,10 @@ export function StartupPlannerPage() {
                   onDeleteRole={(id) =>
                     applyDeletion(deleteRole(workspace, id), STRINGS.feedback.roleRemoved)
                   }
+                  storageUsageBytes={storageService.usageBytes()}
+                  onDownloadBackup={downloadBackup}
+                  onExportWorkspace={exportWorkspace}
+                  onRestoreFile={restoreFromFile}
                 />
               </Suspense>
             </TabsContent>
@@ -962,6 +1023,32 @@ export function StartupPlannerPage() {
           />
         </Suspense>
       )}
+
+      <ConfirmDialog
+        open={pendingRestore !== null}
+        onOpenChange={(open) => !open && setPendingRestore(null)}
+        title={STRINGS.backup.restoreTitle}
+        description={
+          pendingRestore
+            ? STRINGS.backup.restoreSummary(
+                pendingRestore.exportedAt
+                  ? new Date(pendingRestore.exportedAt).toLocaleString()
+                  : "—",
+                pendingRestore.schemaVersion,
+                pendingRestore.workspace.planner.types.length,
+                pendingRestore.workspace.planner.roles.length,
+                pendingRestore.workspace.planner.activities.length,
+                Object.values(pendingRestore.workspace.fiveS).reduce(
+                  (sum, tasks) => sum + tasks.length,
+                  0,
+                ),
+              )
+            : ""
+        }
+        confirmLabel={STRINGS.backup.restoreConfirm}
+        cancelLabel={STRINGS.common.cancel}
+        onConfirm={confirmRestore}
+      />
 
       <ConfirmDialog
         open={resetOpen}
